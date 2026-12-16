@@ -1,30 +1,29 @@
 /* What the bots say. Every line can be said at most once per game; make a new PokTalk for each new game. */
 const POK_LINES = {
   // Equal chances within each list: three lines are 33.33% each, two lines are 50% each.
-  start: ['Let me cook.', "Nah, I'd win.", 'Nice to meet you!'],
-  botMates: ['I am your Dad.', "Hey, it's me—a Christmas tree!"],
-  botMated: ['And he sacrifices the King!!', 'This game is suck!'],
-  botGood: ["It's so peak.", 'Brilliant!!', "It's the best!"],
-  playerGood: ['Let him cook!', 'He may not have a brain, gentlemen, but he has an idea.'],
-  anytime: ['Brr Brr Brr Patapim!!', 'Brilliant.'],
-  beforeMove: ['Sacrifices...']
+  start: ['Let me cook :)', 'Nah… I’d win.', 'Nice to meet you! Let’s play.'],
+  botMates: ['Hehe. I’m your dad now.', 'Hey, look! It’s me… a Christmas tree!'],
+  botMated: ['And he sacrifices the king… hehe.', 'Aww… this game is no fun. GG.'],
+  botGood: ['Hehe. That was so peak.', 'Brilliant! :)', 'That’s the best move!'],
+  playerGood: ['Ooh, let him cook.', 'He may not have a brain, gentlemen… but he has an idea.'],
+  anytime: ['Brr brr… Patapim! Hehe.', 'Brilliant… hehe.'],
+  beforeMove: ['Sacrifices… :)']
 };
 
 // Hobbes. `sac` comes right before a move that offers a piece, `lostPiece` right after he has lost one, `quiet` when nothing has been taken for a while, `london` when
-// somebody plays his favourite opening, himself included.
+// somebody plays his favourite opening, himself included. He talks the way Shin does: short, warm and a little playful.
 const HOB_LINES = {
-  start: ['I like chess.', 'Chess edits are good!'],
-  botMates: ['Checkmate.'],
-  botMated: ['What was that?'],
-  botGood: ['Nowhere to run, nowhere to hide.'],
-  playerGood: ['What was that?'],
-  anytime: ['I like chess.', 'Chess edits are good!'],
-  sac: ['Can I sac?'],
-  lostPiece: ['A small price to pay for your arrogance.'],
-  quiet: ['The board is silent. Just as I designed.'],
-  london: ['London is a good opening!']
+  start: ['Hi. I like chess :)', 'Chess edits are good. Have you seen them?'],
+  botMates: ['Checkmate. GG :)'],
+  botMated: ['Oh… what was that? GG.'],
+  botGood: ['Hehe. Nowhere to run, nowhere to hide.'],
+  playerGood: ['Wait… what was that?'],
+  anytime: ['I like chess. A lot.', 'Chess edits are really good.'],
+  sac: ['Can I sac? Hehe.'],
+  lostPiece: ['It’s okay. A small price to pay… for your arrogance.'],
+  quiet: ['The board is quiet… just as I designed.'],
+  london: ['Ooh, the London. It’s a good opening :)']
 };
-
 // Shin. Warm, quiet and happy, never loud. The same kinds as Hobbes, without the London.
 const SHIN_LINES = {
   start: ['Hi. Let’s make something pretty.', 'Hello! Good luck, have fun.', 'I’ll try my best :)'],

@@ -374,7 +374,7 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
           <div class="navrow">${ib('first', 'Start')}${ib('prev', 'Previous move', 'stepb')}${ib('next', 'Next move', 'stepf')}${ib('last', 'End of the line')}<i class="sep"></i>${ib('cut', 'Remove this move and what follows', 'undo')}${ib('flip', 'Flip board')}</div>
           <button type="button" class="btn gem sweep" data-a="classify">${Rate.badge('brilliant')}<span>Classify all</span></button>
           <div class="playas"><span>Play from here as</span>${side('playas')}</div>
-          <div class="acts"><button type="button" class="act" data-a="versus">${Art.icon('run')}<span>Play from here</span></button><button type="button" class="act" data-a="setup">${Art.icon('board')}<span>Set up position</span></button><button type="button" class="act" data-a="clear">${Art.icon('plus')}<span>New board</span></button><button type="button" class="act" data-a="pgn">${Art.icon('copy')}<span>Copy PGN</span></button></div></div>
+          <div class="acts"><button type="button" class="act" data-a="versus">${Art.icon('run')}<span>Play from here</span></button><button type="button" class="act" data-a="setup">${Art.icon('setup')}<span>Set up position</span></button><button type="button" class="act" data-a="clear">${Art.icon('plus')}<span>New board</span></button><button type="button" class="act" data-a="pgn">${Art.icon('copy')}<span>Copy PGN</span></button></div></div>
         <div data-pane="setup" class="pane" hidden><p class="amiss" role="status"></p>
           <div class="box" role="group" aria-label="Pieces">${[0, 8].map(c => [6, 5, 4, 3, 2, 1].map(p => `<button type="button" data-tool="${p | c}" aria-pressed="false" aria-label="${c ? 'Black' : 'White'} ${Art.WORDS[p]}">${Art.piece(p | c)}</button>`).join('')).join('')}</div>
           <div class="two"><button type="button" class="btn light tool" data-tool="null" aria-pressed="true">${Art.icon('hand')}Move pieces</button><button type="button" class="btn light tool" data-tool="0" aria-pressed="false">${Art.icon('erase')}Remove</button></div>
@@ -409,8 +409,8 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
     $('.box', el).addEventListener('pointerdown', e => { const b = e.target.closest('[data-tool]'); if (b && e.isPrimary && e.button === 0) { b.releasePointerCapture && b.hasPointerCapture && b.hasPointerCapture(e.pointerId) && b.releasePointerCapture(e.pointerId); carry(e, b); } });
     $('.findbox', el).addEventListener('input', e => { find = e.target.value; library(); });
     addEventListener('keydown', e => {
-      if (!shown || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || board.root.contains(e.target)) return;
-      const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' }[e.key];
+      if (!shown) return;
+      const k = Board.navKey(e, board);
       if (k) { e.preventDefault(); act[k](); }
     });
     // The wheel walks through the moves, as long as the pointer is over the board.

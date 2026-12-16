@@ -2,9 +2,9 @@
    `Rate.make` builds a rating over a board and gives back `draw(ms)`, which paints the moment `ms` after it began. The board runs that with a clock
    of its own and the opening videos call it with the time of the video, so both show exactly the same thing. Nothing in here rolls dice while it is
    running: every spark has its place from the start, and any moment can be painted on its own.
-     brilliant    as quick as a great move and colder: two clean rings of pure cyan and a few fine rays leave the square, a small cyan chip with the whole word
-                  pops up on the piece at once and closes into the badge
-     great        two comets race around the square and meet, and a small blue chip with the whole word pops up on the piece
+     brilliant    the moment the piece touches down: a soft light, one clean cyan ring and eight short rays leave the square, a small cyan chip with the
+                  whole word pops up on the piece at once, the badge drops onto its corner, and the chip closes into it
+     great        the same, in blue
      mistake      just the mark
      blunder      just the mark
    Only the two good ones have a word. The four badges are coins of one kind: a face in the colour of the rating, a darker edge under it, a thin light rim at the top left and a white sign drawn with its own shadow. Whatever is large lies UNDER
@@ -12,16 +12,15 @@
 const Rate = (() => {
   // `land` is when the badge arrives on the piece, `ms` when everything has come to rest, `tap` the sound of the landing.
   const KINDS = {
-    brilliant: { name: 'Brilliant', word: 'Brilliant!!', mark: '!!', land: 900, ms: 1500, size: 3.5, tap: 'gem' },
-    great: { name: 'Great', word: 'Great!', mark: '!', land: 900, ms: 1500, size: 3.9, tap: 'badge' },
+    brilliant: { name: 'Brilliant', word: 'Brilliant!!', mark: '!!', land: 160, ms: 1250, size: 3.5, tap: 'gem' },
+    great: { name: 'Great', word: 'Great!', mark: '!', land: 160, ms: 1250, size: 3.9, tap: 'badge' },
     mistake: { name: 'Mistake', mark: '?', land: 40, ms: 300 },
     blunder: { name: 'Blunder', mark: '??', land: 40, ms: 300 }
   };
   const TAU = Math.PI * 2;
   const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, p) => a + (b - a) * p, part = (l, a, b) => clamp((l - a) / (b - a));
-  const out = p => 1 - Math.pow(1 - clamp(p), 3), hard = p => 1 - Math.pow(1 - clamp(p), 5), into = p => Math.pow(clamp(p), 3), ease = p => { p = clamp(p); return p * p * (3 - 2 * p); };
+  const out = p => 1 - Math.pow(1 - clamp(p), 3), hard = p => 1 - Math.pow(1 - clamp(p), 5), into = p => Math.pow(clamp(p), 3);
   const spring = (ms, soft) => ms <= 0 ? 0 : 1 - Math.exp(-ms / (soft || 95)) * Math.cos(ms / 66);
-  const dice = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   /* The signs of the four ratings, drawn on a grid of 40 rather than set in a font, so they are the same everywhere. An exclamation mark is a bar that narrows
      towards its foot, with soft corners, and a square dot; a question mark is a thick hook cut flat at both ends, and the same dot. Two of them stand closer
@@ -48,16 +47,8 @@ const Rate = (() => {
 
   /* ---------- what flies ---------- */
   // All lengths below are in squares, measured from the middle of the piece.
-  const set = (n, seed, f) => { const r = dice(seed); return Array.from({ length: n }, (_, i) => f(r, i)); };
   // The colour of a brilliant move, pure cyan, a paler cyan for the light around it, and white. The stylesheet uses the same cyan.
   const WHITE = '#ffffff', CYAN = '#00c8e6', PALE = '#8ff0ff';
-  const GLINTS = set(7, 5, (r, i) => ({ a: i * 2.399 + 0.4, d: 0.85 + r() * 1.3, s: 0.12 + r() * 0.14, t: 140 + i * 90 + r() * 50, c: [WHITE, CYAN, PALE][i % 3] }));
-
-  function spark(g, x, y, s, a) {
-    g.globalAlpha = a; g.beginPath(); g.moveTo(x, y - s);
-    for (const [X, Y] of [[s, 0], [0, s], [-s, 0], [0, -s]]) g.quadraticCurveTo(x, y, x + X, y + Y);
-    g.fill();
-  }
   function glow(g, x, y, r, a, c) {
     if (a <= 0 || r <= 0) return;
     const f = g.createRadialGradient(x, y, 0, x, y, r);
@@ -72,56 +63,27 @@ const Rate = (() => {
      LOW paints under the pieces, TOP over them. */
   const TOP = {
     brilliant(g, l, u, cx, cy, W, K) {
-      // A few glints around the piece, never on it.
-      for (const q of GLINTS) { const p = part(l, q.t, q.t + 420); if (p > 0 && p < 1) { const s = Math.sin(p * Math.PI); g.fillStyle = q.c; spark(g, cx + Math.cos(q.a) * q.d * u, cy + Math.sin(q.a) * q.d * u, q.s * u * 1.8 * s, s); } }
-      // The badge arrives: two thin rings, cyan and white.
-      const bx = cx + 0.46 * u, by = cy - 0.46 * u, h = l - K.land;
+      // The badge arrives with one thin cyan ring.
+      const h = l - K.land;
       if (h < 0) return;
-      const p = clamp(h / 480);
-      for (const [c, r, w] of [[CYAN, 0.95, 0.07], [WHITE, 0.7, 0.05]]) ring(g, bx, by, u * (0.24 + r * hard(p)), u * w * (1 - p), 1 - p, c);
+      const p = clamp(h / 420);
+      ring(g, cx + 0.46 * u, cy - 0.46 * u, u * (0.24 + 0.8 * hard(p)), u * 0.06 * (1 - p), 1 - p, CYAN);
     }
   };
+  // One soft light, one clean ring with a white edge and eight short rays, all leaving the square at the moment the piece touches down.
+  function burst(g, l, u, cx, cy, c) {
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    const t = clamp(l / 620);
+    glow(g, cx, cy, u * mix(0.7, 1.8, out(t)), 0.8 * Math.pow(1 - t, 2), [[0, WHITE], [0.35, c.soft], [1, c.none]]);
+    const r = u * (0.6 + 1.9 * hard(t));
+    ring(g, cx, cy, r, u * 0.17 * (1 - t), 1 - t, c.main); ring(g, cx, cy, r, u * 0.05 * (1 - t), 1 - t, WHITE);
+    const q = clamp((l - 20) / 480);
+    if (q > 0 && q < 1) for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.39, d = 0.7 + (i % 2 ? 1.35 : 1.05) * hard(q); g.fillStyle = i % 2 ? WHITE : c.pale; streak(g, cx + Math.cos(a) * d * u, cy + Math.sin(a) * d * u, a, u * 0.62 * (1 - q), u * 0.045 * (1 - q * 0.6), Math.min(1, (1 - q) * 1.8)); }
+  }
   const LOW = {
-    brilliant(g, l, u, cx, cy, W, K) {
-      g.lineCap = 'round';
-      // A short, cool dusk around the square, as for a great move, so the light has something to shine in.
-      const dusk = ease(part(l, 0, 200)) * (1 - ease(part(l, K.land - 260, K.land + 200)));
-      if (dusk > 0) { const f = g.createRadialGradient(cx, cy, u * 0.5, cx, cy, u * 6); f.addColorStop(0, '#03363c00'); f.addColorStop(0.18, '#03363c80'); f.addColorStop(0.55, '#022e3388'); f.addColorStop(1, '#02242860'); g.globalAlpha = dusk; g.fillStyle = f; g.fillRect(0, 0, W, W); }
-      g.globalCompositeOperation = 'lighter';
-      // The landing: a soft light, then two clean rings, cyan and then pale cyan, each with a thin white edge.
-      const t = clamp(l / 700);
-      glow(g, cx, cy, u * mix(0.7, 1.9, out(t)), 0.8 * Math.pow(1 - t, 2), [[0, WHITE], [0.35, '#a8f4ffaa'], [1, '#00c8e600']]);
-      for (const [d, col, r, w] of [[0, CYAN, 2.4, 0.22], [90, PALE, 1.8, 0.16]]) {
-        const q = clamp((l - d) / 640);
-        if (q > 0 && q < 1) { ring(g, cx, cy, u * (0.6 + r * hard(q)), u * w * (1 - q), 1 - q, col); ring(g, cx, cy, u * (0.6 + r * hard(q)), u * 0.05 * (1 - q), 1 - q, WHITE); }
-      }
-      // Twelve fine rays.
-      const q = clamp((l - 40) / 560);
-      if (q > 0 && q < 1) for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + 0.26, d = 0.7 + (i % 2 ? 1.5 : 1.1) * hard(q); g.fillStyle = [WHITE, CYAN, PALE][i % 3]; streak(g, cx + Math.cos(a) * d * u, cy + Math.sin(a) * d * u, a, u * 0.7 * (1 - q), u * 0.04 * (1 - q * 0.6), Math.min(1, (1 - q) * 1.8)); }
-    },
-
-    great(g, l, u, cx, cy, W, K) {
-      g.globalCompositeOperation = 'source-over'; g.lineCap = 'round';
-      const meet = 400, p = part(l, 0, meet), dusk = ease(part(l, 0, 220)) * (1 - ease(part(l, K.land - 200, K.land + 260)));
-      // A short dusk around the square, so the light has something to shine in.
-      if (dusk > 0) { const f = g.createRadialGradient(cx, cy, u * 0.5, cx, cy, u * 6.5); f.addColorStop(0, '#0a226000'); f.addColorStop(0.16, '#0a226088'); f.addColorStop(0.5, '#0a1c5699'); f.addColorStop(1, '#0a143f66'); g.globalAlpha = dusk; g.fillStyle = f; g.fillRect(0, 0, W, W); }
-      g.globalCompositeOperation = 'lighter';
-      // Two comets, half a turn apart, closing in as they go.
-      if (l < meet + 160) for (const s of [0, Math.PI]) {
-        const fade = 1 - part(l, meet, meet + 160), head = s - TAU / 4 + ease(p) * TAU * 0.9, long = Math.min(1.9, ease(p) * TAU * 0.9), r = u * mix(1.02, 0.74, ease(p));
-        for (let i = 0; i < 44; i++) { const q = i / 44, a = head - long * q; g.globalAlpha = fade * Math.pow(1 - q, 1.5) * 0.8; g.fillStyle = i < 3 ? '#ffffff' : i < 16 ? '#6db6ff' : '#2f7df0'; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, u * 0.105 * (1 - q * 0.85), 0, TAU); g.fill(); }
-        glow(g, cx + Math.cos(head) * r, cy + Math.sin(head) * r, u * 0.5, fade, [[0, '#ffffff'], [0.25, '#a9d6ffcc'], [1, '#2f86f000']]);
-      }
-      const b = l - meet;
-      if (b >= 0) {
-        const t = clamp(b / 620);
-        glow(g, cx, cy, u * mix(0.8, 2.1, out(t)), 0.75 * Math.pow(1 - t, 2), [[0, '#ffffff'], [0.35, '#8ccaffaa'], [1, '#2f86f000']]);
-        ring(g, cx, cy, u * (0.62 + 2.1 * hard(t)), u * 0.26 * (1 - t), 1 - t, '#2f86f0'); ring(g, cx, cy, u * (0.62 + 2.1 * hard(t)), u * 0.09 * (1 - t), 1 - t, '#ffffff'); ring(g, cx, cy, u * (0.62 + 1.1 * hard(t)), u * 0.05 * (1 - t), 0.8 * (1 - t), '#a9d6ff');
-        for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + 0.1, far = i % 2 ? 2.15 : 1.55, d = 0.75 + far * hard(t) * 0.8; g.fillStyle = i % 2 ? '#ffffff' : '#63b1ff'; streak(g, cx + Math.cos(a) * d * u, cy + Math.sin(a) * d * u, a, u * (0.9 * (1 - t)), u * 0.045 * (1 - t * 0.6), Math.min(1, (1 - t) * 1.8)); }
-      }
-    },
+    brilliant: (g, l, u, cx, cy) => burst(g, l, u, cx, cy, { main: CYAN, pale: PALE, soft: '#a8f4ffaa', none: '#00c8e600' }),
+    great: (g, l, u, cx, cy) => burst(g, l, u, cx, cy, { main: '#2f86f0', pale: '#8ccaff', soft: '#8ccaffaa', none: '#2f86f000' })
   };
-
   /* `host` lies exactly over the board and above the pieces, `low` in the same place under them. `x` and `y` are the column and row of the square as they are
      on the screen. `big` may be another box for the word, and `spot()` then says where the square is inside it, as two shares and the size of a square: the
      camera of a video may have moved closer. */
@@ -171,7 +133,7 @@ const Rate = (() => {
       // The word. Its chip pops up right on the piece in one go, a little below its middle, and only moves aside as far as it must to stay on the board.
       // It holds, and is then pulled into the badge.
       if (w) {
-        const leave = K.land - 230, p = into(clamp((l - leave) / 240)), begin = 140, wy = clamp(cy + size * 0.2, 0.04, 0.96), wide = reach(l), wx = clamp(cx, wide, 1 - wide), pop = spring(l - begin, 80);
+        const leave = K.ms - 330, p = into(clamp((l - leave) / 240)), begin = 10, wy = clamp(cy + size * 0.2, 0.04, 0.96), wide = reach(l), wx = clamp(cx, wide, 1 - wide), pop = spring(l - begin, 80);
         put(w, 'left', (mix(wx, cx + size * 0.46, p) * 100).toFixed(2) + '%'); put(w, 'top', (mix(wy, cy - size * 0.46, p) * 100).toFixed(2) + '%');
         put(w, 'transform', `translate(-50%,-50%) scale(${(Math.max(0, pop) * mix(1, 0.08, p)).toFixed(4)})`); put(w, 'opacity', (l < begin ? 0 : clamp((l - begin) / 60) * (1 - p)).toFixed(2));
       }

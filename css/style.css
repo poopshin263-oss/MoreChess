@@ -164,7 +164,7 @@ svg.ak { position: absolute; left: -70%; top: -90%; width: 240%; height: 240%; o
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 9px 20px; border: 0; border-radius: var(--r2); background: var(--main); color: #fff; font: 700 17px/1.2 var(--head); text-decoration: none; }
 .btn .ico { width: 20px; height: 20px; stroke-width: 2.300; }
 .btn.big { min-height: 58px; font-size: 20px; padding-inline: 28px; border-radius: 16px; }
-.btn.sun { background: var(--sun); color: var(--onsun); }
+.btn.sun { background: #fff; color: var(--main-d); }
 .btn.light { background: var(--tint); color: var(--accent); padding-inline: 14px; }
 .btn.ghost { background: var(--main-d); }
 .btn.bad { background: var(--bad); }
@@ -173,7 +173,7 @@ svg.ak { position: absolute; left: -70%; top: -90%; width: 240%; height: 240%; o
 .ib { border: 0; border-radius: var(--r2); background: var(--tint); min-height: 44px; display: grid; place-items: center; color: var(--accent); flex: 1; padding: 0; }
 @media (hover: hover) {
   .btn:hover:not(:disabled) { background-color: var(--main-h); }
-  .btn.sun:hover:not(:disabled) { background-color: #ffd25c; } .btn.ghost:hover:not(:disabled) { background-color: color-mix(in srgb, var(--main-d) 80%, var(--main-l)); } .btn.bad:hover:not(:disabled) { background-color: #d43860; }
+  .btn.sun:hover:not(:disabled) { background-color: #f1ebff; } .btn.ghost:hover:not(:disabled) { background-color: color-mix(in srgb, var(--main-d) 80%, var(--main-l)); } .btn.bad:hover:not(:disabled) { background-color: #d43860; }
   .btn.light:hover:not(:disabled), .ib:hover:not(:disabled) { background-color: var(--tint2); }
 }
 .btn.press:not(:disabled), .btn:active:not(:disabled), .ib.press:not(:disabled), .back.press { transform: scale(.965); transition-duration: .06s; }
@@ -233,8 +233,9 @@ svg.ak { position: absolute; left: -70%; top: -90%; width: 240%; height: 240%; o
 .who.bot { order: 1; margin-bottom: 11px; height: 72px; } .bcol .bhost { order: 2; } .who.you { order: 3; margin-top: 10px; }
 .swap .who.bot { order: 3; margin: 24px 0 0; } .swap .who.you { order: 1; margin: 0 0 10px; }
 .face { position: relative; width: 52px; height: 52px; flex: none; border-radius: 15px; background: var(--face1); display: grid; place-items: end center; } .face.me { place-items: center; padding: 6px; background: var(--tint2); }
-.id { flex: 0 1 auto; line-height: 1.3; } .id b { font: 700 20px/1.1 var(--head); } /* The rating: a small pill in the colour of the site, with three bars of strength. */
-.elo { display: inline-flex; align-items: center; gap: 3px; color: #fff; font: 700 13.5px/1 var(--head); font-variant-numeric: tabular-nums; background: linear-gradient(150deg, var(--main-h), var(--main-d)); border-radius: 99px; padding: 4px 9px 4px 6px; margin-left: 5px; vertical-align: 3px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 3px 8px -5px var(--main); } .elo .ico { width: 13px; height: 13px; stroke-width: 1; opacity: .9; }
+.id { flex: 0 1 auto; line-height: 1.3; } .id b { font: 700 20px/1.1 var(--head); } /* The rating: one tag wherever a bot is named, a violet ELO and the number beside it, easy to read at any size. */
+.elo { display: inline-flex; align-items: stretch; margin-left: 6px; vertical-align: 2px; border-radius: 8px; overflow: hidden; font: 800 13.5px/1 var(--head); font-variant-numeric: tabular-nums; letter-spacing: 0; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--main); white-space: nowrap; }
+.elo .et { display: grid; place-items: center; padding: 0 5px 0 6px; background: linear-gradient(150deg, var(--main-h), var(--main-d)); color: #fff; font: 800 .7em/1 var(--head); font-style: normal; letter-spacing: .08em; text-transform: uppercase; } .elo .en { padding: .3em .5em .3em .42em; color: var(--accent); }
 .taken { display: flex; flex-wrap: wrap; align-items: center; min-height: 20px; font-size: 13px; color: var(--soft); }
 .taken:empty { display: none; } .cg { display: inline-flex; margin-right: 5px; } .cg svg { width: 20px; height: 20px; margin-right: -8px; } .cg svg.new { animation: tray .42s var(--spring); }
 .lead-by { font: 700 13px/1.3 var(--head); color: var(--accent); background: var(--tint2); border-radius: 7px; padding: 0 7px 1px; margin-left: 5px; } .lead-by.new { animation: bump .42s var(--spring); }
@@ -261,8 +262,8 @@ svg.ak { position: absolute; left: -70%; top: -90%; width: 240%; height: 240%; o
 .setup, .gamebox, .pad { display: grid; gap: 16px; padding: 18px; }
 .setup { gap: 20px; } .setup .small { text-align: center; margin-top: -8px; }
 .duel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .duel label { position: relative; display: block; cursor: pointer; } .duel input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.duel .card { display: grid; justify-items: center; border-radius: 18px; overflow: hidden; background: var(--tint); transition: background-color .16s, box-shadow .16s, transform .34s var(--spring); padding: 12px 8px 0; } .duel .card b { font: 800 19px/1.1 var(--head); letter-spacing: -.02em; } .duel .card small { font: 700 14px/1.3 var(--head); color: var(--soft); }
-.duel .fig { width: min(100%, 104px); margin-top: 2px; filter: saturate(.75); opacity: .75; transition: opacity .16s, filter .16s; } .duel .fig svg { width: 100%; } .duel input:checked + .card { background: var(--seat); color: #2a1a4d; box-shadow: 0 0 0 3px var(--ring); } .duel input:checked + .card small { color: #54467a; } .duel input:checked + .card .fig { filter: none; opacity: 1; } .duel label:active .card { transform: scale(.97); transition-duration: .06s; } .duel input:focus-visible + .card { outline: 3px solid var(--ring); outline-offset: 4px; } @media (hover: hover) { .duel label:hover input:not(:checked) + .card { background: var(--tint2); } }
+.duel .card { display: grid; justify-items: center; border-radius: 18px; overflow: hidden; background: var(--tint); transition: background-color .16s, box-shadow .16s, transform .34s var(--spring); padding: 12px 8px 0; } .duel .card b { font: 800 19px/1.1 var(--head); letter-spacing: -.02em; } .duel .card .elo { margin: 5px 0 0; font-size: 13px; }
+.duel .fig { width: min(100%, 104px); margin-top: 2px; filter: saturate(.75); opacity: .75; transition: opacity .16s, filter .16s; } .duel .fig svg { width: 100%; } .duel input:checked + .card { background: var(--card); color: var(--ink); box-shadow: 0 0 0 3px var(--main), 0 12px 26px -16px var(--main); } .duel input:checked + .card .fig { filter: none; opacity: 1; } .duel label:active .card { transform: scale(.97); transition-duration: .06s; } .duel input:focus-visible + .card { outline: 3px solid var(--ring); outline-offset: 4px; } @media (hover: hover) { .duel label:hover input:not(:checked) + .card { background: var(--tint2); } }
 legend { font: 700 17px/1.2 var(--head); margin-bottom: 9px; padding: 0; }
 .colours i { display: flex; justify-content: center; height: 38px; } .colours svg { width: 38px; } .colours svg + svg { margin-left: -20px; }
 .clocks { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -275,9 +276,9 @@ legend { font: 700 17px/1.2 var(--head); margin-bottom: 9px; padding: 0; }
 .res { text-align: center; padding: 10px 6px 6px; font-size: 14px; }
 .status { font-weight: 600; min-height: 1.6em; color: var(--accent); font-size: 15px; line-height: 1.5; }
 .navrow { display: flex; gap: 8px; }
-/* Hint, Undo and Resign: each has a little tile of its own colour, so they read at a glance. */
+/* Hint, Cancel and Resign: white tiles with the violet chip every icon button on the site has. */
 .ingame .three .btn { flex-direction: column; gap: 5px; font-size: 14px; padding: 9px 4px 8px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-.ingame .three .btn .ico { width: 32px; height: 32px; padding: 6.5px; border-radius: 10px; stroke-width: 2.1; background: var(--tint); color: var(--accent); } .ingame .three [data-a=hint] .ico { background: var(--tipbg); color: var(--star); } .ingame .three [data-a=resign] .ico { background: var(--badbg); color: var(--badtext); }
+.ingame .three .btn .ico { width: 32px; height: 32px; padding: 6.5px; border-radius: 10px; stroke-width: 2.1; color: #fff; background: linear-gradient(150deg, var(--main-h), var(--main-d)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 4px 10px -6px var(--main); } .ingame .three .btn .ico .du { opacity: .34; }
 @media (hover: hover) { .ingame .three .btn:hover:not(:disabled) { background: var(--tint); } }
 /* Stepping through the game: one strip, with back and forward standing out and the flip set apart. */
 .gamebox .navrow { gap: 2px; padding: 4px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); } .gamebox .navrow .ib { min-height: 40px; border-radius: 11px; background: transparent; color: var(--ink); } .gamebox .navrow .ib .ico { width: 20px; height: 20px; }

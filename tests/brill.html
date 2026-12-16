@@ -68,6 +68,16 @@ const say = (ok, text) => { out.push((ok ? '' : '✗ ') + text); if (!ok) bad.pu
     say(E.great(E.MATE - 9, 300, { f: Object.assign({}, E.NONE, { counter: true }), fall: 0, many: 30, hidden: false }, 0) === 'mate', 'but it can still be great');
     say(E.great(150, -50, { f: E.NONE, fall: 0, many: 12, few: true, hidden: true }, 0) === 'ending', 'The one move that wins an ending is great');
     say(E.great(150, -50, { f: E.NONE, fall: 0, many: 12, lever: true, hidden: true }, 0) === 'break', 'and so is the right pawn break');
+    // Trapping the queen, turning down a free piece for something better, and the calm best move
+    { const c = new CC.Chess('r3kbn1/ppp3p1/n2p3r/1P2pp1p/P2P2q1/RbN2N1R/2P1PP2/2BQKB2 w q - 1 14'), m = c.fromSan('Rg3'), f = E.facts(c, m);
+      say(f.cage && c.legal().filter(x => !c.b[x >> 7 & 127] && x !== m).every(x => !E.facts(c, x).cage), 'Rg3 traps the black queen: every square she has is covered. No other quiet move does');
+      say(f.free !== null && ['a3b3', 'c2b3'].includes(CC.uci(f.free)) && E.facts(c, c.fromSan('Rxb3')).free === null, 'and it leaves the free bishop on b3 standing, which taking it does not'); }
+    say(E.great(600, 0, { f: Object.assign({}, E.NONE, { cage: true }), fall: 0, many: 30, hidden: false }, 0) === 'cage', 'Trapping the queen is great, even when it is easy to see');
+    say(E.great(600, 0, { f: E.NONE, fall: 0, many: 30, hidden: false }, 0) === '', 'the same move without the trap is not');
+    say(E.great(300, 250, { f: Object.assign({}, E.NONE, { free: 1 }), fall: 0, many: 30, cap: false, declined: 150, hidden: false }, 0) === 'decline', 'Leaving a free piece for something clearly better is great');
+    say(E.great(300, 250, { f: Object.assign({}, E.NONE, { free: 1 }), fall: 0, many: 30, cap: false, declined: 290, hidden: false }, 0) === '', 'but not when taking it was about as good');
+    say(E.great(250, 120, { f: E.NONE, fall: 0, many: 30, hidden: true }, 0) === 'quiet', 'A calm move, clearly the best and hard to find, is great');
+    say(E.great(250, 120, { f: E.NONE, fall: 0, many: 30, checks: true, hidden: true }, 0) === '' && E.great(250, 220, { f: E.NONE, fall: 0, many: 30, hidden: true }, 0) === '', 'but not a check, nor one that is only a little better');
     const s = new CC.Chess('8/6P1/8/8/8/8/2K5/k7 w - - 0 1'), r = E.facts(s, s.fromSan('g8=R')); say(r.queen !== null && r.stale, 'A queen on g8 would stalemate'); }
   // The engine of the site, for when Stockfish cannot be loaded.
   { const E = EngineCore(CC);

@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/rate.css">
 <link rel="stylesheet" href="css/study.css">
 <link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/arena.css">
 <link rel="stylesheet" href="css/cursor.css">
 <script>
 // The saved colours go on before the first picture, so a dark page never opens with a white flash. core.js keeps them up to date.
@@ -86,6 +87,7 @@ try { const p = JSON.parse(localStorage.getItem('chess64.prefs')) || {}, d = doc
           <article class="tool"><div class="pic"><div class="bd" id="f-rate"></div></div><div class="tx"><h3>Classify your games</h3><p>Stockfish finds your brilliant and great moves, your mistakes and your blunders. After the game, or live on the board.</p><button type="button" class="btn light" data-go="play">Play a game</button></div></article>
           <article class="tool"><div class="pic evrow"><div class="evbar" style="--w:.64" aria-hidden="true"><i></i><b>0.9</b></div><div class="bd" id="f-study"></div></div><div class="tx"><h3>Analysis board</h3><p>Paste a game, follow an opening, or set up any position you like, and see what Stockfish thinks of it.</p><button type="button" class="btn light" data-go="analysis">Open the board</button></div></article>
           <article class="tool"><div class="pic tutor"><p class="bubble">The horse goes boing.</p><div id="pok-tutor"></div></div><div class="tx"><h3>How to play</h3><p>Pokpong shows you every piece and every rule, and you try it all yourself. No question is too small.</p><button type="button" class="btn light" data-go="howto">Start from zero</button></div></article>
+          <article class="tool t-arena"><div class="pic" id="f-arena"></div><div class="tx"><h3>Bots: Play</h3><p>Pick any two bots and watch them play each other, chatting all the way. Choose the clock and how fast they move.</p><button type="button" class="btn" data-go="bots">Watch a match</button></div></article>
           <article class="tool t-look"><div class="tx"><h3>Your board, your way</h3><p>Pick a board, a color for the whole site, and light or dark.</p><button type="button" class="btn light" data-go="preferences">Pieces, sounds and more</button></div><div class="looks"><div id="themes"></div><div id="uis"></div></div></article>
         </div>
       </section>
@@ -117,6 +119,7 @@ try { const p = JSON.parse(localStorage.getItem('chess64.prefs')) || {}, d = doc
     </div>
 
     <div id="v-play" class="view" hidden></div>
+<div id="v-bots" class="view" hidden></div>
     <div id="v-howto" class="view" hidden></div>
     <div id="v-puzzles" class="view" hidden></div>
     <div id="v-openings" class="view" hidden></div>
@@ -146,6 +149,7 @@ try { const p = JSON.parse(localStorage.getItem('chess64.prefs')) || {}, d = doc
 <script src="js/classify.js"></script>
 <script src="js/match.js"></script>
 <script src="js/play.js"></script>
+<script src="js/arena.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/special.js"></script>
 <script src="js/video.js"></script>

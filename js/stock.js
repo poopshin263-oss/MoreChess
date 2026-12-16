@@ -135,17 +135,35 @@ const Stock = (() => {
   }
   pump.coming = 0;
 
+  // Questions that are waiting or being worked on, by their key, so that the same question asked twice is only worked out once.
+  const busy = new Map();
   function look(o) {
     const start = o.start === undefined || o.start === CC.START ? '' : o.start;
     o = Object.assign({ nodes: 60000, lines: 1 }, o, { start });
-    const key = `${start}|${(o.moves || []).join(' ')}|${o.lines}`, known = memory.get(key);
-    let j = null;
+    const key = `${start}|${(o.moves || []).join(' ')}|${o.lines}`, known = memory.get(key), same = busy.get(key);
+    if (!(known && known.nodes >= o.nodes && (known.fresh || !o.fresh)) && same && !same.over && same.o.nodes >= o.nodes && (same.o.fresh || !o.fresh) && !o.tell) {
+      // Somebody is already working this one out, perhaps ahead of time: wait for that answer, and lend it this one's hurry.
+      if ((o.rank || 0) > (same.o.rank || 0)) { same.o.rank = o.rank; pump(); }
+      let mine = null;
+      const q = new Promise(done => { mine = done; same.ends.push(done); });
+      q.stop = () => { const i = same.ends.indexOf(mine); if (i >= 0) { same.ends.splice(i, 1); mine(null); } };
+      return q;
+    }
+    let j = null, own = null;
     const p = known && known.nodes >= o.nodes && (known.fresh || !o.fresh) ? Promise.resolve(known) : new Promise(done => {
-      j = { o, key, want: o.lines, lines: [], early: [], depth: 0, seen: 0, over: false, done };
+      own = done;
+      const ends = [done];
+      j = { o, key, want: o.lines, lines: [], early: [], depth: 0, seen: 0, over: false, ends, done: r => { if (busy.get(key) === j) busy.delete(key); for (const f of ends.splice(0)) f(r); } };
+      busy.set(key, j);
       if (known && o.tell) o.tell(known);
       queue.push(j); pump();
     });
-    p.stop = () => { if (!j || j.over) return; j.over = true; if (j.h && j.h.job === j) j.h.w.postMessage('stop'); else { const i = queue.indexOf(j); if (i >= 0) queue.splice(i, 1); j.done(null); } };
+    p.stop = () => {
+      if (!j || j.over) return;
+      // Others are waiting for the same answer: only this one stops waiting.
+      if (j.ends.length > 1) { const i = j.ends.indexOf(own); if (i >= 0) { j.ends.splice(i, 1); own(null); } return; }
+      j.over = true; if (j.h && j.h.job === j) j.h.w.postMessage('stop'); else { const i = queue.indexOf(j); if (i >= 0) queue.splice(i, 1); j.done(null); }
+    };
     return p;
   }
 

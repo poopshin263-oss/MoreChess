@@ -94,9 +94,9 @@ async function run() {
     for (const v of d) { if (!isFinite(v)) bad = true; peak = Math.max(peak, Math.abs(v)); }
     t(`Sound ${n}`, !bad && peak > 0.05 && peak < 0.98 && Math.abs(d.at(-1)) < 0.001, `peak ${peak.toFixed(2)}, ${(d.length / 44100).toFixed(2)} s`);
   }
-  /* The board is soft wood: a warm thock with nothing glassy in it. In the first 15 ms nearly all of the knock lies under 1200 Hz, the tok between 700 and
+  /* The board is hard and polished: a crisp tock with nothing glassy in it. In the first 15 ms nearly all of the knock lies under 1200 Hz, the tok between 700 and
      1200 Hz and the body of the wood under it, and next to nothing is left above 3 kHz, none of it a ring between 6 and 14 kHz; between 15 and 45 ms the
-     second touch brings the tok back; after that it is over, far softer than the knock, so it never rings on. */
+     small second touch brings a little of the tok back; after that it is over, far softer than the knock, so it never rings on. */
   const fft = (re, im) => { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } } for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const h = len / 2, ur = re[i + k], ui = im[i + k], vr = re[i + k + h] * cr - im[i + k + h] * ci, vi = re[i + k + h] * ci + im[i + k + h] * cr; re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + h] = ur - vr; im[i + k + h] = ui - vi; const c = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = c; } } } };
   // Energy in each band from `t0` to `t1` seconds, and in all of them together.
   const bands = (d, t0, t1, list) => { const N = 8192, a = Math.round(t0 * 44100), n = Math.round((t1 - t0) * 44100), re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < n; i++) re[i] = (d[a + i] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); fft(re, im);
@@ -104,7 +104,7 @@ async function run() {
   const TOK = [700, 1200], RING = [6000, 14000], LOW = [250, 700], CLACK = [1200, 3500], HIGH = [3000, 14000], pc = v => Math.round(v * 100) + '%';
   for (let k = 0; k < 7; k++) {
     const d = Sound.render(Sound.RECIPES.move, k), [[tok, ring, low, high], head] = bands(d, 0, 0.015, [TOK, RING, LOW, HIGH]), [[back]] = bands(d, 0.015, 0.045, [TOK]), [[lateRing], tail] = bands(d, 0.045, 0.12, [RING]), fall = 10 * Math.log10(tail / 75 / (head / 15));
-    t(`Move, take ${k + 1}, is a soft wooden thock`, tok > 0.3 && tok + low > 0.8 && high < 0.05 && ring < 0.02 && back > 0.25 && lateRing < 0.05 && fall < -25,
+    t(`Move, take ${k + 1}, is a crisp wooden tock`, tok > 0.3 && tok + low > 0.8 && high < 0.05 && ring < 0.02 && back > 0.15 && lateRing < 0.05 && fall < -25,
       `first 15 ms: tok ${pc(tok)}, wood ${pc(low)}, above 3 kHz ${pc(high)}, ring ${pc(ring)}; second touch: tok ${pc(back)}; after 45 ms: ring ${pc(lateRing)}, ${fall.toFixed(1)} dB`);
     await wait();
   }

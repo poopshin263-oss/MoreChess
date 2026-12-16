@@ -204,7 +204,7 @@ const LESSONS = {
     ideas: ['Bishop to f4 before e3', 'Build the pyramid c3, d4, e3', 'Jump to e5 and aim at h7'],
     beats: [
       'One plan for every game',
-      ['Do you want a setup you can play against almost anything? Meet the London. It starts with **d4**.', 'd4 act:d4:hop', 'London is a good opening!', 'joy'],
+      ['Do you want a setup you can play against almost anything? Meet the London. It starts with **d4**.', 'd4 act:d4:hop', 'Ooh, the London. It’s a good opening :)', 'joy'],
       ['Black answers **d5**. It could be something else, and you would do the same thing anyway.', 'd5', '', 'idle'],
       ['**Bf4** first! The bishop leaves the house before the pawns close the door.', 'Bf4 emo:f4:cool sq:e3:gold', 'Bishop, then door!', 'smirk'],
       ['Black develops with **Nf6**.', 'Nf6 arr:f6-e4:sky', '', 'think'],

@@ -200,14 +200,15 @@ const Home = (() => {
 
     $('#family').innerHTML = [[4, 128], [2, 138], [3, 150], [5, 160], [6, 168], [1, 104], [14, 168], [13, 160], [11, 150], [10, 138], [12, 128]].map(([p, h]) => `<span style="--h:${h / 168}">${Art.piece(p)}</span>`).join('');
     $('#f-story').innerHTML = Art.cover('The white pieces facing the black army at sunrise, with a castle behind them');
+    $('#f-arena').innerHTML = Arena.art('pokpong', 'shin');
   }
 
   // The opponents, above the live board and on their cards further down. All that is written there comes from bots.js.
   function drawBots() {
     const fig = (id, m) => `<div class="fig" data-who="${id}" data-m="${m}">${Pok.svg(m, id)}</div>`, ids = Object.keys(BOTS);
-    $('.picks').innerHTML = ids.map(id => `<button type="button" class="pick" data-bot="${id}" aria-label="Play ${BOTS[id].name}, rated ${BOTS[id].elo}">${fig(id, 'idle')}<span class="nm"><b>${BOTS[id].name}</b><small>${BOTS[id].elo}</small></span></button>`).join('');
+    $('.picks').innerHTML = ids.map(id => `<button type="button" class="pick" data-bot="${id}" aria-label="Play ${BOTS[id].name}, rated ${BOTS[id].elo}">${fig(id, 'idle')}<span class="nm"><b>${BOTS[id].name}</b>${Art.elo(BOTS[id].elo)}</span></button>`).join('');
     $('.picks').addEventListener('click', e => { const b = e.target.closest('.pick'); if (!b) return; Sound.play('tab'); Play.choose(b.dataset.bot); chosen(); Pok.pulse($('.fig', b), BOTS[b.dataset.bot].wave); });
-    $('.rivals').innerHTML = ids.map(id => { const b = BOTS[id]; return `<article class="rival" data-bot="${id}"><div class="stand"><p class="bubble">${b.hello}</p>${fig(id, 'idle')}</div><div class="about-him"><h3>${b.name} <span class="elo">${Art.icon('bars')}${b.elo}</span></h3><p>${b.about}</p>
+    $('.rivals').innerHTML = ids.map(id => { const b = BOTS[id]; return `<article class="rival" data-bot="${id}"><div class="stand"><p class="bubble">${b.hello}</p>${fig(id, 'idle')}</div><div class="about-him"><h3>${b.name} ${Art.elo(b.elo)}</h3><p>${b.about}</p>
       <dl class="stats">${b.stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${Array.from({ length: 10 }, (_, i) => `<i${i < v ? ' class="on"' : ''}></i>`).join('')}<span class="sr">${v} out of 10</span></dd></div>`).join('')}</dl>
       <dl class="style">${b.style.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
 
@@ -240,7 +241,7 @@ const Home = (() => {
 })();
 
 const App = (() => {
-  const PAGES = { home: ['Home', Home], play: ['Play', Play], howto: ['How to Play', Howto, 'Learn'], puzzles: ['Puzzles', Puzzles], openings: ['Openings', Openings], analysis: ['Analysis', Analysis], preferences: ['Settings', Settings] };
+  const PAGES = { home: ['Home', Home], play: ['Play', Play], bots: ['Bots: Play', Arena, 'Bots'], howto: ['How to Play', Howto, 'Learn'], puzzles: ['Puzzles', Puzzles], openings: ['Openings', Openings], analysis: ['Analysis', Analysis], preferences: ['Settings', Settings] };
   const ORDER = Object.keys(PAGES);
   let now = null, trail = [];
 
@@ -278,7 +279,7 @@ const App = (() => {
     $('#nav').innerHTML = Object.entries(PAGES).map(([k, [n, , brief]]) => `<a href="#${k}" data-nav="${k}"${brief ? ` class="named" aria-label="${n}"` : ''}>${Art.menu(k)}<span>${n}</span>${brief ? `<span class="brief">${brief}</span>` : ''}</a>`).join('');
     $('.geared').innerHTML = Art.icon('gear');
     $$('[data-i]').forEach(n => { if (n.matches('i')) n.innerHTML = Art.icon(n.dataset.i); });
-    Home.build(); Play.build($('#v-play')); Puzzles.build($('#v-puzzles')); Openings.build($('#v-openings')); Howto.build($('#v-howto')); Analysis.build($('#v-analysis')); Settings.build($('#v-preferences'));
+    Home.build(); Play.build($('#v-play')); Arena.build($('#v-bots')); Puzzles.build($('#v-puzzles')); Openings.build($('#v-openings')); Howto.build($('#v-howto')); Analysis.build($('#v-analysis')); Settings.build($('#v-preferences'));
     applyPrefs();
     Motion.start(); Pok.start();
     Motion.pill($('#nav'), () => $('#nav a[aria-current]'));

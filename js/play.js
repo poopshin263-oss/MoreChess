@@ -1,4 +1,4 @@
-/* Playing against a bot, Pokpong, Hobbes or Shin: turns, clocks, premoves, chat, takebacks, hints and results. Who they are stands in bots.js. */
+/* Playing against a bot, Pokpong, Hobbes or Shin: turns, clocks, premoves, chat, hints, cancelling and results. Who they are stands in bots.js. */
 const CLOCKS = [['none', 'No clock', 0, 0], ['15+10', '15 | 10', 900, 10], ['10', '10 min', 600, 0], ['5+3', '5 | 3', 300, 3], ['3', '3 min', 180, 0], ['2+1', '2 | 1', 120, 1], ['1', '1 min', 60, 0], ['0.5', '30 sec', 30, 0]];
 
 const Play = (() => {
@@ -8,6 +8,8 @@ const Play = (() => {
   let human = 0, talk = null, result = null, startPly = 0;
   let queue = [], premoveTimer = 0, view = null;   // view: null = live, otherwise the ply being looked at
   let token = 0, gameId = 0;                       // changing the token abandons whatever the bot was doing
+  let plan = null;                                 // what the bot expects next and means to play then, after a move he calculated
+  let scratched = false;                           // Shin scratches his head before a brilliant move at most once a game
   let tc = CLOCKS[0], clocks = [0, 0], tickAt = 0, warned = false;
   let grades = null, classifying = false;          // the ratings of a finished game, and whether they are being looked at
   let heat = [];                                   // the ratings given while the game goes on, if "Classify on Board" is live
@@ -103,7 +105,7 @@ const Play = (() => {
     tc = CLOCKS.find(c => c[0] === o.clock) || CLOCKS[0];
     clocks = [tc[2] * 1000, tc[2] * 1000];
     tickAt = performance.now(); warned = false;
-    talk = new PokTalk(null, null, bot().lines); queue = []; view = null; result = null; phase = 'game'; hintStep = 0; ahead = false;
+    talk = new PokTalk(null, null, bot().lines); queue = []; view = null; result = null; phase = 'game'; hintStep = 0; ahead = false; plan = null; scratched = false;
     hideResult(); hideBubble();
     mood('idle');
     board.flip(human === 8);
@@ -137,7 +139,7 @@ const Play = (() => {
     const st = game.status();
     announce(`${rec.colour === human ? 'You played' : bot().name + ' played'} ${rec.san}`);
     if (st.over) { finish(st); return false; }
-    cool(); render(); spark();
+    cool(); render(); spark(); foresee();
     // The knock waits for the piece to land.
     if (!quiet) board.hear(rec, st);
     // He watches where the piece goes.
@@ -159,6 +161,18 @@ const Play = (() => {
       if (live() && view === null && i >= game.moves.length - 2 && game.pos.b[rec.to] && (game.pos.b[rec.to] & 8) === rec.colour && !queue.length) { board.rate(rec.to, r.kind, true); board.tag.ply = i; }
       moveList(view === null ? game.moves.length : view);
     }, () => {});
+  }
+  /* Thinking ahead for the marks. While a move is being thought about, the engine already studies the position, and where its three best moves lead, as
+     closely as the marks will. When one of those is played, its rating is ready by the time the piece lands. Whatever is left over from the move before
+     is let go, unless a rating is waiting for it. */
+  let peeks = [];
+  const deep = (moves, fresh) => { const p = Stock.look({ start: game.start, moves, nodes: 240000, lines: 3, rank: 1, fresh }); peeks.push(p); return p; };
+  function foresee() {
+    for (const p of peeks) p.stop();
+    peeks = [];
+    if (Prefs.marks !== 'live' || !live() || Stock.state !== 'ready') return;
+    const id = gameId, n = game.moves.length, moves = game.moves.map(m => m.uci);
+    deep(moves, true).then(A => { if (A && id === gameId && game.moves.length === n) for (const l of A.lines.slice(0, 3)) deep(moves.concat(l.uci), false); });
   }
   // A mark goes when its piece leaves, when something takes its square, and at the latest two moves later.
   function cool() {
@@ -189,17 +203,29 @@ const Play = (() => {
     const lost = last && last.colour === human ? VALUE[last.captured & 7] : 0;
     if (lost >= 3 && foe !== 'pokpong' && Prefs.chat && Math.random() < 0.75 && speak('lostPiece', foe === 'shin' ? 'shy' : 'smirk')) { /* he meant to do that */ } else if (lost >= 5) react('wow', 1500); else if (last && last.colour === human && last.promo) react('star', 1500); else if (lost) react('pout', 1300); else mood(pondering());
     if (last && last.colour === human && (lost || last.check)) Pok.pulse(him(), 'flinch', 420); else if (last && last.colour === human && last.castled) Pok.pulse(him(), 'nod');
-    const P = pace(), answer = Brain.ask('bot', Object.assign(snapshot(), { who: foe, ms: P.think }));
+    // If the answer is the one he expected, he goes on with his plan.
+    const goal = plan && last && last.colour === human && last.uci === plan[0] ? { plan: plan[1], rest: plan.slice(2) } : {};
+    plan = null;
+    const P = pace(), answer = Brain.ask('bot', Object.assign(snapshot(), { who: foe, ms: P.think }, goal));
     if (last && last.colour === human && game.moves.length > startPly && Prefs.chat) {
       Brain.ask('judge', Object.assign(snapshot(), { ms: P.judge })).then(r => { if (r.great && id === gameId && live()) speak('playerGood', { hobbes: 'wow', shin: 'cheer' }[foe] || 'star'); });
     }
     const r = await answer;
     if (mine !== token) return;
+    // His move is known before he plays it, so where it leads can be studied while he reaches for the piece.
+    if (Prefs.marks === 'live' && live() && Stock.state === 'ready' && r.uci) deep(game.moves.map(m => m.uci).concat(r.uci), false);
     // A move played in a hurry looks like one.
     if (r.how === 'rushed') { react('wow', 1200); Pok.pulse(him(), 'scan'); }
-    const wait = P.wait + Math.random() * P.more * (/^(book|memory|forced|rushed)$/.test(r.how) ? 0.3 : 1);
+    plan = r.line && r.line.length >= 2 ? r.line : null;
+    const wait = P.wait + Math.random() * P.more * (/^(book|memory|forced|rushed|plan)$/.test(r.how) ? 0.3 : 1);
     await sleep(Math.max(0, wait + (extra || 0) - (performance.now() - t0)));
     if (mine !== token) return;
+    // Now and then, before a brilliant move, Shin scratches his head first, and plays it once he has finished. Once a game at most.
+    if (foe === 'shin' && r.how === 'gift' && !scratched && Motion.on && shown && Math.random() < 0.45) {
+      scratched = true; clearTimeout(moodTimer); mood('think'); Pok.pulse(him(), 'scratch');
+      await sleep(Pok.DO.scratch[0] + 60);
+      if (mine !== token) return;
+    }
     // A little warning, right before he moves. In a fast game he talks and moves at the same time.
     if (Prefs.chat && performance.now() > bubbleUntil - 2500) {
       const line = r.offer && talk.rnd() < 0.8 && talk.say('sac') || talk.maybeBeforeMove();
@@ -241,7 +267,7 @@ const Play = (() => {
 
   function finish(st) {
     token++;
-    phase = 'over'; board.rate(null);
+    phase = 'over'; board.rate(null); foresee();
     clearTimeout(premoveTimer);
     queue = []; view = null;
     board.closePromo();
@@ -316,20 +342,14 @@ const Play = (() => {
     box.innerHTML = k ? `${Rate.badge(k)}<div><b>${w.title}</b><p>${w.text}</p></div>` : `<p>${!rec ? 'The starting position.' : /#$/.test(rec.san) ? `${rec.san} is checkmate. That ends the game.` : !r ? 'This move is still being checked.' : busy ? `${rec.san} is a fine move. More ratings are on their way.` : grades.some(x => x && x.kind) ? `${rec.san} is a fine move. Press Next highlight to see the ones that stood out.` : 'A steady game: no move stood out, for better or worse.'}</p>`;
   }
 
-  function takeBack() {
-    if (!live() || !game.moves.slice(startPly).some(m => m.colour === human)) return;
-    token++;
-    clearTimeout(premoveTimer);
-    queue = []; view = null; hintStep = 0;
-    board.closePromo(); board.setArrows([]); board.mark(null);
-    while (game.undo().colour !== human) { /* keep going until the player's own move is back */ }
-    ahead = false; heat.length = Math.min(heat.length, game.moves.length); board.rate(null);
-    tickAt = performance.now();
-    mood('idle'); Pok.pulse(him(), 'nod');
-    render(); save();
-    Sound.play('move', board.lag);
+  /* Calling a game off: a slip of the mouse, or the wrong bot. Nothing is counted, nothing is kept, and the choices are there again as they were. Before the
+     player has made a move it happens at once; after that it is asked first, like resigning. */
+  function cancelGame() {
+    if (!live()) return;
+    toSetup();
+    announce('The game was cancelled. It does not count.');
+    Sound.play('page');
   }
-
   async function hint() {
     if (!live() || planning() || view !== null) return;
     const id = gameId, ply = game.moves.length;
@@ -350,6 +370,9 @@ const Play = (() => {
     side();
   }
 
+  // A question under the buttons before something that cannot be taken back.
+  const QUESTIONS = { resign: ['Resign this game?', 'Resign'], cancel: ['Cancel this game? It will not count as a win or a loss.', 'Cancel game'] };
+  function ask(q) { const n = $('.ask', el); n.dataset.q = q; $('p', n).textContent = QUESTIONS[q][0]; $('[data-a=yes]', n).textContent = QUESTIONS[q][1]; n.hidden = false; $('button', n).focus(); }
   const resign = () => finish({ over: true, winner: human ^ 8, reason: 'resignation', text: 'by resignation' });
 
   function flagFall(i) {
@@ -374,7 +397,7 @@ const Play = (() => {
     if (w.dataset.bot === foe) return;
     for (const n of [w, $('.result', el)]) n.dataset.bot = foe;
     f.dataset.who = foe; f.dataset.m = 'idle'; f.innerHTML = Pok.svg('idle', foe);
-    $('.id b', w).textContent = b.name; $('.elo', w).innerHTML = Art.icon('bars') + b.elo; $('h1', el).textContent = 'Play ' + b.name;
+    $('.id b', w).textContent = b.name; $('.elo', w).outerHTML = Art.elo(b.elo); $('h1', el).textContent = 'Play ' + b.name;
   }
   // Somebody else is chosen, here or on the front page. A game that is going on is not disturbed.
   function choose(id) {
@@ -535,7 +558,7 @@ const Play = (() => {
         : hintStep === 1 ? 'Look at the glowing piece. Press Hint again to see the move.'
           : myTurn() ? (game.pos.inCheck() ? 'You are in check!' : 'Your move') : bot().name + (Prefs.premoves ? ' is thinking. You can premove.' : ' is thinking');
     const over = phase === 'over';
-    for (const [k, off] of Object.entries({ first: !n, prev: !n, next: view === null, last: view === null, undo: over || !game.moves.slice(startPly).some(m => m.colour === human), hint: over || view !== null || planning(), resign: over })) $(`[data-a=${k}]`, el).disabled = off;
+    for (const [k, off] of Object.entries({ first: !n, prev: !n, next: view === null, last: view === null, cancel: over, hint: over || view !== null || planning(), resign: over })) $(`[data-a=${k}]`, el).disabled = off;
     const after = $('.after', el), done = over && after.hidden;
     $('.ingame', el).hidden = over; after.hidden = !over;
     if (done) Motion.run(after, [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: Motion.SOFT });
@@ -592,9 +615,9 @@ const Play = (() => {
     token++; gameId++;
     clearTimeout(premoveTimer);
     Store.drop('game');
-    phase = 'setup'; game = new CC.Game(); queue = []; view = null; result = null; human = choice.colour === 'b' ? 8 : 0; foe = choice.bot; sit();
+    phase = 'setup'; foresee(); game = new CC.Game(); queue = []; view = null; result = null; plan = null; human = choice.colour === 'b' ? 8 : 0; foe = choice.bot; sit();
     tc = CLOCKS[0];
-    hideResult(); hideBubble(); mood('idle');
+    hideResult(); hideBubble(); mood('idle'); $('.ask', el).hidden = true;
     grades = null; classifying = false; heat = []; shape();
     board.closePromo(); board.setArrows([]); board.mark(null); board.clearDrawings(); board.rate(null);
     board.flip(human === 8);
@@ -626,9 +649,10 @@ const Play = (() => {
   const act = {
     first: () => look(0), prev: () => look((view === null ? game.moves.length : view) - 1),
     next: () => look((view === null ? game.moves.length : view) + 1), last: () => look(null),
-    flip: () => { board.flip(); side(); Sound.play('castle'); }, undo: takeBack, hint,
-    resign: () => { if (Prefs.confirmResign) { $('.ask', el).hidden = false; $('.ask button', el).focus(); } else resign(); },
-    yes: () => { $('.ask', el).hidden = true; resign(); }, no: () => { $('.ask', el).hidden = true; },
+    flip: () => { board.flip(); side(); Sound.play('castle'); }, hint,
+    resign: () => { if (Prefs.confirmResign) ask('resign'); else resign(); },
+    cancel: () => { if (game.moves.slice(startPly).some(m => m.colour === human)) ask('cancel'); else cancelGame(); },
+    yes: () => { const q = $('.ask', el); q.hidden = true; if (q.dataset.q === 'cancel') cancelGame(); else resign(); }, no: () => { $('.ask', el).hidden = true; },
     cancelpre: cancelPremoves, review: hideResult, new: toSetup, classify: openClassify, unclassify: closeClassify, highlight: () => highlight(),
     rematch: () => begin({ bot: foe, colour: human ? 'w' : 'b', clock: tc[0] }),
     // A reward leads straight to what it opened.
@@ -648,15 +672,15 @@ const Play = (() => {
         <div class="who you"><div class="face me">${Art.piece(1)}</div><div class="id"><p><b>You</b></p><div class="taken"></div></div><button type="button" class="prechip" data-a="cancelpre" aria-label="Cancel premoves" data-n="0" hidden></button><div class="clock" data-i="1" hidden></div></div>
       </div>
       <aside class="panel">
-        <div class="setup"><fieldset><legend>Opponent</legend><div class="duel">${Object.entries(BOTS).map(([id, b]) => `<label data-bot="${id}"><input type="radio" name="rival" value="${id}"${choice.bot === id ? ' checked' : ''} aria-label="${b.name}, rated ${b.elo}"><span class="card"><b>${b.name}</b><small>${b.elo}</small><i class="fig" data-who="${id}" data-m="idle">${Pok.svg('idle', id)}</i></span></label>`).join('')}</div></fieldset>
+        <div class="setup"><fieldset><legend>Opponent</legend><div class="duel">${Object.entries(BOTS).map(([id, b]) => `<label data-bot="${id}"><input type="radio" name="rival" value="${id}"${choice.bot === id ? ' checked' : ''} aria-label="${b.name}, rated ${b.elo}"><span class="card"><b>${b.name}</b>${Art.elo(b.elo)}<i class="fig" data-who="${id}" data-m="idle">${Pok.svg('idle', id)}</i></span></label>`).join('')}</div></fieldset>
           <fieldset><legend>Your color</legend><div class="seg colours">${[['w', 'White', Art.piece(6)], ['r', 'Random', Art.piece(6) + Art.piece(14)], ['b', 'Black', Art.piece(14)]].map(([k, n, a]) => `<label><input type="radio" name="colour" value="${k}"${choice.colour === k ? ' checked' : ''}><span><i>${a}</i>${n}</span></label>`).join('')}</div></fieldset>
           <fieldset><legend>Clock</legend><div class="seg clocks">${CLOCKS.map(c => `<label><input type="radio" name="clock" value="${c[0]}"${choice.clock === c[0] ? ' checked' : ''}><span>${c[1]}</span></label>`).join('')}</div></fieldset>
           <label class="row onboard"><span><b>Classify on Board</b><small>Mark great moves and mistakes as they happen</small></span><input type="checkbox" role="switch" id="live-marks"></label>
           <button type="button" class="btn big" data-a="start" id="start-game">Play</button>
           <p class="small">Or just move a white piece to begin.</p></div>
         <div class="gamebox" hidden><p class="opname"></p><div class="moves" tabindex="0" aria-label="Moves"><i class="mpill"></i><div class="rows"></div></div><p class="status" role="status"></p><div class="verdict" role="status" hidden></div><div class="navrow">${nav}<button type="button" class="ib" data-a="flip" aria-label="Flip board" data-tip="Flip board">${Art.icon('flip')}</button></div>
-          <div class="ingame"><div class="three"><button type="button" class="btn light" data-a="hint">${Art.icon('hint')}Hint</button><button type="button" class="btn light" data-a="undo">${Art.icon('undo')}Undo</button><button type="button" class="btn light" data-a="resign">${Art.icon('flag')}Resign</button></div>
-            <div class="ask" hidden><p>Resign this game?</p><div class="two"><button type="button" class="btn bad" data-a="yes">Resign</button><button type="button" class="btn light" data-a="no">Keep playing</button></div></div></div>
+          <div class="ingame"><div class="three"><button type="button" class="btn light" data-a="hint">${Art.icon('hint')}Hint</button><button type="button" class="btn light" data-a="cancel" aria-label="Cancel game">${Art.icon('close')}Cancel</button><button type="button" class="btn light" data-a="resign">${Art.icon('flag')}Resign</button></div>
+            <div class="ask" hidden><p></p><div class="two"><button type="button" class="btn bad" data-a="yes"></button><button type="button" class="btn light" data-a="no">Keep playing</button></div></div></div>
           <div class="after" hidden><div class="classify"></div><div class="two"><button type="button" class="btn" data-a="rematch">${Art.icon('retry')}Rematch</button><button type="button" class="btn gem" data-a="classify">${Rate.badge('brilliant')}Classify</button><button type="button" class="btn light" data-a="unclassify">${Art.icon('check')}Done</button><button type="button" class="btn light" data-a="new">${Art.icon('plus')}New game</button><button type="button" class="btn light" data-a="analyze">${Art.icon('lens')}Analyze</button><button type="button" class="btn light" data-a="pgn">${Art.icon('copy')}Copy PGN</button></div></div></div>
       </aside></div>`;
     el = $('.stage', host);
@@ -676,8 +700,8 @@ const Play = (() => {
       if (phase === 'setup') { human = choice.colour === 'b' ? 8 : 0; board.flip(human === 8); side(); }
     });
     addEventListener('keydown', e => {
-      if (!shown || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-      const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' }[e.key];
+      if (!shown) return;
+      const k = Board.navKey(e, board);
       if (k && phase !== 'setup') { e.preventDefault(); act[k](); }
       if (e.key === 'Escape' && !board.root.contains(e.target)) cancelPremoves();
     });

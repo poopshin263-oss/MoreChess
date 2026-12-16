@@ -27,7 +27,7 @@ const body = `
       const c = g.pos;
       if (c.turn !== side) { g.play(FOES[foe](c, r, g)); continue; }
       const p = E.finish(E.shin(c, r, about(g)));
-      mine.push({ i: g.moves.length, offer: !!p.offer, how: p.how });
+      mine.push({ i: g.moves.length, offer: !!p.offer, how: p.how, pure: !!p.pure });
       g.play(p.m);
     }
     postMessage({ who, foe, seed, side, start, score: st.winner === side ? 1 : st.winner === 0 || st.winner === 8 ? 0 : 0.5, end: st.reason || 'stopped', uci: g.moves.map(m => m.uci), mine });

@@ -123,7 +123,7 @@ const Puzzles = (() => {
     const p = PUZZLES[i], open = isOpen(i, s), now = i === n && !all, f = fresh && fresh.i === i ? fresh : null;
     const note = s[i] ? `, solved with ${s[i]} of 3 stars` : open ? '' : ', locked';
     return `<li><button type="button" class="pz${s[i] ? ' solved' : now ? ' now' : ''}" data-p="${i}"${open ? '' : ' disabled'} aria-label="${p.title}, ${p.goal.toLowerCase()}${note}">
-      <span class="shot">${Art.view(boardOf(p.fen), p.ch, p.sol.flatMap(u => [CC.square(u.slice(0, 2)), CC.square(u.slice(2, 4))]))}${open ? '' : `<i class="lock">${Art.icon('lock')}</i>`}</span>${now ? '<em>Next</em>' : ''}
+      <span class="shot">${Art.tile(boardOf(p.fen), p.ch, p.sol.flatMap(u => [CC.square(u.slice(0, 2)), CC.square(u.slice(2, 4))]), p.goal)}${open ? '' : `<i class="lock">${Art.icon('lock')}</i>`}</span>${now ? '<em>Next</em>' : ''}
       <span class="ptxt"><b>${p.title}</b><small>${p.goal}</small></span>${starRow(s[i] || 0, f)}</button></li>`;
   }
   function chapter() {

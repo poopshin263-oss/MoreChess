@@ -87,11 +87,13 @@ const Classify = (() => {
     // Was the piece simply running away? `hung` is what the other side could have won by taking it where it stood.
     const ep = c.ep; c.turn ^= 8; c.ep = -1; const hung = exchange(c, CC.from(m)); c.turn ^= 8; c.ep = ep;
     const s = { f, fall, many, check: c.inCheck(), cap: !!cap, kept, recapture, fled: hung >= 200 && p < MATE - 200 && p - other < hung + 150, few: E.bulk(c) <= 1800, lever: E.lever(c, m),
-      book: o.book, gambit: o.gambit, plain: o.plain, hidden: found >= 5, bigger: cap && f.big !== null ? worth(f.big) : null };
+      book: o.book, gambit: o.gambit, plain: o.plain, hidden: found >= 5, bigger: cap && f.big !== null ? worth(f.big) : null,
+      // What taking the piece that was left standing is worth, and whether the move gives check.
+      declined: !cap && f.free ? worth(f.free) : null, checks: (c.make(m), c.inCheck() ? (c.undo(), true) : (c.undo(), false)) };
     const why = E.great(p, other, s, ease);
     if (why) {
       if (!o.close) out.maybe = true;
-      else Object.assign(out, { kind: 'great', why, mates: p > MATE - 200, gambit: why === 'gambit' ? o.gambit : why === 'trap' ? o.plain : null, took: cap ? c.b[to] & 7 : 0, over: f.big !== null ? c.b[CC.to(f.big)] & 7 : 0 });
+      else Object.assign(out, { kind: 'great', why, mates: p > MATE - 200, gambit: why === 'gambit' ? o.gambit : why === 'trap' ? o.plain : null, took: cap ? c.b[to] & 7 : 0, over: f.big !== null ? c.b[CC.to(f.big)] & 7 : 0, free: why === 'decline' && f.free ? c.b[CC.to(f.free)] & 7 : 0 });
     }
     return out;
   }
@@ -179,7 +181,10 @@ const Classify = (() => {
       smaller: r.took && r.over ? `Taking the ${Art.WORDS[r.took]} is right here. Taking the ${Art.WORDS[r.over]} would be worse.` : 'The smaller capture is the right one here.',
       capture: 'The right capture out of several.',
       break: 'The right pawn break, at the right moment.',
-      ending: wins ? 'The one move that wins this ending.' : 'The one move that holds this ending.'
+      ending: wins ? 'The one move that wins this ending.' : 'The one move that holds this ending.',
+      cage: 'The queen is trapped. Wherever she goes, she is lost.',
+      decline: r.free ? `The ${Art.WORDS[r.free]} could be taken, but this is even better.` : 'A free piece could be taken, but this is even better.',
+      quiet: 'A quiet move, and clearly the strongest one. Not easy to find.'
     })[r.why] || (r.mates ? 'This starts a checkmate that cannot be stopped.' : wins ? 'The one move that wins here.' : 'The one move that holds everything together.');
     else {
       text = r.famous ? 'Every opening book warns about this move.' : r.drawn ? 'That is stalemate, so the game ends in a draw.' : r.allows ? 'This allows a checkmate that cannot be stopped.' : r.missed ? 'There was a forced checkmate here.' : r.lost && r.replySan ? `Now ${r.replySan} wins the ${Art.WORDS[r.lost]}.` : r.best && r.won ? `A ${Art.WORDS[r.won]} could be won here.` : 'It gives away a good part of the position.';

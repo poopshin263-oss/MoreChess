@@ -1,7 +1,8 @@
 /* The opponents. Pokpong is fourteen, with choppy black hair, thick brows and a navy polo with a striped collar. Hobbes has a straight fringe, thin
    glasses that keep sliding down his nose, and one eyebrow that is nearly always up. Shin has a heavy, uneven fringe of soft black hair, big dark eyes, a small
    smile and a black t-shirt with a doodle on it. All are drawn flat and with as little as possible, a few clean shapes
-   in two tones, because what counts is how they move.
+   in two tones, because what counts is how they move. They sit behind the board, so no arms show: only Shin lifts one hand now and then, to scratch his
+   head when he has spotted something.
    All of a figure is a list of numbers: how far each eye is open and how it bends when it closes, the corners of the mouth, where the head is and which way it
    leans, both hands, even how far the hair trails behind. A mood is one such list. A short act, a wave or a nod, is a function that changes some of the
    numbers while it lasts. Between the list he is at and the list he wants to be at there is a spring for every number, so he can be interrupted at any
@@ -67,7 +68,13 @@ const Pok = (() => {
   mild('proud', { mw: 9, kl: -3, kr: -3, u: 5, o: 5, bh: 0.7, sp: 0.8, hr: -3, hy: -2 });
   mild('wow', { w: 1.12, bl: -5, br: -5, mw: 4, u: -5, o: 6, dr: 0, lx: 18, ly: 214, rx: 142, ry: 214, fl: 'fist', fr: 'fist' });
   mild('joy', { mw: 12.5, o: 15, lx: 18, ly: 214, rx: 142, ry: 214 });
-  mild('pout', { ck: 0.4, bh: 0.5, hr: -3, yw: -0.25 });
+  /* He never sulks and never gloats. Where the others pout or smirk, he gives a small, tricky smile instead: eyes half shut and sliding to one side, one
+     brow up, the corners of his mouth curling. Cute, and a little sus. */
+  const SUS = { ol: 0.6, or: 0.68, sl: 0.62, sr: 0.62, w: 1, bl: -2.6, br: 0.6, al: -3, ar: 2.4, arch: 0.75, mx: 81.5, my: 112.5, mw: 9.6, kl: -3.9, kr: -4.8, u: 3.4, o: 5.4, sk: -0.5, a: 0.6, tf: 0, tg: 0, ck: 0, bh: 0.8, hx: 0, hy: 0, hr: 6, yw: 0.16 };
+  mild('smirk', SUS);
+  mild('pout', { ...SUS, ol: 0.66, or: 0.66, br: -0.4, mw: 8.4, kl: -3, kr: -3.8, u: 3, o: 4.4, hr: -5, yw: -0.2 });
+  // Shin has one arm, and it only comes up to scratch his head. Everything else he does with his face.
+  for (const k in SHIN) Object.assign(SHIN[k], { lx: 18, ly: 214, lq: 0, rx: 142, ry: 214, rq: 0, fl: 'fist', fr: 'fist' });
   const SETS = { pokpong: FACES, hobbes: HOB, shin: SHIN };
 
   // What keeps going while a mood lasts. `l` are the milliseconds since it began; the numbers may be changed in place.
@@ -102,7 +109,10 @@ const Pok = (() => {
     idle(p, l) { p.hr += sin(l / 2600) * 1.8 + sin(l / 4100 + 1) * 0.8; p.hx += sin(l / 3400) * 0.7; p.bn += sin(l / 3400 + 0.4) * 0.5; },
     joy(p, l) { p.jy += hopping(l, 2, 420, 8); p.sq += landing(l, 2, 420) * 0.6; p.hr += sin(l / 380) * 2; },
     cheer(p, l) { p.jy += hopping(l, 1, 360, 5); p.hr += sin(l / 700) * 1.6; },
-    star(p, l) { p.jy += hopping(l, 2, 360, 6); p.hr += sin(l / 450) * 2; }
+    star(p, l) { p.jy += hopping(l, 2, 360, 6); p.hr += sin(l / 450) * 2; },
+    // The sus smile: his eyes slide to one side, then the other, while his head rocks a little.
+    smirk(p, l) { p.gxx = 3.6 * sin(l / 820); p.gyy = 0.8; p.hr += sin(l / 820) * 2.2; p.br += -1.2 * abs(sin(l / 410)); },
+    pout(p, l) { p.gxx = -3 * sin(l / 950 + 0.6); p.hr += sin(l / 950) * 1.8; }
   };
   const LIFE = { pokpong: LIVE, hobbes: { ...LIVE, ...LIVE2 }, shin: { ...LIVE, ...LIVE3 } };
 
@@ -138,7 +148,8 @@ const Pok = (() => {
     stretch: [2000, { fl: 'fist', fr: 'fist' }, (p, l) => { const v = span(l, 60, 620, 1200, 1800), t = span(l, 620, 760, 1150, 1300) * sin(l / 24) * 0.6; up(p, 'l', v, 8 + t, 88, -15); up(p, 'r', v, 152 + t, 88, 15); to(p, v, { ol: 0, or: 0, sl: 0.3, sr: 0.3, bl: -3, br: -3, mw: 7, kl: -2, kr: -2, u: 2.2, o: 2.2, hy: -4, sq: -0.035 }); }],
     peace: [1800, { fr: 'peace' }, (p, l) => { const v = span(l, 0, 320, 1380, 1780); up(p, 'r', v, 141, 113, -6); to(p, v, { ...GRIN, or: 0, bl: -6, br: 1, my: 111, bh: 0.6 }); p.hr += 8 * v; }],
     thumbs: [1700, { fr: 'thumb' }, (p, l) => { const v = span(l, 0, 300, 1300, 1680); up(p, 'r', v, 135, 121 - 6 * span(l, 300, 420, 480, 640), 4); to(p, v, { ...GRIN, bl: -5, br: -5, my: 111, bh: 0.5 }); p.hy += span(l, 420, 520, 560, 700) * 4; }],
-    scratch: [1500, { fr: 'point' }, (p, l) => { const v = span(l, 0, 300, 1120, 1480), s = sin(l / 55); up(p, 'r', v, 137 + s * 2.5, 75 + s * 2.5, -9 + s * 6); to(p, v, { or: 0.7, bl: -3, br: 3, ar: 8, mw: 6, kl: 1.4, kr: -1.6, u: 1, o: 1, mx: 82 }); p.hr += -7 * v; }],
+    // Hmm... and then he has it: the hand goes down, his eyes go wide and a little smile comes up.
+    scratch: [1750, { fr: 'point' }, (p, l) => { const v = span(l, 0, 300, 1120, 1480), s = sin(l / 55), aha = span(l, 1260, 1400, 1560, 1750); up(p, 'r', v, 137 + s * 2.5, 75 + s * 2.5, -9 + s * 6); to(p, v, { or: 0.7, bl: -3, br: 3, ar: 8, mw: 6, kl: 1.4, kr: -1.6, u: 1, o: 1, mx: 82 }); p.hr += -7 * v; to(p, aha, { ol: 1, or: 1, w: 1.1, bl: -5, br: -5, al: 0, ar: 0, mw: 9, kl: -3.6, kr: -3.6, u: 3.4, o: 5.6, bh: 0.6 }); p.hy -= aha * 3; }],
     yawn: [2500, { fr: 'open' }, (p, l) => { const v = span(l, 100, 620, 1500, 2100); up(p, 'r', span(l, 350, 800, 1450, 2000), 112, 136, -34); to(p, v, { ...O, ol: 0, or: 0, sl: -0.5, sr: -0.5, mw: 8, u: -10, o: 15, jaw: 2.4, bl: -5, br: -5, al: -8, ar: -8, tg: 0.4, hy: -5, hr: -6 }); }],
     bounce: [760, 0, (p, l) => { p.jy += hopping(l, 2, 340, 9); p.sq += landing(l, 2, 340); to(p, span(l, 0, 80, 500, 740), { bl: -4, br: -4 }); }],
     goof: [2000, { fl: 'open', fr: 'open' }, (p, l) => { const v = span(l, 0, 300, 1600, 1980), s = sin(l / 70) * 9; to(p, v, { ...FACES.silly }); p.hr += v * sin(l / 150) * 7; p.lq += v * s; p.rq -= v * s; }],
@@ -270,7 +281,7 @@ const Pok = (() => {
       <g class="pk-brows" transform="${at.face(p)}">${['l', 'r'].map(k => `<path class="pk-brow ${k}" d="${d['brow' + k]}" transform="${d['bt' + k]}" fill="none" stroke="${L.hair}" stroke-width="${L.brow}" stroke-linecap="round"/>`).join('')}</g>
       <path class="pk-drop" d="M0-8C4.5-1 6.8 2.5 6.8 6A6.8 6.8 0 0 1-6.8 6C-6.8 2.5-4.5-1 0-8z" fill="#a9dcff" opacity="0"/>
     </g>
-    ${hand(L, 'l', { ...p })}${hand(L, 'r', { ...p }, '<g class="pk-pawn" style="opacity:0"><use href="#pc1" class="wht" x="-16" y="-39" width="32" height="32"/></g>')}
+    ${who === 'shin' ? hand(L, 'r', { ...p }) : ''}
     ${twinkle(16, 48, 10)}${twinkle(146, 30, 8)}${twinkle(152, 96, 9)}${twinkle(9, 98, 7)}
     <g class="pk-note" fill="#fff" opacity="0"><ellipse rx="5" ry="4" transform="rotate(-18)"/><path d="M3.4-1V-19.500l10-3v5l-7.4 2.300V-1z"/></g><g class="pk-note" fill="#fff" opacity="0"><ellipse rx="4.6" ry="3.6" transform="rotate(-18)"/><path d="M3-1v-16h2.600v16z"/></g>
     ${[1, 0.8, 0.6].map(k => `<path class="pk-z" d="M${-7 * k} ${-7 * k}h${14 * k}l${-14 * k} ${14 * k}h${14 * k}" fill="none" stroke="#fff" stroke-width="${3.6 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>`).join('')}</g></svg>`;
@@ -308,12 +319,14 @@ const Pok = (() => {
     put(r.all, 'transform', at.all(p)); put(r.body, 'transform', at.body(p)); put(r.head, 'transform', at.head(p)); put(r.far, 'transform', at.far(p)); put(r.face, 'transform', at.face(p)); put(r.brows, 'transform', at.face(p)); put(r.fringe, 'transform', at.hair(p)); put(r.cast, 'transform', at.hair(p) + ' translate(0 5)'); put(r.tuft, 'transform', at.tuft(p));
     put(r.skin, 'd', d.skin); put(r.lips, 'd', d.mouth); put(r.teeth, 'd', d.teeth); put(r.tongue, 'd', d.tongue); put(r.out, 'transform', d.out); put(r.blush, 'opacity', f(clamp(p.bh) * 0.5));
     for (const k of ['l', 'r']) {
-      put(r.eye[k], 'transform', eyeAt(p, k)); put(r.open[k], 'd', d['eye' + k]); put(r.open[k], 'opacity', f(1 - clamp(p.star))); put(r.glint[k], 'opacity', glint(p)); put(r.glint[k], 'transform', d['gl' + k]); put(r.brow[k], 'd', d['brow' + k]); put(r.brow[k], 'transform', d['bt' + k]); put(r.hand[k], 'transform', place(p, k));
+      put(r.eye[k], 'transform', eyeAt(p, k)); put(r.open[k], 'd', d['eye' + k]); put(r.open[k], 'opacity', f(1 - clamp(p.star))); put(r.glint[k], 'opacity', glint(p)); put(r.glint[k], 'transform', d['gl' + k]); put(r.brow[k], 'd', d['brow' + k]); put(r.brow[k], 'transform', d['bt' + k]);
+      if (!r.hand[k]) continue;
+      put(r.hand[k], 'transform', place(p, k));
       const h = p['f' + k]; if (r.hands[k] !== h) { r.hands[k] = h; for (const n of r.hand[k].children) if (/^hp-/.test(n.getAttribute('class'))) n.style.opacity = n.getAttribute('class') === 'hp-' + h ? 1 : 0; }
     }
     for (const n of r.star) put(n, 'transform', `scale(${f(clamp(p.star, 0, 1.3) * (1.05 + 0.1 * sin(now / 150)))})`);
     if (r.specs) { put(r.specs, 'transform', `translate(0 ${f(slide(p, d))})`); const u = clamp(p.gs); put(r.flash, 'opacity', u > 0.02 && u < 0.98 ? 0.75 : 0); put(r.flash, 'transform', `translate(${f(mix(52, 108, u))} 0)`); }
-    r.pawn.style.opacity = p.pawn ? 1 : 0; if (p.pawn) put(r.pawn, 'transform', `translate(0 ${f(p.py)}) rotate(${f(p.pr)} 0 -23)`);
+
     // Small things in the air around him. Each runs on its own clock, and is there as much as its number says.
     const bit = (n, v, u, x, y, q, s) => put(n, 'opacity', v > 0.01 ? f(v) : 0) || (v > 0.01 && put(n, 'transform', `translate(${f(x)} ${f(y)}) rotate(${f(q || 0)}) scale(${f(s === undefined ? 1 : s)})`));
     const run = (T, o) => ((now + o) % T) / T;
@@ -331,6 +344,8 @@ const Pok = (() => {
     live[r.m] && live[r.m](want, l);
     if (now < r.talk) { want.hr += sin(now / 270) * 2.6; want.hy += sin(now / 190) * 1.2; }
     if (r.act) { const a = now - r.act.t, A = DO[r.act.name]; if (a >= A[0]) r.act = null; else { if (a > 0) { A[2](want, a); Object.assign(want, A[1] || null); } } }
+    // Shin's one arm stays out of sight unless he is scratching his head.
+    if (r.who === 'shin' && !(r.act && r.act.name === 'scratch')) { want.rx = 142; want.ry = 214; want.rq = 0; }
     const speed = k => r.v[KEYS.indexOf(k)];
     // His hair is always a little late: it swings against whatever his head is doing.
     want.tu += clamp(-speed('hr') * 0.16 - speed('hx') * 0.22, -40, 40) + sin(now / 800) * 2.5; want.ts += clamp((speed('hy') + speed('jy') * 0.6) * 0.0022, -0.3, 0.35);
@@ -389,7 +404,7 @@ const Pok = (() => {
     r.act = { name, t: performance.now() }; kick(r);
   }
   // He got something. The grin stays until something else happens; what leads up to it plays once each time.
-  function smirk(el) { if (!el) return; mood(el, 'smirk'); const w = el.dataset.who; pulse(el, w === 'hobbes' && Math.random() < 0.6 ? 'glasses' : w === 'shin' ? (Math.random() < 0.5 ? 'hum' : 'nod') : 'smirk'); }
+  function smirk(el) { if (!el) return; mood(el, 'smirk'); const w = el.dataset.who; pulse(el, w === 'hobbes' && Math.random() < 0.6 ? 'glasses' : w === 'shin' ? (Math.random() < 0.5 ? 'wink' : 'nod') : 'smirk'); }
   // His mouth moves while there are words to say. `ms` is how long, true means until told otherwise.
   function talk(el, ms) {
     if (!el) return;
@@ -406,7 +421,7 @@ const Pok = (() => {
   // Look at a point on the screen. `ms` keeps his eyes there even if the pointer moves on.
   function look(el, px, py, ms) {
     if (!el || !Motion.on) return;
-    const r = el.getBoundingClientRect(), s = mind(el), t = performance.now();
+    const s = mind(el), t = performance.now(), r = (ms ? null : spots.get(el)) || el.getBoundingClientRect();
     if (!r.width || (!ms && t < s.held)) return;
     if (ms) { s.held = t + ms; s.dart = t + ms + 250; }
     const dx = px - r.left - r.width / 2, dy = py - r.top - r.height * 0.55, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / (r.width * 1.6));
@@ -418,23 +433,32 @@ const Pok = (() => {
 
   /* ---------- a life of his own ---------- */
   // Which small acts fit which mood. He goes through all of them before he repeats himself.
+  // They sit behind the board with no arms in the picture, so all of it is head, face and shoulders.
   const FIDGETS = {
-    idle: ['tilt', 'brows', 'ruffle', 'peek', 'sway', 'wink', 'hum', 'toss', 'stretch', 'goof', 'peace', 'nod', 'bounce', 'dance', 'thumbs'], think: ['tilt', 'brows', 'tap', 'scratch', 'nod', 'peek'],
-    cheer: ['nod', 'wink', 'bounce', 'thumbs'], focus: ['nod', 'brows'], proud: ['nod', 'ruffle'], smirk: ['brows', 'nod', 'sway'], sad: ['shake']
+    idle: ['tilt', 'brows', 'ruffle', 'peek', 'sway', 'wink', 'hum', 'goof', 'nod', 'bounce', 'dance'], think: ['tilt', 'brows', 'nod', 'peek'],
+    cheer: ['nod', 'wink', 'bounce'], focus: ['nod', 'brows'], proud: ['nod', 'ruffle'], smirk: ['brows', 'nod', 'sway'], sad: ['shake']
   };
   const FIDGETS2 = {
-    idle: ['glasses', 'scan', 'brows', 'drum', 'tilt', 'explain', 'bounce', 'glasses', 'toss', 'sway', 'wink', 'peek', 'dance', 'pump', 'nod', 'scratch', 'stretch'], think: ['glasses', 'brows', 'drum', 'scan', 'tap', 'tilt', 'peek', 'nod'],
-    cheer: ['pump', 'explain', 'bounce', 'glasses'], focus: ['glasses', 'nod', 'brows', 'tap'], proud: ['glasses', 'nod'], smirk: ['brows', 'glasses', 'sway'], sad: ['shake', 'glasses']
+    idle: ['glasses', 'scan', 'brows', 'tilt', 'bounce', 'glasses', 'sway', 'wink', 'peek', 'dance', 'nod'], think: ['glasses', 'brows', 'scan', 'tilt', 'peek', 'nod'],
+    cheer: ['bounce', 'glasses', 'nod'], focus: ['glasses', 'nod', 'brows'], proud: ['glasses', 'nod'], smirk: ['brows', 'glasses', 'sway'], sad: ['shake', 'glasses']
   };
   const FIDGETS3 = {
-    idle: ['tilt', 'hum', 'sway', 'peek', 'nod', 'stretch', 'wink', 'toss', 'peace', 'hum', 'tilt'], think: ['tilt', 'tap', 'nod', 'peek'],
-    cheer: ['nod', 'peace', 'thumbs'], focus: ['nod', 'tap'], proud: ['nod', 'hum'], smirk: ['nod', 'sway', 'hum'], sad: ['shake']
+    idle: ['tilt', 'hum', 'sway', 'peek', 'nod', 'wink', 'hum', 'tilt'], think: ['tilt', 'nod', 'peek'],
+    cheer: ['nod', 'wink'], focus: ['nod'], proud: ['nod', 'hum'], smirk: ['nod', 'wink', 'hum'], sad: ['shake']
   };
   // How each of them fidgets, and how often: Hobbes cannot sit still, Shin hardly moves at all.
   const FIDGETING = { pokpong: [FIDGETS, 4200, 5200], hobbes: [FIDGETS2, 1700, 2300], shin: [FIDGETS3, 5600, 5600] };
   const SLEEPY = 55000;
   let touched = performance.now(), pointed = 0;
-  const seen = () => [...document.querySelectorAll('[data-m]')].filter(n => { if (!n.offsetWidth) return false; const b = n.getBoundingClientRect(); return b.bottom > -60 && b.top < innerHeight + 60; });
+  // Who can be seen, and where. Asking the page where everybody is costs it a layout, which would slow down a piece being dragged, so the answer is kept
+  // for a quarter of a second.
+  let seenAt = -1e9, seenList = [];
+  const spots = new WeakMap();
+  const seen = () => {
+    const t = performance.now();
+    if (t - seenAt > 250) { seenAt = t; seenList = [...document.querySelectorAll('[data-m]')].filter(n => { if (!n.offsetWidth) return false; const b = n.getBoundingClientRect(); spots.set(n, b); return b.bottom > -60 && b.top < innerHeight + 60; }); }
+    return seenList.filter(n => n.isConnected);
+  };
   function live() {
     if (!Motion.on || document.hidden) return;
     const t = performance.now(), here = seen(), on = new Set();

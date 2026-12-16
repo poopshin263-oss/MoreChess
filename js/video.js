@@ -101,7 +101,7 @@ const Video = (() => {
           const K = Rate.KINDS[v], i = states[here()].at.indexOf(sq(a));
           if (!K || i < 0 || states[here()].last[1] !== sq(a)) fail(`${d} does not rate the last move`);
           s.items.push({ k, t: c, s: sq(a), kind: v, who: i }); cue(c, v); if (K.tap) cue(c + K.land, K.tap);
-          c += K.land > 200 ? K.land + 420 : 700;
+          c += K.word ? K.ms : 700;
         }
         else if (k === 'act') {
           const [kind, aim] = v.split('-'), i = states[here()].at.indexOf(sq(a));

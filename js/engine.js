@@ -476,6 +476,25 @@ function EngineCore(C) {
      less than a queen, the queen move from the same square and whether that one would have been stalemate. Also whether it gives a pawn instead (`pawn`),
      whether that pawn is a runner (see runs), how many other captures did not simply lose what took (`alt`), and the biggest piece such a capture would have
      taken instead (`big`, the move, or null), and whether it is a counter-attack (`counter`, see counter). */
+  /* Does the move trap the other queen? She is under attack once it is played, and whatever the other side does next, the queen is lost for less than she is
+     worth: every square she can go to is covered, and nothing else saves her. */
+  function cage(c, m) {
+    const us = c.turn, them = us ^ 8;
+    c.make(m);
+    let at = -1;
+    for (const s of C.SQUARES) if (c.b[s] === (5 | them)) { at = s; break; }
+    let caught = at >= 0 && c.attacked(at, us);
+    if (caught) for (const x of c.legal()) {
+      const from = x & 127, to = x >> 7 & 127, got = VAL[c.b[to] & 7] || 0;
+      c.make(x);
+      // Where the queen stands after this answer, and what taking her there would win.
+      const q = from === at ? to : at, lose = c.b[q] === (5 | them) ? exchange(c, q) - (from === at ? got : 0) : 0;
+      c.undo();
+      if (lose < 400) { caught = false; break; }
+    }
+    c.undo();
+    return caught;
+  }
   function facts(c, m) {
     const given = offer(c, m), pr = m >> 14 & 7, legal = c.legal(), worth = x => VAL[c.b[x >> 7 & 127] & 7];
     let threat = false, queen = null, stale = false;
@@ -487,7 +506,10 @@ function EngineCore(C) {
     // Captures that keep at least as much as they give.
     const fair = legal.filter(x => { if (x === m || !c.b[x >> 7 & 127]) return false; const w = worth(x); c.make(x); const k = w - exchange(c, x >> 7 & 127); c.undo(); return k >= 0; });
     const pawn = given ? 0 : gift(c, m), big = fair.filter(x => worth(x) > worth(m)).sort((x, y) => worth(y) - worth(x));
-    return { given, threat, queen, stale, pawn, passer: !!pawn && runs(c, m), alt: fair.length, big: big.length ? big[0] : null, counter: counter(c, m) };
+    // A piece that could simply have been taken, and was left standing: the best capture that wins at least a minor piece for nothing.
+    let free = null, most = 249;
+    if (!c.b[m >> 7 & 127]) for (const x of fair) { const w = worth(x); c.make(x); const k = w - exchange(c, x >> 7 & 127); c.undo(); if (k > most) { most = k; free = x; } }
+    return { given, threat, queen, stale, pawn, passer: !!pawn && runs(c, m), alt: fair.length, big: big.length ? big[0] : null, counter: counter(c, m), cage: cage(c, m), free };
   }
   /* Is a move brilliant? Asked once the search has said what it is worth (`p`), what the best move is worth (`best`), how much worse it is than that (`fall`, in
      chances to win), what the best of the other moves is worth (`other`), what a queen would have been worth instead of a smaller piece (`queen`, or null) and
@@ -524,6 +546,8 @@ function EngineCore(C) {
        pawn     a pawn given up, and it is the best move by far             smaller  it takes a smaller piece where taking the bigger one was worse
        capture  the right one of several captures                           break    the right pawn break
        ending   the one move that wins or holds an ending                   only     the one good move, and one that has to be found
+       cage     it traps the other queen                                    decline  a free piece is left standing for something even better
+       quiet    a calm move, no capture and no check, that is clearly the best and takes some finding
      A move from the books is never great, unless it is the move of a gambit or of a famous trap: the book found it first. Neither is a piece that only gets out
      of danger, nor taking what was simply there to be taken.                                                                                             */
   function great(p, other, s, ease) {
@@ -535,10 +559,13 @@ function EngineCore(C) {
     if (f.pawn && !s.cap && gap >= 10 - e && co < top + 4) return 'pawn';
     if (s.cap && f.big !== null && s.bigger !== null && cp - chance(s.bigger) >= 10 - e && co < top + 6) return 'smaller';
     if (s.cap && f.alt >= 1 && s.kept < 200 && gap >= 12 - e && co < top && (!s.recapture || s.hidden)) return 'capture';
+    if (f.cage && gap >= 3 - e && co < 97 && cp >= 50 - ease * 5) return 'cage';
+    if (f.free !== null && !s.cap && s.declined !== null && s.declined !== undefined && cp - chance(s.declined) >= 5 - e && co < top + 6 && cp >= 45 - ease * 5) return 'decline';
     if (!s.hidden || s.recapture) return '';
     if (s.lever && gap >= 12 - e && co < top) return 'break';
     if (s.few && gap >= 14 - e && co < top && cp >= 50 - ease * 5) return 'ending';
     if (!(s.cap && s.kept >= 200) && gap >= 16 - e && co < top - 2) return 'only';
+    if (!s.cap && !s.checks && !f.given && !f.pawn && gap >= 9 - e && co < top - 2 && cp >= 45 - ease * 5) return 'quiet';
     return '';
   }
   // Does a pawn move strike at a pawn of the other side: take one, or stand where it can take one next?
@@ -550,7 +577,7 @@ function EngineCore(C) {
     return [t + d - 1, t + d + 1].some(s => !(s & 0x88) && c.b[s] === enemy);
   }
   // The facts about a move that ends the game.
-  const NONE = { given: 0, threat: false, queen: null, stale: false, pawn: 0, passer: false, alt: 0, big: null, counter: false };
+  const NONE = { given: 0, threat: false, queen: null, stale: false, pawn: 0, passer: false, alt: 0, big: null, counter: false, cage: false, free: null };
   // How much material is left besides pawns and kings, both sides together.
   const bulk = c => { let v = 0; for (const s of C.SQUARES) { const t = c.b[s] & 7; if (t > 1 && t < 6) v += VAL[t]; } return v; };
   // The most the side to move can win by taking a piece of the other side. Pawns do not count: giving one up is no sacrifice.
@@ -647,11 +674,15 @@ function EngineCore(C) {
     // What taking the bigger piece would have been worth, when this move takes a smaller one.
     let bigger = null;
     if (cap && f.big !== null) { c.make(f.big); const r = yield* lead(c, null, Math.max(1, v.top.d - 1), ms, 1); c.undo(); bigger = -r.s; }
-    const s = { f, fall: v.drop, many, check: c.inCheck(), cap: !!cap, kept, recapture, fled: hung >= 200 && v.p < MATE - 200 && v.p - v.other < hung + 150, few: bulk(c) <= 1800, lever: lever(c, m), book: o.book, gambit: o.gambit, plain: o.plain, hidden: false, bigger };
+    // What taking the free piece would have been worth, when this move leaves it standing.
+    let declined = null;
+    if (!cap && f.free !== null) { c.make(f.free); const r = yield* lead(c, null, Math.max(1, v.top.d - 1), ms, 1); c.undo(); declined = -r.s; }
+    c.make(m); const checks = c.inCheck(); c.undo();
+    const s = { f, fall: v.drop, many, check: c.inCheck(), checks, cap: !!cap, kept, recapture, fled: hung >= 200 && v.p < MATE - 200 && v.p - v.other < hung + 150, few: bulk(c) <= 1800, lever: lever(c, m), book: o.book, gambit: o.gambit, plain: o.plain, hidden: false, bigger, declined };
     let why = great(v.p, v.other, s, 0);
     // Some reasons only count for a move that has to be found. Whether it has: what somebody sees who only counts what can be taken next.
     if (!why && great(v.p, v.other, Object.assign({}, s, { hidden: true }), 0)) { const g = yield* glance(); if (g && g.ahead < 12) why = great(v.p, v.other, Object.assign(s, { hidden: true }), 0); }
-    if (why) Object.assign(out, { kind: 'great', why, mates: v.p > MATE - 200, gambit: why === 'gambit' ? o.gambit : why === 'trap' ? o.plain : null, took: cap ? c.b[to] & 7 : 0, over: f.big !== null ? c.b[f.big >> 7 & 127] & 7 : 0 });
+    if (why) Object.assign(out, { kind: 'great', why, mates: v.p > MATE - 200, gambit: why === 'gambit' ? o.gambit : why === 'trap' ? o.plain : null, took: cap ? c.b[to] & 7 : 0, over: f.big !== null ? c.b[f.big >> 7 & 127] & 7 : 0, free: why === 'decline' && f.free !== null ? c.b[f.free >> 7 & 127] & 7 : 0 });
     return out;
   }
 
@@ -908,7 +939,8 @@ function EngineCore(C) {
      `gifts` is for one who loves to give pieces away when he calculates: how likely he is to see a sacrifice (`see`, and `knight` for a knight's), how much
      worse than the best move it may be (`room`) and how much he likes it (`love`). He only gives a piece where taking it is poison: with check, or close to
      the other king. Anywhere else it would simply be lost. `counter` is how often he first asks whether the other side could give something back and
-     turn the attack round.
+     turn the attack round. He sees fewer sacrifices than a strong engine would, but one he sees that costs him next to nothing he always plays, even
+     where a plain move is a little better.
      `queens` is how much he minds a queen trade: a move that trades them, or lets them be traded, has to be worth that much more to him (less when he is well
      ahead). `book` is how much worse than the best a move from his habits may look before he leaves them (130 if not said), `smother` how likely he is to look
      two, three, four and five moves ahead for a smothered mate, each only if he looked one move less, and `sense` how likely he is to notice, before he moves, a shot the other side would have:
@@ -923,7 +955,7 @@ function EngineCore(C) {
       moods: { focused: { eye: 0.94, greed: 0.96, net: 0.86, whim: 28, likes: 1 }, playful: { eye: 0.87, greed: 0.92, net: 0.68, whim: 42, likes: 1.2 }, dreamy: { eye: 0.76, greed: 0.85, net: 0.48, whim: 58, likes: 1.3 }, rushed: { eye: 0.7, greed: 0.82, net: 0.42, whim: 84, likes: 1.6 } }
     },
     shin: {
-      taste: artist, share: [0.62, 0.92], mate: 0.98, reach: [0.86, 0.9, 0.95], depth: [4, 5], care: 16, gifts: { see: 0.92, knight: 0.7, room: 170, love: 110, counter: 0.3 },
+      taste: artist, share: [0.62, 0.92], mate: 0.98, reach: [0.86, 0.9, 0.95], depth: [4, 5], care: 16, gifts: { see: 0.5, knight: 0.38, room: 170, love: 110, counter: 0.3 },
       queens: 120, book: 320, smother: [0.94, 0.72, 0.34, 0.1], sense: 0.8,
       moods: { focused: { eye: 0.97, greed: 0.98, net: 0.93, whim: 18, likes: 0.9 }, playful: { eye: 0.94, greed: 0.96, net: 0.84, whim: 28, likes: 1.1 }, dreamy: { eye: 0.88, greed: 0.92, net: 0.7, whim: 40, likes: 1.2 } }
     }
@@ -1008,6 +1040,15 @@ function EngineCore(C) {
       for (const p of I.smother) { if (rnd() < p) n++; else break; }
       for (let k = 2; k <= n; k++) { const m = smother(c, k); if (m !== null) return { m, how: 'smother' }; }
     }
+    /* A plan he made a move ago. The other side answered the way he expected, so he goes on with it, as long as it still holds up when he looks again. A
+       move he only liked the look of carries no plan: that one was luck, and he moves on. */
+    if (o.plan) {
+      const m = legal.find(x => C.uci(x) === o.plan);
+      if (m !== undefined) {
+        const all = yield* rank(c, I.depth[0], (o.ms || 450) / 2, 120), l = all.find(x => x.m === m);
+        if (l && l.s >= all[0].s - 35) return { m, how: 'plan', line: o.rest || [] };
+      }
+    }
     // One throw of the dice for each thing there is to notice, and it holds for the whole turn.
     const dice = new Map(), notice = (k, p) => { if (!dice.has(k)) dice.set(k, rnd()); return dice.get(k) < p; };
     /* What a move looks like to him. With `all` he overlooks nothing. */
@@ -1068,10 +1109,13 @@ function EngineCore(C) {
     if (!hasty && rnd() < I.reach[mine + theirs <= 1400 ? 2 : mine + theirs <= 2700 ? 1 : 0]) {
       const all = yield* rank(c, I.depth[mine + theirs <= 1400 ? 1 : 0], o.ms || 450, 450), alone = !theirs && mine >= 500, king = us ? 8 >> 3 : 0;
       // A sacrifice he does not see is not there for him. What he does see he measures against the best of the rest.
-      const best = Math.max(...all.map(l => l.s));
+      const best = Math.max(...all.map(l => l.s)), pure = !!all.length && !!offer(c, all[0].m);
       for (const l of all) l.g = poison(l.m, l.s >= best - 30);
       // Before he gives something away he sometimes asks whether it can be given back, and leaves the gift where it can.
       if (I.gifts) for (const l of all) if (l.g > 0 && rnd() < I.gifts.counter) { c.make(l.m); if (returned(c, l.s, 2)) l.g = -1; c.undo(); }
+      // A sacrifice he has seen that costs him next to nothing is the move he was looking for: he plays it rather than the plain best one.
+      const gems = all.filter(l => l.g > 0 && l.s >= best - 30).sort((a, b) => b.s - a.s);
+      if (gems.length) return { m: gems[0].m, how: 'gift', pure, line: yield* ahead(c, gems[0].m, 4, (o.ms || 450) / 8) };
       // He wants the queens on the board.
       if (I.queens) for (const l of all) if (trades(c, l.m)) l.s -= swap;
       const lines = all.some(l => l.g >= 0) ? all.filter(l => l.g >= 0) : all, top = Math.max(...lines.map(l => l.s)), list = [];
@@ -1085,11 +1129,22 @@ function EngineCore(C) {
         c.undo();
         list.push({ m: l.m, s });
       }
-      return decide(list, 'sharp');
+      // He calculated this one, so it comes with an idea: what he expects next, and what he means to play then.
+      const r = decide(list, 'sharp'); r.pure = pure; r.line = yield* ahead(c, r.m, 4, (o.ms || 450) / 8);
+      return r;
     }
     const list = [];
     for (const m of legal) { list.push({ m, s: look(m, false) + I.taste(c, m) * M.likes + gauss(rnd) * M.whim - (I.queens && trades(c, m) ? swap : 0) }); yield; }
     return decide(list, how);
+  }
+  // The line he expects after his move `m`: the best answer, his best move after that, and so on, `n` moves in all, in letters.
+  function* ahead(c, m, n, ms) {
+    const line = []; let made = 0;
+    c.make(m);
+    for (let i = 0; i < n; i++) { const r = yield* seek(c, 3, ms); if (r.m === null || r.m === undefined) break; line.push(C.uci(r.m)); c.make(r.m); made++; }
+    for (; made > 0; made--) c.undo();
+    c.undo();
+    return line;
   }
   // What he is about to do, for the one who speaks for him: does this move offer a piece (`offer`), and how does he think he stands (`s`)?
   function* play1(who, c, rnd, o) {
@@ -1122,8 +1177,8 @@ const Brain = (() => {
       *bot(d) {
         const g = setup(d), seen = new Map(), last = g.moves[g.moves.length - 1];
         for (const k of g.keys) seen.set(k, (seen.get(k) || 0) + 1);
-        const r = yield* E[d.who](g.pos, Math.random, { seen, last: last ? last.to : -1, ms: d.ms });
-        return { uci: C.uci(r.m), how: r.how, offer: r.offer, s: r.s };
+        const r = yield* E[d.who](g.pos, Math.random, { seen, last: last ? last.to : -1, ms: d.ms, plan: d.plan, rest: d.rest });
+        return { uci: C.uci(r.m), how: r.how, offer: r.offer, s: r.s, line: r.line || null };
       },
       *hint(d) {
         const r = yield* E.seek(setup(d).pos, 6, d.ms || 600);

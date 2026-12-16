@@ -92,6 +92,8 @@ class Board {
     }
     this.hit = null; this.taken = null; this.lag = 0;
     const moved = this.draw(animate !== false);
+    // When the piece now moving touches down: a rating that arrives while it is still in the air waits for exactly that moment.
+    if (this.lag) this.landsAt = performance.now() + this.lag;
     this.hurry = '';
     if (animate === false) this.sweep();
     if (this.sel !== null && !(this.ctl && this.pieces[this.sel] && this.ctl.pick(this.sel))) this.unlift();
@@ -310,10 +312,8 @@ class Board {
     if (s === null || !kind) return;
     const [x, y] = this.xy(s), r = Rate.make(this.tagsEl, x, y, kind, { low: this.fxEl }), tag = this.tag = { s, kind, r };
     if (!flash) { Rate.play(r, true); return; }
-    tag.timer = setTimeout(() => {
-      // Every rating begins once the piece has landed.
-      Rate.play(r);
-    }, this.lag);
+    // Every rating begins as the piece touches down, a moment early so the sound and the light meet the landing. If it has landed already, at once.
+    tag.timer = setTimeout(() => Rate.play(r), Math.max(0, (this.landsAt || 0) - performance.now() - 35));
   }
 
   setArrows(list) { this.auto = list || []; this.drawArrows(); }
@@ -803,6 +803,17 @@ Board.count = 0;
 Board.byKey = false;
 addEventListener('keydown', e => { if (e.key === 'Tab') Board.byKey = true; }, true);
 addEventListener('pointerdown', () => { Board.byKey = false; }, true);
+/* The arrow keys walk through the moves on every page that has moves: left and right one move, up to the start and down to the latest. Gives back what the
+   key asks for, or null. A text field keeps its keys, and so does a board that is being played from the keyboard. A switch, a tab or a choice that was
+   just clicked with the mouse does not hold on to them; reached with the Tab key, it keeps them for itself, as it should. */
+Board.navKey = (e, board) => {
+  const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' }[e.key], t = e.target;
+  if (!k || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return null;
+  if (/^(SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable) return null;
+  if (t.tagName === 'INPUT' && (!/^(radio|checkbox)$/.test(t.type) || Board.byKey)) return null;
+  if (board && board.kb && board.root.contains(t)) return null;
+  return k;
+};
 
 // One polite live region for screen readers.
 function announce(text) { const n = document.getElementById('say'); if (n) n.textContent = text; }

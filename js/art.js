@@ -149,6 +149,41 @@ const Art = (() => {
       `${floor(cam, X(0) - 0.5, X(7) + 0.5, z0 + cut, Z(7) + 0.5, m, cut % 2 === 0)}<rect y="${(top - 44).toFixed(1)}" width="400" height="120" fill="url(#fog${i})" opacity=".7"/><rect y="${top.toFixed(1)}" width="400" height="${(360 - top).toFixed(1)}" fill="url(#far${i})" opacity=".8"/>${men(cam, list, m, tall)}<rect width="400" height="360" fill="url(#frame)"/></svg>`;
   }
 
+  /* The picture on a puzzle card: the part of the real position that matters, as a little block of board floating in the sky of its chapter, seen
+     from White's corner. `keys` are the squares the puzzle is about; the block is cut wide enough to hold them and the black king, and never gives
+     the answer away by marking any of them. A badge in the corner says what is to be won: a mate in so many moves, or the piece to take. */
+  function tile(b, i, keys, goal) {
+    const m = MOOD[i], must = [];
+    for (let s = 0; s < 128; s++) if (!(s & 0x88) && b[s] === 14) must.push(s);
+    for (const s of keys || []) must.push(s);
+    if (!must.length) must.push(0x33, 0x44);
+    const fs = must.map(s => s & 7), rs = must.map(s => s >> 4), fit = (lo, hi, n) => Math.max(0, Math.min(8 - n, Math.round((lo + hi - n + 1) / 2)));
+    const N = Math.min(8, Math.max(4, Math.max(...fs) - Math.min(...fs) + 1, Math.max(...rs) - Math.min(...rs) + 1));
+    const f0 = fit(Math.min(...fs), Math.max(...fs), N), r0 = fit(Math.min(...rs), Math.max(...rs), N);
+    const W = Math.min(82, 384 / N), H = W / 2, T = 9 + W * 0.18, cx = 200, B = 236 + N * H / 2;
+    const P = (x, y) => [cx + (x - y) * W / 2, B - (x + y) * H / 2], pt = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1), poly = list => 'M' + list.map(pt).join('L') + 'z';
+    let light = '', men = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const f = f0 + x, r = r0 + y, d = poly([P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)]);
+      if ((f + r) % 2) light += d;
+      const p = b[r << 4 | f];
+      if (p) men.push([x + y, p, P(x + 0.5, y + 0.5)]);
+    }
+    const S = W * 1.04, shade = list => list.map(q => [q[0], q[1] + T]);
+    const left = [P(0, N), P(0, 0)], right = [P(0, 0), P(N, 0)];
+    const pieces = men.sort((a, c) => c[0] - a[0]).map(([, p, [x, y]]) => `<ellipse cx="${x.toFixed(1)}" cy="${(y + 1).toFixed(1)}" rx="${(W * 0.27).toFixed(1)}" ry="${(H * 0.3).toFixed(1)}" fill="${m.deep}" opacity=".32"/><use href="#pc${p & 7}" class="${p & 8 ? 'blk' : 'wht'}" x="${(x - S / 2).toFixed(1)}" y="${(y - S * 0.88).toFixed(1)}" width="${S.toFixed(1)}" height="${S.toFixed(1)}"/>`).join('');
+    // What the puzzle asks for.
+    const g = goal || '', mate = /checkmate in (one|two|three)/i.exec(g), win = /queen/i.test(g) ? 5 : /rook/i.test(g) ? 4 : /knight/i.test(g) ? 2 : /bishop|piece/i.test(g) ? 3 : /promote/i.test(g) ? 1 : 0;
+    const badge = mate ? `<text x="50" y="61" text-anchor="middle" font-family="Gabarito, Outfit, sans-serif" font-weight="800" font-size="28" fill="#5b3fd6">#${{ one: 1, two: 2, three: 3 }[mate[1].toLowerCase()]}</text>`
+      : win ? `<use href="#pc${win}" class="blk" x="28" y="27" width="44" height="44"/>` : `<path d="M54 30l-14 21h10l-5 18 17-24h-10l6-15z" fill="#5b3fd6"/>`;
+    const rn = rnd(70 + i * 13), dots = Array.from({ length: 9 }, () => `<circle cx="${(rn() * 400).toFixed(0)}" cy="${(rn() * 150).toFixed(0)}" r="${(1 + rn() * 2.2).toFixed(1)}" fill="${m.sun}" opacity="${(0.25 + rn() * 0.45).toFixed(2)}"/>`).join('');
+    return `<svg class="persp tile" viewBox="0 0 400 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="${tint(m)}"><rect width="400" height="350" fill="url(#sky${i})"/><circle cx="${300 - i * 40}" cy="70" r="120" fill="url(#sun${i})" opacity=".85"/>${dots}` +
+      `<ellipse cx="${cx}" cy="${(B + T + 20).toFixed(1)}" rx="${(N * W * 0.44).toFixed(1)}" ry="16" fill="${m.deep}" opacity=".28"/>` +
+      `<path d="${poly([...left, ...shade(left).reverse()])}" fill="${m.black}"/><path d="${poly([...right, ...shade(right).reverse()])}" fill="${m.deep}"/>` +
+      `<path d="${poly([P(0, 0), P(N, 0), P(N, N), P(0, N)])}" fill="${m.floor[1]}"/><path d="${light}" fill="${m.floor[0]}"/><path d="${poly([P(0, 0), P(N, 0)])}" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none"/>${pieces}` +
+      `<g class="goal"><circle cx="50" cy="50" r="32" fill="#fff" opacity=".96"/><circle cx="50" cy="50" r="32" fill="none" stroke="#5b3fd6" stroke-opacity=".18" stroke-width="3.5"/>${badge}</g></svg>`;
+  }
+
   /* The five scenes of the story, and the cover. Men are [piece, file, distance]; black pieces are the white ones plus 8. */
   /* Rain, in four sheets one behind the other. Each is a tile of drops that falls by exactly its own height and starts over, so the end of the loop
      is the beginning of it; a drop that is cut off by the lower edge goes on at the upper one. The sheets fall at their own speeds and the wind leans
@@ -197,6 +232,8 @@ const Art = (() => {
     home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
     play: '<path d="M8 20h8M9 20c0-5 1-7 1-9h4c0 2 1 4 1 9M8.500 11h7"/><circle cx="12" cy="7" r="3.500"/>',
     board: '<path class="du" d="M12 4h5a3 3 0 0 1 3 3v5h-8zM12 12v8H7a3 3 0 0 1-3-3v-5z"/><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 4v16M4 12h16"/>',
+    // Setting up a position: a pawn being put on the edge of a board.
+    setup: '<path class="du" d="M3.500 17.500h4.250v3H5.500a2 2 0 0 1-2-2zM7.750 14.500H12v3H7.750zM12 17.500h4.250v3H12zM16.250 14.500h2.250a2 2 0 0 1 2 2v1h-4.250z"/><rect x="3.500" y="14.500" width="17" height="6" rx="2"/><circle class="fl" cx="12" cy="5.200" r="2.400"/><path class="fl" d="M8.800 13.200h6.400c.500 0 .800-.500.500-.900l-1.200-1.800c-.400-.600-.600-1.400-.600-2.100V8.300h-3.800v.100c0 .700-.200 1.500-.600 2.100l-1.200 1.800c-.300.400 0 .900.500.900z"/>',
     hand: '<path d="M8 12V6.500a1.500 1.500 0 0 1 3 0V11M11 10.500V5a1.500 1.500 0 0 1 3 0v5.500M14 11V6.500a1.500 1.500 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2l-3.200-4.300a1.500 1.500 0 0 1 2.300-1.900L8 13.800"/>',
     erase: '<path d="M9 19l-4.600-4.600a1.500 1.500 0 0 1 0-2.100l7.900-7.900a1.500 1.500 0 0 1 2.100 0l5.200 5.200a1.500 1.500 0 0 1 0 2.100L12 19M9 19h11M8.500 8.500l7 7"/>',
     puzzle: '<path d="M10 4a2 2 0 0 1 4 0v2h4v4h-1.500a2 2 0 0 0 0 4H18v5h-5v-1.500a2 2 0 0 0-4 0V19H5v-5H3.800M5 14v-4h1.500a2 2 0 0 0 0-4H10z"/>',
@@ -214,6 +251,8 @@ const Art = (() => {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', auto: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6M12 16v4"/>',
     pause: '<path d="M9 6v12M15 6v12"/>', lens: '<circle class="du" cx="10.500" cy="10.500" r="6.500"/><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.300 15.300 20 20"/>', branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 5-12 2-12 7"/>', shrink: '<path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4"/>', full: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>', run: '<path class="fl" d="M8.500 6v12l9.500-6z"/>', map: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14"/>', crown: '<path d="M4 18.500h16M4.500 15.500L3.500 7.500l4.700 3.700L12 5l3.800 6.200 4.700-3.700-1 8z"/>', layers: '<path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>'
   };
+  // A bot's rating, the same small tag everywhere.
+  const elo = n => `<span class="elo"><i class="et">Elo</i><span class="en">${n}</span></span>`;
   const icon = (n, cls) => `<svg class="ico ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
   /* The signs of the menu: every page has a piece of its own, and it is the same one everywhere on the site. Home is a house and Settings a wheel. The
      cuts (`.cut`) take the colour of whatever lies behind the sign. */
@@ -222,11 +261,13 @@ const Art = (() => {
   const PAGE = { play: 2, howto: 1, puzzles: 3, openings: 4, analysis: 5, preferences: 6 };
   const SIGN = {
     home: '<path d="M45.500 12.500a7 7 0 0 1 9 0L88 40.500c4 3.400 1.600 10-3.600 10H82V80a9 9 0 0 1-9 9H27a9 9 0 0 1-9-9V50.500h-2.400c-5.200 0-7.600-6.600-3.600-10z"/><path d="M40 89V68a10 10 0 0 1 20 0v21z" class="cut"/>',
-    play: man(2) + eye, howto: man(1), puzzles: man(3), openings: man(4), analysis: man(5),
+    play: man(2) + eye, howto: man(1),
+    // Two knights, face to face.
+    bots: `<g transform="translate(-4 22) scale(.6)">${man(2)}</g><g transform="matrix(-.6 0 0 .6 104 22)">${man(2)}</g><path d="M50 8l3.500 9 9 3.500-9 3.500-3.500 9-3.500-9-9-3.500 9-3.500z"/>`, puzzles: man(3), openings: man(4), analysis: man(5),
     preferences: `<path d="M${cog}z" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/><circle cx="50" cy="50" r="14.500" class="cut"/>`
   };
   const menu = n => `<i class="mn" aria-hidden="true"><svg viewBox="0 0 100 100">${SIGN[n]}</svg></i>`;
   const logo = `<svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="var(--logo, var(--main))"/><g transform="translate(5.200 4.600) scale(.385)" fill="var(--logo2, #fff)">${man(2)}<g fill="var(--logo, var(--main))"><ellipse cx="46" cy="30.500" rx="5" ry="6.600"/><circle cx="22" cy="41" r="2.800"/></g></g></svg>`;
 
-  return { defs, piece, diagram, view, icon, menu, logo, PAGE, scene, cover, medal, MOOD, SHAPE, WORDS, NAMES };
+  return { defs, piece, diagram, view, tile, icon, elo, menu, logo, PAGE, scene, cover, medal, MOOD, SHAPE, WORDS, NAMES };
 })();

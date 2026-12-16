@@ -52,7 +52,7 @@ async function seven() {
   // ---------- version 7 ----------
   await load('#play');
   const keys = [...W.document.querySelectorAll('#nav a')], size = n => n.getBoundingClientRect();
-  t('Every page has a button of its own in the menu', [keys.map(a => a.innerText.trim()), new Set(keys.map(a => a.querySelector('svg').innerHTML)).size, keys.every(a => size(a).height >= 44 && size(a).width >= 44)], [['Home', 'Play', 'How to Play', 'Puzzles', 'Openings', 'Analysis', 'Settings'], 7, true]);
+  t('Every page has a button of its own in the menu', [keys.map(a => a.innerText.trim()), new Set(keys.map(a => a.querySelector('svg').innerHTML)).size, keys.every(a => size(a).height >= 44 && size(a).width >= 44)], [['Home', 'Play', 'Bots: Play', 'How to Play', 'Puzzles', 'Openings', 'Analysis', 'Settings'], 8, true]);
   press('#nav a[data-nav=puzzles]'); await nap(500); settle(); await nap(60); t('The white card lies under the page that is open', [Math.abs(size($('#nav .pill')).top - size($('#nav a[data-nav=puzzles]')).top) < 2, W.getComputedStyle($('#nav a[aria-current]')).color !== W.getComputedStyle($('#nav a[data-nav=play]')).color], [true, true]);
   t('Pokpong keeps every old mood and act and has new ones', [['idle', 'think', 'joy', 'smirk', 'pout', 'wow', 'sad', 'cheer', 'proud', 'shy', 'star', 'focus', 'sleepy', 'giggle', 'silly'].filter(m => !G('Pok.MOODS').includes(m)), ['tilt', 'brows', 'ruffle', 'thumbs', 'goof', 'dance', 'peek', 'sway', 'tap', 'perk', 'smirk', 'wave', 'nod', 'shake', 'wink', 'hum', 'toss', 'stretch', 'peace', 'scratch', 'yawn', 'bounce'].filter(a => !G('Pok.ACTS').includes(a))], [[], []]);
   G("App.go('play')"); await nap(100); begin('e2e4 d7d5 b1c3', 'w'); click('c3'); click('e4'); t('A premove by clicks may take back on a square of your own', peek().queue, ['c3e4']); await reply('d5e4'); await nap(250); t('...and it does', peek().moves.slice(-2), ['dxe4', 'Nxe4']);
@@ -144,19 +144,64 @@ async function eight() {
 }
 const report = () => { document.getElementById('sum').textContent = `${pass} passed, ${fails.length} failed`; window.result = { pass, fails }; };
 
+// Bots: Play, also on its own: ui.html?v15. Both bots answer from `replies`, like Pokpong does in the other tests.
+async function fifteen() {
+  const A = () => G('Arena.peek()'), S = '#v-bots ', views = () => [...W.document.querySelectorAll('main > .view:not([hidden])')].map(v => v.id);
+  const pickA = (n, v) => { const i = $(`${S}input[name=${n}][value="${v}"]`); i.checked = true; i.dispatchEvent(new W.Event('change', { bubbles: true })); };
+  const aplay = async u => { const n = A().moves.length; G(`replies.push('${u}')`); await until(() => A().moves.length > n || A().phase !== 'game', 4000); await nap(80); };
+  const key = k => W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  await load('#bots');
+  t('Bots: Play has a page of its own, in the menu and on the front page', [views(), !!$('#nav a[href="#bots"]'), !!$('#v-home [data-go=bots]'), !!$('#f-arena .ahero')], [['v-bots'], true, true, true]);
+  t('It opens on the choices, with a picture of the two bots over the board', [A().phase, $(S + '.setup').hidden, $(S + '.acover').hidden, [...W.document.querySelectorAll(S + '.ah-man b')].map(n => n.textContent), W.document.querySelectorAll(S + '.ah-man svg').length], ['setup', false, false, ['Hobbes', 'Shin'], 2]);
+  pickA('w', 'pokpong'); await nap(60);
+  t('Picking another bot draws him into the picture and into his seat', [[...W.document.querySelectorAll(S + '.ah-man b')].map(n => n.textContent), $(S + '.who[data-c="0"] .id b').textContent, G("Store.get('arena').w")], [['Pokpong', 'Shin'], 'Pokpong', 'pokpong']);
+  t('Every clock can be chosen, and how fast they move, Automatic first', [W.document.querySelectorAll(S + 'input[name=aclock]').length === G('CLOCKS.length'), [...W.document.querySelectorAll(S + 'input[name=speed]')].map(n => n.value)], [true, ['auto', '0.5', '1', '2', '3', '5']]);
+  t('Each bot shows his rating', [...W.document.querySelectorAll(S + '.who .elo .en')].map(n => n.textContent).sort(), ['1450', '420']);
+  // A match with voice lines
+  pickA('speed', '0.5'); pickA('aclock', '1'); press(S + '[data-a=start]'); await nap(700);
+  t('Start begins the match and the picture makes way', [A().phase, A().seats, $(S + '.acover').hidden, $(S + '.gamebox').hidden], ['game', { 0: 'pokpong', 8: 'shin' }, true, false]);
+  t('White says hello first', [$(S + '.who[data-c="0"] .bubble').hidden, G('BOTS.pokpong.lines.start').includes($(S + '.who[data-c="0"] .bubble').textContent)], [false, true]);
+  await nap(1300); t('...then Black', G('BOTS.shin.lines.start').includes($(S + '.who[data-c="8"] .bubble').textContent), true);
+  t('Both clocks show the minute', [...W.document.querySelectorAll(S + '.clock')].map(n => [n.hidden, n.textContent]), [[false, '1:00'], [false, '1:00']]);
+  await nap(1000); await aplay('e2e4'); await aplay('e7e5'); await aplay('g1f3');
+  t('They play on the board, one after the other', [A().moves, shown(A().board)], [['e4', 'e5', 'Nf3'], 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R']);
+  key('ArrowLeft'); key('ArrowLeft'); t('The arrow keys look back', [A().view, shown(A().board)], [1, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR']);
+  key('ArrowUp'); t('...to the start', A().view, 0); key('ArrowDown'); t('...and back to the game', A().view, null);
+  press(S + '[data-a=pause]'); t('Pause stops the match', [A().paused, $(S + '.status').textContent, $(S + '[data-a=pause]').textContent], [true, 'Paused. Press Resume to go on.', 'Resume']);
+  const c0 = A().clocks; await nap(500); t('...and the clocks with it', A().clocks, c0);
+  press(S + '[data-a=pause]'); await nap(60); t('Resume goes on', A().paused, false); await aplay('b8c6'); t('...with the next move', A().moves.at(-1), 'Nc6');
+  G("App.go('home')"); await nap(200); t('Leaving the page pauses it', A().paused, true);
+  G("App.go('bots')"); await nap(200); t('...and coming back goes on', A().paused, false);
+  press(S + '[data-a=stop]'); await nap(100); t('Stop goes back to the choices, picture and all', [A().phase, $(S + '.setup').hidden, $(S + '.acover').hidden, A().moves], ['setup', false, false, []]);
+  // The end of a match
+  pickA('aclock', 'none'); press(S + '[data-a=start]'); await nap(3000);
+  for (const u of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await aplay(u);
+  t('A checkmate ends it', [A().phase, A().result && A().result.title, A().result && A().result.by], ['over', 'Shin won', 'by checkmate']);
+  t('The winner says so', G('BOTS.shin.lines.botMates').includes($(S + '.who[data-c="8"] .bubble').textContent), true);
+  await until(() => !$(S + '.result').hidden, 6000);
+  t('The card counts who has won how often', [...W.document.querySelectorAll(S + '.rcard dl div')].map(n => n.innerText.replace(/\s+/g, ' ').trim()), ['Pokpong 0', 'Draws 0', 'Shin 1']);
+  press(S + '.rcard [data-a=rematch]'); await nap(200); t('Rematch swaps the colors', [A().phase, A().seats], ['game', { 0: 'shin', 8: 'pokpong' }]);
+  press(S + '[data-a=stop]'); await nap(100);
+  // Without voice lines, quickly
+  const sw = $('#arena-talk'); sw.checked = false; sw.dispatchEvent(new W.Event('change', { bubbles: true })); press(S + '[data-a=start]'); await nap(1000); await aplay('d2d4');
+  t('Voice lines can be turned off', [G("Store.get('arena').talk"), [...W.document.querySelectorAll(S + '.bubble')].every(b => b.hidden), A().moves], [false, true, ['d4']]);
+  press(S + '[data-a=stop]');
+}
+
 // What version 10 added, also on its own: ui.html?v10
 async function ten() {
   const page = async (p, ms) => { G(`App.go('${p}')`); await nap(ms || (anim ? 700 : 120)); }, font = n => W.getComputedStyle(n).fontFamily;
   // Two opponents
-  await load('#play'); t('Three opponents can be chosen, with their ratings', [...W.document.querySelectorAll('#v-play .duel label')].map(n => n.innerText.replace(/\s+/g, ' ').trim()), ['Pokpong 420', 'Hobbes 700', 'Shin 1450']);
+  await load('#play'); t('Three opponents can be chosen, each with an Elo badge', [...W.document.querySelectorAll('#v-play .duel label')].map(n => n.innerText.replace(/\s+/g, ' ').trim()), ['Pokpong ELO 420', 'Hobbes ELO 700', 'Shin ELO 1450']);
   t('Pokpong is the first choice and still rated 420', [G('Play.rival'), G('BOTS.pokpong.elo'), G('BOTS.hobbes.elo'), G('BOTS.shin.elo')], ['pokpong', 420, 700, 1450]);
   const lines = who => Object.values(G('BOTS')[who].lines).flat();
-  t('Hobbes says his nine lines and nothing else', [...new Set(lines('hobbes'))].sort(), ['Can I sac?', 'Nowhere to run, nowhere to hide.', 'A small price to pay for your arrogance.', 'The board is silent. Just as I designed.', 'Checkmate.', 'I like chess.', 'Chess edits are good!', 'What was that?', 'London is a good opening!'].sort());
-  t('Pokpong keeps his own', [lines('pokpong').length, lines('pokpong').some(l => lines('hobbes').includes(l))], [15, false]);
+  t('Hobbes says his own lines, in full sentences', [...new Set(lines('hobbes'))].sort(), ['Can I sac? Hehe.', 'Hehe. Nowhere to run, nowhere to hide.', 'It’s okay. A small price to pay… for your arrogance.', 'The board is quiet… just as I designed.', 'Checkmate. GG :)', 'Hi. I like chess :)', 'Chess edits are good. Have you seen them?', 'Oh… what was that? GG.', 'Wait… what was that?', 'Ooh, the London. It’s a good opening :)', 'I like chess. A lot.', 'Chess edits are really good.'].sort());
+  t('Pokpong and Hobbes speak in whole, tidy sentences', [...lines('pokpong'), ...lines('hobbes')].filter(l => !/^[A-Z]/.test(l) || !/[.!?)…]$/.test(l) || /!!|  |\bis suck\b/.test(l)), []);
+  t('Pokpong keeps his own', [lines('pokpong').length >= 14, lines('pokpong').some(l => lines('hobbes').includes(l))], [true, false]);
   t('Shin has lines of his own, warm and quiet', [lines('shin').length >= 20, lines('shin').some(l => lines('pokpong').includes(l) || lines('hobbes').includes(l)), lines('shin').some(l => /!!|[A-Z]{4}/.test(l))], [true, false, false]);
   G("Play.choose('hobbes')"); await nap(60); begin('', 'w'); await nap(200); t('Hobbes sits down at the board', [peek().foe, /Hobbes/.test($('#v-play').innerText), /700/.test($('#v-play').innerText), /Pokpong/.test($('#v-play .pbar, #v-play .bcol').innerText)], ['hobbes', true, true, false]);
   drag('d2', 'd4'); await reply('d7d5'); drag('c1', 'f4'); await reply('g8f6'); t('He answers on the board', peek().moves, ['d4', 'd5', 'Bf4', 'Nf6']);
-  await nap(5200); drag('e2', 'e3'); await reply('e7e6'); await nap(200); t('...and likes a London', peek().used.includes('London is a good opening!'), true);
+  await nap(5200); drag('e2', 'e3'); await reply('e7e6'); await nap(200); t('...and likes a London', peek().used.includes('Ooh, the London. It’s a good opening :)'), true);
   await load('#play', true); await nap(200); t('A saved game remembers who was playing', [peek().foe, peek().moves.length], ['hobbes', 6]);
   // The Hobbes Gambit is locked until Hobbes is beaten once
   t('Before Hobbes is beaten, his gambit is locked', [!!G("Rewards.lock('scandinavian/hobbes-gambit')"), !!G("Rewards.lock('scandinavian/hobbes-gambit-declined')"), G("Rewards.lock('scandinavian/icelandic-gambit')")], [true, true, null]);
@@ -275,6 +320,7 @@ if (location.search.includes('v7')) { await seven(); return report(); }
   if (location.search.includes('v8')) { await eight(); return report(); }
   if (location.search.includes('v9')) { await nine(); return report(); }
 if (location.search.includes('v10')) { await ten(); return report(); }
+  if (location.search.includes('v15')) { await fifteen(); return report(); }
   await load('#play');
   t('Opens on the setup panel', [peek().phase, $('.setup').hidden], ['setup', false]);
   drag('e2', 'e5');
@@ -349,9 +395,11 @@ if (location.search.includes('v10')) { await ten(); return report(); }
   begin('e2e4 a7a6 e4e5 d7d5'); drag('e5', 'd6'); t('En passant on the board', [peek().moves.at(-1), shown()], ['exd6', 'rnbqkbnr/1pp1pppp/p2P4/8/8/8/PPPP1PPP/RNBQKBNR']);
 
   // Takeback, history, flip
-  begin(); drag('e2', 'e4'); press('[data-a=undo]'); t('Undo while Pokpong thinks', [peek().moves, shown()], [[], legalStart]); await nap(400);
-  drag('d2', 'd4'); await reply('d7d5'); t('Old thinking is thrown away after undo', peek().moves, ['d4', 'd5']);
-  press('[data-a=undo]'); t('Undo takes back both moves', peek().moves, []); t('Undo is off with nothing to take back', $('[data-a=undo]').disabled, true);
+  t('There is no Undo in a game, but there is Cancel', [!!$('#v-play [data-a=undo]'), !!$('#v-play [data-a=cancel]')], [false, true]);
+  begin(); press('[data-a=cancel]'); t('Cancel before the first move ends the game at once', [peek().phase, $('#v-play .setup').hidden, $('#v-play .ask').hidden], ['setup', false, true]);
+  begin(); drag('e2', 'e4'); await reply('e7e5'); press('[data-a=cancel]'); t('After a move it asks first', [peek().phase, $('#v-play .ask').hidden, $('#v-play .ask p').textContent], ['game', false, 'Cancel this game? It will not count as a win or a loss.']);
+  press('.ask [data-a=no]'); t('...and No keeps playing', [peek().phase, peek().moves], ['game', ['e4', 'e5']]);
+  press('[data-a=cancel]'); press('.ask [data-a=yes]'); await nap(60); t('...and Yes calls it off, with nothing counted', [peek().phase, peek().result, $('#v-play .result').hidden], ['setup', null, true]);
   begin('e2e4 e7e5 g1f3 b8c6', 'w'); press('[data-a=prev]'); press('[data-a=prev]'); t('Looking back', [peek().view, shown()], [2, 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR']);
   click('d2'); t('Touching the board returns to the game', [peek().view, peek().moves.length], [null, 4]);
   press('[data-a=flip]'); t('Flip turns the board and swaps the names', [peek().board.flipped, $('#v-play .stage').classList.contains('swap')], [true, true]);
@@ -363,11 +411,11 @@ if (location.search.includes('v10')) { await ten(); return report(); }
   // Endings
   const end = async (line, last, colour) => { begin(line, colour); G(`replies.length=0`); if (last.drag) drag(...last.drag); else await reply(last.reply); await card(); const r = peek().result; return [r && r.title, r && r.by, $('.result').hidden]; };
   t('Checkmate by the player', await end('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', { drag: ['h5', 'f7'] }), ['You won!', 'by checkmate', false]);
-  t('Pokpong has a line for losing', ['And he sacrifices the King!!', 'This game is suck!'].includes($('#v-play .bubble').textContent), true);
+  t('Pokpong has a line for losing', G('POK_LINES').botMated.includes($('#v-play .bubble').textContent), true);
   t('The board stays visible after the end', [peek().board.root.getBoundingClientRect().height > 300, $('.ingame').hidden, $('.after').hidden], [true, true, false]);
   t('Nothing can be moved after the end', (drag('d2', 'd4'), peek().moves.length), 7);
   t('Checkmate by Pokpong', await end('f2f3 e7e5 g2g4', { reply: 'd8h4' }), ['Pokpong won', 'by checkmate', false]);
-  t('Pokpong has a line for winning', ['I am your Dad.', "Hey, it's me—a Christmas tree!"].includes($('#v-play .bubble').textContent), true);
+  t('Pokpong has a line for winning', G('POK_LINES').botMates.includes($('#v-play .bubble').textContent), true);
   t('Threefold repetition', await end('g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1', { reply: 'f6g8' }), ['It’s a draw', 'by threefold repetition', false]);
   t('Stalemate', await end('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6', { drag: ['c8', 'e6'] }), ['It’s a draw', 'by stalemate', false]);
   press('.rcard [data-a=review]'); t('Review closes the result card', $('.result').hidden, true);
@@ -532,7 +580,7 @@ if (location.search.includes('v10')) { await ten(); return report(); }
     G(`Prefs.anim=${a};applyPrefs()`); begin('e2e4 e7e5'); const bad = []; const see = (what, lifted) => { const w = wrong(lifted); if (w.length) bad.push(what + ': ' + w.join(' ')); };
     see('start'); for (const s of ['e1', 'f1', 'd2', 'g1', 'h1', 'a2']) { move(s); see('hover ' + s, s); down(s); see('press ' + s, s); up(s); see('click ' + s, s); await nap(5); see('rest ' + s, s); click(s); see('click again ' + s, s); }
     move('a5'); see('moved away'); drag('e1', 'e2'); see('king move'); G("replies.push('b8c6')"); await nap(500); see('reply');
-    begin('e2e4 e7e5'); drag('d1', 'd7'); see('refused drop', 'd1'); down('d2'); move('d5'); move('d2'); up('d2'); see('put back', 'd2'); down('d2'); fire('mousedown', 'd2', { button: 2, buttons: 3 }); see('cancelled'); press('[data-a=flip]'); see('flipped'); press('[data-a=flip]'); drag('g1', 'f3'); drag('f1', 'c4'); see('premove'); press('[data-a=undo]'); see('undo');
+    begin('e2e4 e7e5'); drag('d1', 'd7'); see('refused drop', 'd1'); down('d2'); move('d5'); move('d2'); up('d2'); see('put back', 'd2'); down('d2'); fire('mousedown', 'd2', { button: 2, buttons: 3 }); see('cancelled'); press('[data-a=flip]'); see('flipped'); press('[data-a=flip]'); drag('g1', 'f3'); drag('f1', 'c4'); see('premove'); press('#v-play [data-a=cancelpre]'); see('premoves cancelled');
     t(`Every piece fills its square exactly, whatever you do (speed ${a})`, bad, []);
   }
   G('Prefs.anim=180;applyPrefs()');
@@ -618,9 +666,9 @@ if (location.search.includes('v10')) { await ten(); return report(); }
   // Puzzle menu: previews are the real positions, in the pieces now in use
   await load('#puzzles'); G("Store.set('story',{0:3,1:2,2:3,3:3,4:2})"); G("App.go('home')"); G("App.go('puzzles')");
   const count = fen => fen.split(' ')[0].replace(/[^a-z]/gi, '').length; let right20 = 0; const drawnMen = window.drawnMen = [], pics = new Set();
-  for (let c = 0; c < 5; c++) { press(`.stop[data-c="${c}"]`); for (const b of W.document.querySelectorAll('.chapter:not(.mo-copy) .cards .pz')) { // The black king and the piece that makes the first move must be inside the frame; nobody is there who is not in the position.
+  for (let c = 0; c < 5; c++) { press(`.stop[data-c="${c}"]`); for (const b of W.document.querySelectorAll('.chapter:not(.mo-copy) .cards .pz')) { // The black king and the piece that makes the first move must be inside the frame; nobody is there who is not in the position. The badge in the corner is no piece.
       const z = G('PUZZLES')[+b.dataset.p], r = b.querySelector('.shot').getBoundingClientRect(), g = G('new CC.Chess()'), all = count(z.fen); g.load(z.fen); const hero = g.b[G('CC.square')(z.sol[0].slice(0, 2))];
-      const men = [...b.querySelectorAll('.persp use[href^="#pc"]')].map(n => ({ k: n.getAttribute('href').slice(3) + n.getAttribute('class'), b: n.getBoundingClientRect() })), inside = k => men.some(m => m.k === k && m.b.left + m.b.width * 0.5 > r.left + 4 && m.b.left + m.b.width * 0.5 < r.right - 4 && m.b.top + m.b.height * 0.6 < r.bottom && m.b.top > r.top);
+      const men = [...b.querySelectorAll('.persp use[href^="#pc"]')].filter(n => !n.closest('.goal')).map(n => ({ k: n.getAttribute('href').slice(3) + n.getAttribute('class'), b: n.getBoundingClientRect() })), inside = k => men.some(m => m.k === k && m.b.left + m.b.width * 0.5 > r.left + 4 && m.b.left + m.b.width * 0.5 < r.right - 4 && m.b.top + m.b.height * 0.6 < r.bottom && m.b.top > r.top);
       drawnMen.push([+b.dataset.p, men.length, all, inside('6blk'), inside(hero + 'wht')]); pics.add(b.querySelector('.persp').outerHTML); if (men.length <= all && inside('6blk') && inside(hero + 'wht')) right20++; } }
   t('All twenty previews show their own position', [right20, pics.size], [20, 20]);
   const places = []; for (let c = 0; c < 5; c++) { press(`.stop[data-c="${c}"]`); places.push($('.chapter:not(.mo-copy) .vista .scene').outerHTML); } t('Fast clicks through the chapters leave one picture on its way out', W.document.querySelectorAll('.chapter.mo-copy').length <= 1, true); t('Five chapters, five different places', new Set(places).size, 5);
@@ -739,6 +787,7 @@ if (location.search.includes('v10')) { await ten(); return report(); }
   await eight();
   await nine();
   await ten();
+  await fifteen();
 
   // Landing page board starts a game
   await load('#home'); const hb = [...G('Board.all')].find(b => b.root.closest('#hero-board')); drag('d2', 'd4', hb); await nap(500);
