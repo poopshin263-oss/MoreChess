@@ -1,0 +1,60 @@
+/* Move ratings, see rate.js, and the Classify panel of a finished game. */
+/* The words of the marks are set in one clean, round face of their own, Outfit. The signs on the badges are drawn, see rate.js. */
+:root { --mark: 'Outfit', 'Gabarito', 'Lexend', 'Segoe UI', system-ui, sans-serif; }
+.mk, .tally4 .tr > span { font-family: var(--mark); font-weight: 700; } .mk { font-weight: 800; color: color-mix(in srgb, var(--rc) 64%, var(--ink)); }
+/* --rc the colour of the rating, --rk a dark and --rw a pale one for text; on the coin --re its edge, --rl the light rim and --rs the shadow of the sign. */
+[data-rate=brilliant] { --rc: #00c8e6; --rk: #00586a; --rw: #d6f7fd; --re: #0094ad; --rl: #8af2ff; --rs: #0098b3; } [data-rate=great] { --rc: #2f7ff0; --rk: #0b3f8c; --rw: #e6f0ff; --re: #1b55b4; --rl: #9cc4ff; --rs: #1f5ec4; }
+[data-rate=mistake] { --rc: #f5922a; --rk: #8a4300; --rw: #fff1df; --re: #c4630b; --rl: #ffd6a1; --rs: #d26c0e; } [data-rate=blunder] { --rc: #e8374f; --rk: #840d25; --rw: #ffe7eb; --re: #a8172f; --rl: #ff97a5; --rs: #b91d37; }
+/* The marks at the end of a game, see ends.js. */
+[data-rate=win] { --rc: #22ab5c; --rk: #075127; } [data-rate=resign] { --rc: #e5304d; --rk: #840d25; } [data-rate=time] { --rc: #7c45f2; --rk: #35108f; } [data-rate=draw] { --rc: #ffffff; --rk: #2b2238; } [data-rate=mate] { --rc: #6d6584; --rk: #231b31; }
+
+/* The badge. The four ratings are coins, drawn whole in their svg; the marks at the end of a game are a flat disc with a white sign. The brilliant one is pure cyan. */
+.rb { position: relative; display: block; width: 1.5em; aspect-ratio: 1; border-radius: 50%; flex: none; background: var(--rc); box-shadow: 0 .06em .2em rgba(16, 6, 44, .2); }
+.rb svg { position: relative; display: block; width: 100%; height: 100%; fill: #fff; } .rb .q { fill: none; stroke: #fff; stroke-width: 4.900; stroke-linecap: round; }
+.rb.coin { background: none; box-shadow: none; } .rb.coin svg { overflow: visible; filter: drop-shadow(0 .04em .07em rgba(20, 8, 52, .22)); }
+.rb .ce { fill: var(--re); } .rb .cf { fill: var(--rc); } .rb .cl { fill: var(--rl); opacity: .9; } .rb .cs { fill: #fff; opacity: .09; }
+.rb .cd { --gc: var(--rs); fill: var(--gc); } .rb .cw { --gc: #fff; fill: var(--gc); } .rb .k { fill: none; stroke: var(--gc); stroke-linejoin: round; }
+.rb .hand { fill: none; stroke: var(--rc); stroke-width: 2.900; stroke-linecap: round; stroke-linejoin: round; } .rb .half, .rb .off { fill: #2b2238; } .rb .bar { fill: #8b5cf6; }
+
+/* In the list of moves behind the result, and on the card of a finished game */
+.res .rb { display: inline-block; vertical-align: -.34em; margin-right: 9px; font-size: 14px; } .rtop { position: relative; width: fit-content; margin: 0 auto; } .rtop + h2 { margin-top: 13px; } .rtop .rb { position: absolute; right: -17px; bottom: -9px; font-size: 34px; animation: mark-drop .55s .3s var(--spring) backwards; } @keyframes mark-drop { from { transform: scale(0) rotate(-60deg); } }
+
+/* Over the board */
+.rt { position: absolute; inset: 0; container-type: size; pointer-events: none; z-index: 4; overflow: hidden; border-radius: inherit; }
+.rt > .rb { position: absolute; width: 5.4cqw; font-size: 3.600cqw; left: clamp(.6cqw, calc(var(--x) * 12.5cqw + 8.600cqw), 94cqw); top: clamp(.6cqw, calc(var(--y) * 12.5cqw - 1.600cqw), 94cqw); transform-origin: 50% 50%; opacity: 0; }
+.rt.rt-rest > .rb { opacity: 1; transform: none; }
+.rt-fx { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+/* The square takes the colour of the rating. It lies on the floor under the piece, like every other mark on a square. */
+.rt-sq { position: absolute; left: calc(var(--x) * 12.5cqw); top: calc(var(--y) * 12.5cqw); width: 12.5cqw; height: 12.5cqw; opacity: 0; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 46%, rgba(255, 255, 255, .5)) 22%, color-mix(in srgb, var(--rc) 92%, transparent) 70%); }
+.rt[data-rate=brilliant] > .rt-sq { background: radial-gradient(circle, rgba(255, 255, 255, .5) 14%, transparent 62%), rgba(0, 200, 230, .88); }
+/* The word: a small chip in the colour of the rating, right on the piece, its letters in white. */
+.rt-word { position: absolute; display: block; width: max-content; white-space: nowrap; padding: .3em .62em .34em; border-radius: 99px; background: var(--rc); font: 800 var(--fs)/1 var(--mark); letter-spacing: .01em; opacity: 0; box-shadow: 0 .5cqw 1.4cqw rgba(16, 4, 46, .3), inset 0 -.12em 0 rgba(0, 0, 0, .12); }
+.rt-word > i { display: block; font-style: normal; color: #fff; }
+
+/* In the list of moves */
+.mv .rb, .script .rb { display: inline-block; vertical-align: -.34em; margin-left: 6px; font-size: 12px; } .mv .rb[data-rate=brilliant], .script .rb[data-rate=brilliant] { font-size: 13px; }
+
+/* ---------- Classify ---------- */
+.btn.gem .rb { font-size: 17px; transition: transform .34s var(--spring); } .btn.gem.big .rb { font-size: 19px; }
+@media (hover: hover) { .btn.gem:hover:not(:disabled) .rb { transform: scale(1.12); } }
+
+.gamebox:not(.reading) :is(.classify, [data-a=unclassify]), .reading :is([data-a=classify], [data-a=new], [data-a=pgn]) { display: none; } .reading .moves { height: clamp(96px, calc(100dvh - 676px), 240px); } .reading .after .two { grid-template-columns: repeat(3, minmax(0, 1fr)); } .reading .after .two .btn { padding-inline: 4px; gap: 6px; }
+.classify { display: grid; gap: 12px; } .classify .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .classify h2 { font-size: 21px; }
+/* The table. A number that can be pressed is a button in the pale colour of its mark. */
+.tally4 { overflow: hidden; border-radius: 15px; background: var(--raise); box-shadow: var(--hair); }
+.tally4 .th, .tally4 .tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; align-items: center; gap: 6px; padding: 0 8px 0 14px; }
+.tally4 .th { min-height: 30px; font-size: 13px; color: var(--soft); font-weight: 600; text-align: center; background: var(--tint); } .tally4 .th span:first-child { text-align: left; }
+.tally4 .tr { min-height: 46px; } .tally4 .tr + .tr::before { content: ''; position: absolute; left: 14px; right: 10px; top: 0; height: 1px; background: var(--line); }
+.tally4 .tr > span { display: flex; align-items: center; gap: 12px; font-size: 17px; line-height: 1.15; } .tally4 .rb { font-size: 16px; }
+.tally4 button { border: 0; border-radius: 11px; min-height: 38px; margin: 4px 0; font: 800 18px/1 var(--head); color: var(--rk); background: var(--rw); transition: transform .34s var(--spring), background-color .14s; }
+.tally4 button:disabled { color: var(--soft); background: none; font-weight: 600; }
+@media (hover: hover) { .tally4 button:not(:disabled):hover { background: color-mix(in srgb, var(--rc) 30%, #fff); } }
+.tally4 button:not(:disabled):active { transform: scale(.95); transition-duration: .06s; }
+[data-mode=dark] .tally4 button:not(:disabled) { color: #fff; background: color-mix(in srgb, var(--rc) 34%, var(--raise)); }
+.scan { position: relative; height: 8px; border-radius: 4px; background: var(--tint2); overflow: hidden; } .scan i { display: block; height: 100%; border-radius: 4px; background: var(--main); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .25s linear; }
+/* The words about the move on the board, on the pale colour of its mark. */
+.verdict { position: relative; min-height: 78px; border-radius: 15px; padding: 12px 14px 13px; background: var(--tint); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: center; line-height: 1.4; font-size: 15px; }
+.verdict .rb { font-size: 25px; } .verdict p:only-child { grid-column: 1 / -1; color: var(--soft); } .verdict b { font-weight: 700; }
+.verdict[data-rate] { background: color-mix(in srgb, var(--rc) 13%, var(--card)); }
+/* A thin bar of its colour down the left side. */
+.verdict { overflow: hidden; padding-left: 17px; } .verdict[data-rate]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--rc); }

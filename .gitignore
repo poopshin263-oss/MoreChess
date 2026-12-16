@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Secrets
+.env
+*.pem
+*.key

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess: every line checked by Stockfish</title>
+<style>body { font: 15px/1.5 system-ui; margin: 24px; max-width: 1000px; } pre { white-space: pre-wrap; background: #f4f0ff; padding: 12px; border-radius: 8px; }</style></head><body>
+<h1>Openings and variations, checked by Stockfish</h1><p>Lists every move that costs its side a lot and carries no rating in the lesson, and every line that ends badly for the learner.</p><pre id="out">Working</pre>
+<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script>const sleep = ms => new Promise(r => setTimeout(r, ms));</script><script src="../js/stock.js"></script><script src="../js/classify.js"></script>
+<script>
+// ?only=scotch,danish looks at some of them, ?nodes=200000 looks longer.
+const Q = new URLSearchParams(location.search), only = (Q.get('only') || '').split(',').filter(Boolean), NODES = +(Q.get('nodes') || 90000);
+window.OUT = [];
+(async () => {
+  await Stock.load();
+  const list = [...OPENINGS.map(o => Object.assign({ at: 0 }, o)), ...VARIATIONS].filter(o => !only.length || only.includes(o.id) || only.includes(o.parent)), cost = new Map();
+  let done = 0, next = 0;
+  const lane = async () => {
+    while (next < list.length) {
+      const o = list[next++], g = new CC.Game(), uci = [];
+      for (const [san] of o.line) { const r = g.playSan(san); if (!r) { OUT.push(`${o.id}: ${san} IS NOT LEGAL`); break; } uci.push(r.uci); }
+      const at = n => { const h = new CC.Game(); for (const u of uci.slice(0, n)) h.playUci(u); return h.status().over ? Promise.resolve(null) : Stock.look({ moves: uci.slice(0, n), nodes: NODES, lines: 1 }); };
+      for (let i = o.at; i < uci.length; i++) {
+        const [A, B] = await Promise.all([at(i), at(i + 1)]), p = B ? -B.lines[0].s : /#/.test(o.line[i][0]) ? 99999 : 0, fall = Classify.chance(A.lines[0].s) - Classify.chance(p), mine = (i % 2 === 0) === (o.side === 'w');
+        if (fall > (mine ? 7 : 11) && !o.line[i][2]) OUT.push(`${o.id}: ${(i >> 1) + 1}${i % 2 ? '...' : '.'}${o.line[i][0]} (${mine ? 'learner' : 'other side'}) ${A.lines[0].s} -> ${p}, better ${A.lines[0].pv.slice(0, 4).join(' ')}`);
+        if (i === uci.length - 1) { const s = mine ? p : -p; if (s < -90) OUT.push(`${o.id}: ends at ${s} for the learner`); cost.set(o.id, s); }
+      }
+      done++; document.getElementById('out').textContent = `${done} of ${list.length}\n\n` + OUT.sort().join('\n');
+    }
+  };
+  await Promise.all([lane(), lane(), lane(), lane()]);
+  window.ENDS = Object.fromEntries(cost); window.DONE = true;
+  document.getElementById('out').textContent = `All ${list.length} checked\n\n` + OUT.sort().join('\n') + '\n\nHow the lines end for the learner\n' + [...cost].map(([k, v]) => `${k} ${v}`).join('\n');
+})().catch(e => { document.getElementById('out').textContent = 'Broken: ' + e.message; window.DONE = true; });
+</script></body></html>

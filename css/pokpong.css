@@ -1,0 +1,8 @@
+/* Pokpong's frame. How he looks and how he moves is all in js/pokpong.js; there are no keyframes here that could get in the way of his springs. */
+
+/* His shirt and arms run on below the frame, so leaning and hopping never show an edge; his hair may poke out of the top. */
+[data-m] { clip-path: inset(-80px -80px 0); }
+.pok { display: block; overflow: visible; pointer-events: none; }
+/* One shape of the hand gives way to another while the hand is moving. */
+.pk-hand > g { transition: opacity .09s; }
+[data-motion=calm] .pk-hand > g { transition: none; }

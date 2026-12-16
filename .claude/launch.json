@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "chess64",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["tests/serve.py", "8364"],
+      "port": 8364
+    }
+  ]
+}

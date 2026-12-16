@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess rules tests</title>
+<style>body{font:15px/1.5 system-ui;margin:24px}li.bad{color:#c0143c;font-weight:700}li.ok{color:#167a4a}</style></head>
+<body><h1>MoreChess rules tests</h1><p id="sum">Running…</p><ol id="out"></ol>
+<script src="../js/chess.js"></script>
+<script src="../js/engine.js"></script>
+<script>
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const fails = [];
+function t(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : (fail++, fails.push(name + ': got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)));
+  const li = document.createElement('li');
+  li.className = ok ? 'ok' : 'bad';
+  li.textContent = name + (ok ? '' : ': got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want));
+  out.append(li);
+}
+const S = CC.square, play = (g, text) => { for (const s of text.split(' ')) if (!g.playSan(s)) throw Error('Cannot play ' + s); return g; };
+const legalFrom = (fen, sq) => new CC.Chess(fen).legal().filter(m => CC.from(m) === S(sq)).map(CC.uci).sort();
+
+function run(deep) {
+  // Move counts published for standard test positions.
+  const perft = [
+    ['Start', CC.START, [20, 400, 8902, 197281]],
+    ['Kiwipete (castling, pins, en passant)', 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', [48, 2039, 97862]],
+    ['En passant pins', '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', [14, 191, 2812, 43238]],
+    ['Promotions', 'r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1', [6, 264, 9467, 422333]],
+    ['Position 5', 'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', [44, 1486, 62379]],
+    ['Position 6', 'r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10', [46, 2079, 89890]]
+  ];
+  if (deep) { perft[0][2].push(4865609); perft[1][2].push(4085603); perft[2][2].push(674624); perft[4][2].push(2103487); perft[5][2].push(3894594); }
+  for (const [n, fen, want] of perft) {
+    const c = new CC.Chess(fen);
+    want.forEach((w, i) => t(`Move count, ${n}, depth ${i + 1}`, c.perft(i + 1), w));
+    t(`Undo restores ${n}`, c.placement() + c.castle + c.kings, (d => d.placement() + d.castle + d.kings)(new CC.Chess(fen)));
+  }
+
+  // Castling
+  const open = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+  t('Castles both sides', legalFrom(open, 'e1').filter(u => u === 'e1g1' || u === 'e1c1'), ['e1c1', 'e1g1']);
+  t('No castling through check', legalFrom('4kr2/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1').includes('e1g1'), false);
+  t('No castling out of check', legalFrom('4r1k1/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1').some(u => u === 'e1g1' || u === 'e1c1'), false);
+  t('No castling into check', legalFrom('6rk/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1').includes('e1g1'), false);
+  t('Queenside allowed when only b1 is attacked', legalFrom('1r4k1/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1').includes('e1c1'), true);
+  t('Queenside blocked by a knight on b1', legalFrom('4k3/8/8/8/8/8/8/RN2K2R w KQ - 0 1', 'e1').includes('e1c1'), false);
+  let g = play(new CC.Game(open), 'O-O O-O-O');
+  t('Castling moves both rooks', g.pos.placement(), '2kr3r/8/8/8/8/8/8/R4RK1');
+  g = play(new CC.Game(open), 'Kf1 Kf8 Ke1 Ke8');
+  t('King moves lose castling for good', g.pos.rightsText(), '-');
+  g = play(new CC.Game(open), 'Rxh8+ Kd7');
+  t('Captured rook loses castling rights', g.pos.rightsText(), 'Q');
+
+  // En passant
+  g = play(new CC.Game(), 'e4 a6 e5 d5');
+  t('En passant offered', g.pos.legal().map(CC.uci).includes('e5d6'), true);
+  g.playSan('exd6');
+  t('En passant removes the pawn', g.pos.placement(), 'rnbqkbnr/1pp1pppp/p2P4/8/8/8/PPPP1PPP/RNBQKBNR');
+  g = play(new CC.Game(), 'e4 a6 e5 d5 a3 a5');
+  t('En passant expires after one move', g.pos.legal().map(CC.uci).includes('e5d6'), false);
+  t('En passant refused when it exposes the king', legalFrom('8/8/8/K2pP2r/8/8/8/7k w - d6 0 1', 'e5').includes('e5d6'), false);
+
+  // Promotion
+  t('Four promotion choices, push and capture', legalFrom('1n5k/P7/8/8/8/8/8/K7 w - - 0 1', 'a7').length, 8);
+  g = new CC.Game('7k/P7/8/8/8/8/8/K7 w - - 0 1'); g.playUci('a7a8n');
+  t('Underpromotion', g.pos.placement(), 'N6k/8/8/8/8/8/8/K7');
+
+  // Endings
+  const st = fen => { const s = new CC.Game(fen).status(); return s.over ? s.reason : 'play on'; };
+  t("Fool's mate", play(new CC.Game(), 'f3 e5 g4 Qh4#').status(), { over: true, reason: 'checkmate', winner: 8 });
+  t('Stalemate', st('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'), 'stalemate');
+  t('K v K', st('8/8/4k3/8/8/4K3/8/8 w - - 0 1'), 'insufficient material');
+  t('K+B v K', st('8/8/4k3/8/8/4KB2/8/8 w - - 0 1'), 'insufficient material');
+  t('K+N v K', st('8/8/4k3/8/8/4KN2/8/8 w - - 0 1'), 'insufficient material');
+  t('Same-coloured bishops', st('8/8/4kb2/8/8/4K3/8/B7 w - - 0 1'), 'insufficient material');
+  t('Opposite-coloured bishops play on', st('8/8/4kb2/8/8/4KB2/8/8 w - - 0 1'), 'play on');
+  t('K+N v K+N plays on', st('8/8/4kn2/8/8/4KN2/8/8 w - - 0 1'), 'play on');
+  t('K+P v K plays on', st('8/8/4k3/8/8/4K3/4P3/8 w - - 0 1'), 'play on');
+  g = play(new CC.Game(), 'Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1');
+  t('Twice is not threefold', g.status().over, false);
+  g.playSan('Ng8');
+  t('Threefold repetition', g.status().reason, 'threefold repetition');
+  g = play(new CC.Game(open), 'Ra2 Ra7 Ra1 Ra8 Ra2 Ra7 Ra1 Ra8');
+  t('Lost castling rights make a different position', g.status().over, false);
+  play(g, 'Ra2 Ra7 Ra1 Ra8');
+  t('...until it repeats three times itself', g.status().reason, 'threefold repetition');
+  g = play(new CC.Game(), 'e4 Nf6 e5 d5 Ng1f3 Ng8 Ng1 Nf6 Nf3 Ng8 Ng1 Nf6'.replace('Ng1f3', 'Nf3'));
+  t('En passant chance counts in repetition', g.status().over, false);
+  g = new CC.Game('7k/8/8/8/8/8/R7/K7 w - - 99 80'); g.playSan('Rb2');
+  t('50-move rule', g.status().reason, 'the 50-move rule');
+  g = new CC.Game('7k/8/6K1/8/8/8/R7/8 w - - 99 80'); g.playSan('Ra8#');
+  t('Mate beats the 50-move rule', g.status().reason, 'checkmate');
+  t('Bare king cannot win on time', new CC.Chess('7k/8/8/8/8/8/R7/K7 w - - 0 1').canWinOnTime(8), false);
+
+  // Notation
+  t('File told apart', new CC.Chess('4k3/8/8/8/8/8/4K3/R6R w - - 0 1').san(CC.square('a1') | CC.square('d1') << 7), 'Rad1');
+  t('Rank told apart', new CC.Chess('R7/4k3/8/8/8/8/4K3/R7 w - - 0 1').san(CC.square('a1') | CC.square('a4') << 7), 'R1a4');
+  const q3 = new CC.Chess('k7/8/8/8/Q6Q/8/8/K6Q w - - 0 1');
+  t('Square told apart', q3.san(CC.square('h4') | CC.square('d4') << 7 ).startsWith('Qhd4'), true);
+  t('Pinned piece needs no clue', new CC.Chess('4r1k1/8/8/8/8/2N5/4N3/4K3 w - - 0 1').san(CC.square('c3') | CC.square('d5') << 7), 'Nd5');
+  t('FEN round trip', new CC.Chess('rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2').fen(), 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2');
+
+  // Premove geometry and stacking
+  const start = new CC.Chess();
+  const pm = (sq, b = start.b, r = 15) => CC.premoveTargets(b, S(sq), r).map(CC.name).sort();
+  t('Pawn premoves include both captures', pm('e2'), ['d3', 'e3', 'e4', 'f3']);
+  t('Rook premoves see through pieces', pm('a1').length, 14);
+  t('King premoves include castling both ways', pm('e1').filter(s => s === 'g1' || s === 'c1'), ['c1', 'g1']);
+  t('No castling premove without rights', pm('e1', start.b, 0).includes('g1'), false);
+  const Q = (...a) => a.map(u => ({ from: S(u.slice(0, 2)), to: S(u.slice(2, 4)), promo: u[4] ? ' pnbrqk'.indexOf(u[4]) : 0 }));
+  let v = CC.applyPremoves(start.b, 15, Q('e2e4', 'g1f3', 'f3g5', 'g5f7', 'f1c4', 'e1g1'), 0);
+  t('Six stacked premoves', [v.used, v.board[S('f7')], v.board[S('g1')], v.board[S('f1')], v.board[S('h1')]], [6, 2, 6, 4, 0]);
+  t('Castling used up after the king premoves', v.rights & 3, 0);
+  v = CC.applyPremoves(new CC.Chess('7k/P7/8/8/8/8/8/K7 w - - 0 1').b, 0, Q('a7a8q', 'a8h1'), 0);
+  t('Promoted piece keeps premoving', v.board[S('h1')], 5);
+
+  // The six real games of each bot replay from their PGNs
+  const E = EngineCore(CC);
+  const ends = ['1-0 checkmate', '0-1 checkmate', '0-1 checkmate', '1-0 checkmate', '0-1 checkmate', '1-0 checkmate'];
+  BOT_GAMES.pokpong.forEach((game, i) => {
+    const s = play(new CC.Game(), game.m).status();
+    t(`Pokpong game ${i + 1} replays to its real ending`, (s.winner === 0 ? '1-0 ' : '0-1 ') + s.reason, ends[i]);
+  });
+  BOT_GAMES.hobbes.forEach((game, i) => {
+    const G = play(new CC.Game(), game.m), s = G.status(), n = game.m.trim().split(/\s+/).length;
+    t(`Hobbes game ${i + 1} replays to the end of the record`, [G.moves.length, s.over === /#$/.test(game.m.trim())], [n, true]);
+  });
+  // Shin's one game ends with the queen won: 12. Qxd8, and Black resigned.
+  BOT_GAMES.shin.forEach((game, i) => {
+    const G = play(new CC.Game(), game.m), n = game.m.trim().split(/\s+/).length;
+    t(`Shin game ${i + 1} replays to the end of the record`, [G.moves.length, G.moves.at(-1).san], [n, 'Qxd8']);
+  });
+  // Every line of every bot's opening habits can be played.
+  t('All opening habits are legal moves', Object.keys(E.HABITS).map(w => [w, E.book[w].size > 0]), Object.keys(E.HABITS).map(w => [w, true]));
+  // Shin's openings: with White 1. e4 and then the Fried Liver, the Danish or the Vienna Gambit; with Black the Caro-Kann, 3... c5 against the Advance, and the Grünfeld.
+  const knows = (who, line) => { const c = new CC.Chess(); for (const s of line.split(' ').filter(Boolean)) c.make(c.fromSan(s)); const e = E.book[who].get(c.key()); return e ? [...e.keys()].map(m => c.san(m)).sort() : []; };
+  t('Shin opens with 1. e4', knows('shin', ''), ['e4']);
+  t('...and after 1... e5 he has his three gambits ready', ['Nf3', 'd4', 'Nc3'].map(m => knows('shin', 'e4 e5').includes(m)), [true, true, true]);
+  t('...the Fried Liver', knows('shin', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5').includes('Nxf7'), true);
+  t('...the Danish Gambit', knows('shin', 'e4 e5 d4 exd4').includes('c3'), true);
+  t('...and the Vienna Gambit', knows('shin', 'e4 e5 Nc3 Nf6').includes('f4'), true);
+  t('With Black the Caro-Kann against 1. e4 and the Grünfeld against 1. d4', [knows('shin', 'e4'), knows('shin', 'd4'), knows('shin', 'd4 Nf6 c4'), knows('shin', 'd4 Nf6 c4 g6 Nc3')], [['c6'], ['Nf6'], ['g6'], ['d5']]);
+  t('...and 3... c5 against the Advance Variation: the Botvinnik-Carls Defense', knows('shin', 'e4 c6 d4 d5 e5'), ['c5']);
+  // He sees the standard smothered mates, and the shots a player has against him.
+  { const c = new CC.Chess('5r1k/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1'), m = E.smother(c, 2); t('Shin finds a smothered mate: Qg8+ and Nf7 mate', m === null ? null : c.san(m), 'Qg8+'); }
+  { const c = new CC.Chess('r5k1/p4ppp/1Q6/8/8/8/5PPP/3R2K1 w - - 0 1'); t('He sees a back-rank mate coming after a check', E.shot(c) >= 5000, true); }
+  { const c = new CC.Chess('2r3k1/5ppp/2p5/8/8/8/2Q2PPP/4R1K1 w - - 0 1'); t('...and a queen that takes a pawn, because taking her back allows Re8 mate', E.shot(c) > 0, true); }
+  t('...and no shot at all in the starting position', E.shot(new CC.Chess()), 0);  window.E = E;
+  document.getElementById('sum').textContent = `${pass} passed, ${fail} failed`;
+  return { pass, fail, fails };
+}
+setTimeout(() => { window.result = run(location.hash === '#deep'); }, 30);
+</script></body></html>

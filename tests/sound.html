@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Sounds, measured</title></head><body><pre id="o"></pre>
+<script src="../js/sound.js"></script><script>
+// What cannot be heard in a test can be measured: how fast a sound begins, how long it lasts, and where its energy lies (below 250 Hz, to 700, to 2000, above).
+const R = 44100;
+function measure(x) {
+  let pk = 0, pi = 0; x.forEach((v, i) => { const a = Math.abs(v); if (a > pk) { pk = a; pi = i; } });
+  const W = 88, env = []; for (let i = 0; i + W < x.length; i += W) { let e = 0; for (let j = 0; j < W; j++) e += x[i + j] ** 2; env.push(Math.sqrt(e / W)); }
+  const m = Math.max(...env), last = d => { let k = 0; env.forEach((e, i) => { if (e > m * Math.pow(10, -d / 20)) k = i; }); return +(k * W / R * 1000).toFixed(0); };
+  const N = Math.min(8192, x.length), bands = [0, 0, 0, 0]; let c = 0, t = 0;
+  for (let f = 40; f < 12000; f *= 1.02) { const w = 2 * Math.PI * f / R, cs = Math.cos(w), sn = Math.sin(w); let a = 0, b = 0, cr = 1, ci = 0; for (let i = 0; i < N; i++) { a += x[i] * cr; b += x[i] * ci; const q = cr * cs - ci * sn; ci = cr * sn + ci * cs; cr = q; } const p = (a * a + b * b) * f * 0.02; t += p; c += p * Math.log(f); bands[f < 250 ? 0 : f < 700 ? 1 : f < 2000 ? 2 : 3] += p; }
+  return { peak: +pk.toFixed(2), toPeak: +(pi / R * 1000).toFixed(1), d20: last(20), d40: last(40), centre: Math.round(Math.exp(c / t)), bands: bands.map(b => Math.round(b / t * 100)).join('/') };
+}
+const names = (new URLSearchParams(location.search).get('of') || 'move,capture,castle,check,premove,pick,brilliant,leap,gem,clash').split(',');
+document.getElementById('o').textContent = names.map(k => k.padEnd(13) + JSON.stringify(measure(Sound.render(Sound.RECIPES[k], 0, Sound.HALL[k], 0)))).join('\n');
+</script></body></html>

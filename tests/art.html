@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess artwork check</title>
+<link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/pokpong.css">
+<style>body{display:block;padding:12px;background:#fff}.row{display:flex;flex-wrap:wrap}.row>div{width:100px;height:100px;padding:.3px}.row>div:nth-child(odd){background:var(--sl)}.row>div:nth-child(even){background:var(--sd)}.row.odd>div:nth-child(odd){background:var(--sd)}.row.odd>div:nth-child(even){background:var(--sl)}.small>div{width:44px;height:44px}.tiny>div{width:28px;height:28px}.big>div{width:210px;height:210px}.chars svg{width:90px}</style></head>
+<body><div id="a"></div>
+<script src="../js/chess.js"></script><script src="../js/art.js"></script>
+<script>
+document.body.insertAdjacentHTML('afterbegin', Art.defs());
+const all = [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14];
+const rows = (set, cls, board) => `<div data-pieces="${set}" data-board="${board || 'violet'}" class="row ${cls || ''}">${all.map(p => `<div>${Art.piece(p, set === 'letters')}</div>`).join('')}</div>`;
+const big = (set, men, board) => `<div data-pieces="${set}" data-board="${board || 'violet'}" class="row big">${men.map(p => `<div>${Art.piece(p)}</div>`).join('')}</div>`;
+document.getElementById('a').innerHTML = big('classic', [2, 5, 6, 10, 13, 14]) + rows('classic') + rows('classic', 'odd') + rows('classic', 'small') + rows('classic', 'tiny odd') + rows('bold') + rows('wooden', '', 'walnut') + rows('letters')
+  + ['lilac', 'walnut', 'forest', 'ocean', 'slate', 'berry'].map((b, i) => rows('classic', i % 2 ? 'small' : 'small odd', b)).join('')
+  + `<div style="display:flex;gap:8px"><div style="width:240px">${Art.diagram(new CC.Chess('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4').b)}</div><div style="width:120px">${Art.diagram(new CC.Chess().b)}</div></div>`
+  + `<div style="width:60px">${Art.logo}</div>`
+  + `<div style="display:flex;gap:8px">${['r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', 'r3k2r/8/8/3N4/8/8/8/4K3 w - - 0 1', '4r1k1/5ppp/8/8/7Q/8/5PPP/6K1 w - - 0 1', '8/P5k1/8/8/8/6K1/8/8 w - - 0 1'].map((f, i) => `<div style="width:230px;height:207px;border-radius:12px;overflow:hidden">${Art.view(new CC.Chess(f).b, i)}</div>`).join('')}</div>`
+  + `<div style="display:flex;gap:10px;margin:10px 0">${[4, 2, 3, 5, 1].map((t, i) => `<div style="width:74px;height:74px;border-radius:50%;overflow:hidden">${Art.medal(t, i)}</div>`).join('')}</div>`
+  + `<div id="sc">${[0, 1, 2, 3, 4].map(i => `<div style="width:780px;height:262px;margin:6px 0">${Art.scene(i)}</div>`).join('')}<div style="width:780px;height:330px">${Art.cover()}</div></div>`;
+document.querySelectorAll('.scene,.persp').forEach(n => { n.style.width = n.style.height = '100%'; n.style.display = 'block'; });
+</script></body></html>

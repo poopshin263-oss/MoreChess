@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-motion="full"><head><meta charset="utf-8"><title>MoreChess: the four badges, frame by frame</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&family=Lexend:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/pokpong.css"><link rel="stylesheet" href="../css/rate.css">
+<style>body { margin: 12px; } .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; } .g .bhost { width: 100%; } .g p { font-size: 12px; } .row2 { display: flex; gap: 18px; align-items: center; padding: 16px; }</style></head><body>
+<meta name="theme-color" content="#000">
+<div id="big" class="row2 tagged"></div><div id="out"></div>
+<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/art.js"></script><script src="../js/sound.js"></script><script src="../js/talk.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script src="../js/motion.js"></script><script src="../js/pokpong.js"></script><script src="../js/rate.js"></script><script src="../js/board.js"></script><script src="../js/core.js"></script>
+<script>
+// `?brilliant` and so on shows one rating at many moments. Nothing here runs on a clock, so a slow window shows it too.
+document.body.insertAdjacentHTML('afterbegin', Art.defs());
+Prefs.motion = true; document.documentElement.dataset.motion = 'full';
+const asked = location.search.slice(1).split('&')[0], kind = Rate.KINDS[asked] ? asked : 'brilliant', K = Rate.KINDS[kind];
+document.getElementById('big').innerHTML = Object.keys(Rate.KINDS).map(k => `<span style="font-size:64px">${Rate.badge(k)}</span><span style="font-size:20px">${Rate.badge(k)}</span><span style="font-size:12px">${Rate.badge(k)}</span>`).join('');
+const g = document.createElement('div'); g.className = 'g'; document.getElementById('out').append(g);
+const at = { brilliant: [30, 90, 150, 220, 300, 420, 560, 700, 850, 1000, 1150, 1250, 1400, 1700], great: [80, 200, 330, 410, 460, 560, 700, 800, 880, 940, 1080, 1500], mistake: [0, 40, 100, 180, 300], blunder: [0, 40, 100, 180, 300] }[kind];
+const fen = 'rn2k1r1/pbppnp1p/1b3P2/5b1q/Q1B1N3/B1Pq1N2/P4PPP/R3R1K1 w - - 0 1', spot = [[3, 1], [3, 6], [7, 0], [0, 4]];
+// `&at=640,1250` shows just those moments, two to a row.
+const Q = new URLSearchParams(location.search); if (Q.has('at')) { at.splice(0, 99, ...Q.get('at').split(',').map(Number)); g.style.gridTemplateColumns = '1fr 1fr'; document.getElementById('big').hidden = true; }
+at.forEach((ms, i) => {
+  const d = document.createElement('div'); d.innerHTML = `<div class="bhost"></div><p>${ms} ms</p>`; g.append(d);
+  const b = new Board(d.firstChild, null, { label: 'x' }); b.set(boardOf(fen), {}, false);
+  const [x, y] = spot[new URLSearchParams(location.search).has('spots') ? i % 4 : 0], r = Rate.make(b.tagsEl, x, y, kind, { low: b.fxEl }); r.draw(ms); if (ms >= K.ms) r.rest();
+});
+</script></body></html>

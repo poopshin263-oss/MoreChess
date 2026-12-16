@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pokpong check</title>
+<link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/pokpong.css">
+<style>body{display:block;padding:10px;background:#fff}.g{display:flex;flex-wrap:wrap;gap:8px}.g>div{width:var(--w,150px)}.g [data-m]{width:100%;background:linear-gradient(170deg,#e9deff,#cdb9fb);border-radius:20px;padding-top:14px}.g p{font:600 13px system-ui;text-align:center}</style></head>
+<body><div id="a" class="g"></div><div class="g" style="margin-top:12px" id="b"></div>
+<script src="../js/chess.js"></script><script src="../js/art.js"></script><script>const Prefs={motion:true,anim:180},Sound={play(){}}</script><script src="../js/motion.js"></script><script src="../js/pokpong.js"></script>
+<script>
+/* ?check measures the eyes: every light stays inside its eye, and Hobbes's eyes stay inside his lenses (window.result). ?who=hobbes draws Hobbes, ?who=shin Shin. ?one=joy shows one mood large; ?act=smirk shows a short act in steps; ?blink shows eyes closing; nothing shows all moods. ?at=ms picks the moment. */
+const Q = new URLSearchParams(location.search), WHO = Q.get('who') || 'pokpong', A = document.getElementById('a'), B = document.getElementById('b');
+document.documentElement.dataset.motion = 'full';
+document.body.insertAdjacentHTML('afterbegin', Art.defs() + Pok.defs());
+const cell = (m, w, label) => { const n = document.createElement('div'); n.style.setProperty('--w', w + 'px'); n.style.width = w + 'px'; n.innerHTML = `<div data-m="${m}" data-who="${WHO}">${Pok.svg(m, WHO)}</div><p>${label || m}</p>`; A.append(n); return n.firstElementChild; };
+const ms = +Q.get('at') || 1500, w = +Q.get('w');
+if (Q.has('check')) {
+  const W = 200, bad = [], counts = { light: 0, lens: 0 };
+  for (const who of ['pokpong', 'hobbes', 'shin']) {
+    const d = document.createElement('div'); d.style.width = W + 'px'; d.innerHTML = `<div data-m="idle" data-who="${who}">${Pok.svg('idle', who)}</div>`; A.append(d); const el = d.firstElementChild;
+    const check = label => {
+      if (Pok.peek(el).p.star > 0.3) return;
+      for (const k of ['l', 'r']) {
+        const e = el.querySelector('.pk-open.' + k).getBoundingClientRect(), gl = el.querySelector('.pk-glint.' + k), g = gl.getBoundingClientRect(), tol = 0.6;
+        if (+gl.getAttribute('opacity') > 0.05 && g.width > 0.5) { counts.light++; if (g.top < e.top - tol || g.bottom > e.bottom + tol || g.left < e.left - tol || g.right > e.right + tol) bad.push(`${who} ${label} ${k}: light outside the eye`); }
+        if (who === 'hobbes') { const lens = el.querySelectorAll('.pk-specs rect')[k === 'l' ? 0 : 1].getBoundingClientRect(), rim = 1.25 * W / 160 * 0.6; counts.lens++; if (e.top < lens.top + rim || e.bottom > lens.bottom - rim) bad.push(`hobbes ${label} ${k}: a rim crosses the eye`); }
+      }
+    };
+    for (const m of Pok.MOODS) for (const t of [300, 1500, 4000, 8000]) { Pok.pose(el, m, null, t); check(m + '@' + t); }
+    for (const a of Pok.ACTS) for (const u of [0.15, 0.3, 0.5, 0.7, 0.85]) { Pok.pose(el, 'idle', a, Pok.DO[a][0] * u); check('idle+' + a + '@' + u); }
+  }
+  window.result = { counts, bad }; document.title = bad.length ? `${bad.length} eye problems` : `eyes fine (${counts.light} lights, ${counts.lens} lenses)`;
+  B.textContent = document.title + (bad.length ? ': ' + bad.join('; ') : '');
+} else if (Q.has('one')) Q.get('one').split(',').forEach(m => Pok.pose(cell(m, w || 420), m, null, ms));
+else if (Q.has('act')) {
+  const [name, from = 'idle'] = Q.get('act').split(','), long = Pok.DO[name][0], times = Q.has('t') ? Q.get('t').split(',').map(Number) : Array.from({ length: 13 }, (_, i) => Math.round(long * i / 11));
+  for (const t of times) Pok.pose(cell(from, w || 190, t + ' ms'), name === 'smirk' ? 'smirk' : from, name, t);
+} else if (Q.has('acts')) for (const a of Pok.ACTS) for (const u of [0.3, 0.5, 0.7]) Pok.pose(cell('idle', w || 150, a + ' ' + u), 'idle', a, Pok.DO[a][0] * u);
+else if (Q.has('blink')) {
+  // The way a real blink goes: the lids close and the line they make bends a little down.
+  for (const m of (Q.get('blink') || 'idle,joy,wow,smirk,think,pout').split(',')) for (let i = 0; i <= 5; i++) { const n = cell(m, w || 150, m + ' ' + i), r = Pok.peek(n), P = { ...Pok.SETS[WHO][m] }, u = i / 5; for (const k of ['l', 'r']) { const o = P['o' + k]; P['o' + k] = o * (1 - u); P['s' + k] += (-0.25 - P['s' + k]) * u * Math.min(1, o * 2); } const d = Pok.shapes(P, WHO); r.open.l.setAttribute('d', d.eyel); r.open.r.setAttribute('d', d.eyer); r.glint.l.setAttribute('transform', d.gll); r.glint.r.setAttribute('transform', d.glr); }
+} else {
+  for (const m of Pok.MOODS) Pok.pose(cell(m, w || 150), m, null, ms);
+  B.innerHTML = Pok.MOODS.map(m => `<div class="who bot" style="width:148px"><div class="face" style="width:56px;padding:0;border-radius:14px" data-m="${m}" data-who="${WHO}">${Pok.svg(m, WHO)}</div><b>${m}</b></div>`).join('');
+}
+</script></body></html>

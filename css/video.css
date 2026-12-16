@@ -1,0 +1,93 @@
+/* The opening videos, see video.js. Everything inside the picture is measured in shares of the picture, so it looks the same at every size. */
+.vd { position: relative; border-radius: var(--r3); overflow: hidden; background: #1b1133; color: #fff; --focus: #fff; }
+.vd-stage { position: relative; aspect-ratio: 16 / 9; container: vd / size; overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; background: linear-gradient(150deg, var(--t1), var(--t2)); --card2: var(--card); }
+/* Two large circles of light stand still behind everything; the picture turns them a little. */
+.vd-rays { position: absolute; left: 26%; top: 50%; width: 150cqmax; height: 150cqmax; margin: -75cqmax; border-radius: 50%; background: radial-gradient(circle at 74% 34%, rgba(255, 255, 255, .09) 0 22%, transparent 22.2%), radial-gradient(circle at 40% 72%, rgba(255, 255, 255, .06) 0 26%, transparent 26.2%); }
+.vd-checks { display: none; }
+
+/* ---------- the board ---------- */
+.vd-board { position: absolute; left: 3cqw; top: 5.5cqh; width: 89cqh; height: 89cqh; overflow: hidden; container-type: size; background: var(--sl); border-radius: 1.6cqw; }
+.vd-cam { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.vd-cam > *, .vd-squares svg { position: absolute; inset: 0; width: 100%; height: 100%; } .vd-squares { background: var(--sl); } .vd-squares path { fill: var(--sd); }
+.vd-cam > .vd-last, .vd-cam > .vd-check { inset: auto; left: 0; top: 0; width: 12.5%; height: 12.5%; opacity: 0; } .vd-check { background: #e5264b; }
+.vd-sq { position: absolute; width: 12.5%; height: 12.5%; opacity: 0; } .vd-sq::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--tone) 40%, rgba(255, 255, 255, .34)) 24%, color-mix(in srgb, var(--tone) 92%, transparent) 70%); }
+.vd-pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; } .vd-pc > i { display: block; width: 100%; height: 100%; transform-origin: 50% 92%; } .vd-ghost { filter: drop-shadow(0 0 1.2cqw rgba(125, 80, 240, .75)); opacity: 0; transform-origin: 50% 90%; }
+.vd-arrows { overflow: visible; z-index: 7; } .vd-over { z-index: 8; } .vd-top { position: absolute; inset: 0; pointer-events: none; } .vd-men, .vd-under { isolation: isolate; } .vd-stage .aw { transition: none; }
+.vd-beam line { stroke: var(--tone); stroke-linecap: round; } .vd-beam .b1 { stroke-width: 32; opacity: .34; } .vd-beam .b2 { stroke: #fff; stroke-width: 8; stroke-dasharray: 22 26; opacity: .95; } .vd-beam circle { fill: none; stroke: var(--tone); stroke-width: 9; }
+/* A piece that acts, see acts.js: its two drawings lie behind and before it, in the same box. */
+.vd-pc > i, .vd-actor { position: relative; } .vd-actor { display: block; transform-origin: 50% 92%; }
+.vd-stamp { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font: 800 var(--fit)/1 var(--head); letter-spacing: .012em; color: #fff; opacity: 0; } .vd-stamp span { paint-order: stroke; -webkit-text-stroke: .18em #2b1152; filter: drop-shadow(0 .1em .12em rgba(20, 0, 50, .35)); color: #fff; padding: .1em .2em; }
+.vd-rewind { position: absolute; left: 30%; top: 40%; width: 40%; height: 20%; } .vd-rewind svg { display: block; width: 100%; height: 100%; fill: #fff; filter: drop-shadow(0 .6cqw 1.2cqw rgba(20, 0, 50, .55)); }
+
+/* ---------- beside the board ---------- */
+.vd-side { position: absolute; left: calc(5.4cqw + 89cqh); right: 2.8cqw; top: 5.5cqh; bottom: 0; display: flex; flex-direction: column; gap: 1.5cqw; min-width: 0; }
+.vd-ch { flex: none; display: flex; align-items: center; gap: .9cqw; min-height: 3.6cqw; font: 700 max(16px, 2.1cqw)/1.15 var(--head); } .vd-ch b { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: #fff; color: #2b1152; font-weight: 800; }
+.vd-cap { flex: none; position: relative; background: var(--card); color: var(--ink); padding: 1.6cqw 1.9cqw 1.8cqw 6.6cqw; min-height: 11cqw; border-radius: 1.6cqw; transform-origin: 10% 50%; font-size: max(16px, 2.08cqw); line-height: 1.42; } .vd-cap p span { display: inline-block; } .vd-cap .key { font-weight: 700; color: var(--accent); }
+.vd-pip { position: absolute; left: .9cqw; top: 1.3cqw; width: 5cqw; height: 5cqw; } .vd-pip svg { transform-origin: 50% 92%; }
+.vd-quiz { display: flex; align-items: center; gap: 1cqw; margin-top: 1cqw; font-size: max(14px, 1.65cqw); font-weight: 600; color: var(--soft); position: relative; } .vd-quiz svg { flex: none; width: 5cqw; min-width: 40px; transform: rotate(-90deg); } .vd-quiz circle { fill: none; stroke: var(--tint2); stroke-width: 5; } .vd-quiz circle + circle { stroke: var(--sun); stroke-dasharray: 1; stroke-linecap: round; }
+.vd-quiz b { position: absolute; left: 0; width: max(40px, 5cqw); text-align: center; font-size: 1.25em; font-weight: 800; color: var(--ink); }
+.vd-moves { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .45em; min-height: 2em; font-size: max(14px, 1.6cqw); font-weight: 600; } .vd-moves i { font-style: normal; opacity: .8; margin-left: .3em; } .vd-moves i:first-child { margin-left: 0; } .vd-moves span { padding: .12em .5em .18em; border-radius: .4em; background: rgba(255, 255, 255, .16); } .vd-moves .on { background: #fff; color: #24104f; }
+.vd-talk { margin-top: auto; display: flex; align-items: flex-end; gap: .6cqw; } .vd-man { flex: none; width: 18cqw; transform-origin: 50% 100%; } .vd-man svg, .vd-hi svg { width: 100%; height: auto; }
+.vd-say { position: relative; margin-bottom: 8.4cqw; background: #fff; color: #24104f; padding: 1cqw 1.6cqw 1.1cqw; font: 700 max(15.5px, 2.3cqw)/1.25 var(--head); border-radius: 1.6cqw; transform-origin: -8% 70%; } .vd-say::before { content: ''; position: absolute; right: calc(100% - .5cqw); bottom: 30%; border: 1cqw solid transparent; border-right: 1.7cqw solid #fff; border-left: 0; }
+
+/* ---------- chapter cards, the opening title and the last card ---------- */
+.vd-band { position: absolute; left: -6cqw; right: -6cqw; top: 34cqh; height: 30cqh; display: none; align-items: center; gap: 2.6cqw; padding: 0 12cqw; background: #fff; color: #2b1152; font: 800 5.2cqw/1.08 var(--head); letter-spacing: -.025em; z-index: 3; }
+.vd-band b { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--t2); color: #fff; } .vd-band span { transform: skewX(8deg); }
+.vd-title, .vd-out { position: absolute; inset: 0; display: none; overflow: hidden; z-index: 4; background: linear-gradient(150deg, var(--t1), var(--t2)); align-items: center; }
+.vd-title { grid-template-columns: 36cqw minmax(0, 1fr); gap: 1cqw; padding: 0 5cqw 0 4cqw; } .vd-hero { position: relative; transform-origin: 50% 92%; filter: drop-shadow(0 1.6cqw 1.6cqw rgba(10, 0, 30, .4)); }
+.vd-name { position: relative; padding-bottom: 12cqh; } .vd-name h3 { font-size: 7.6cqw; line-height: .98; letter-spacing: -.035em; } .vd-name i, .vd-word { display: inline-block; font-style: normal; } .vd-name p { margin-top: 2cqw; font-size: 2.9cqw; font-weight: 600; line-height: 1.25; max-width: 40cqw; }
+.vd-name em { display: inline-block; margin-top: 2cqw; padding: .7cqw 1.9cqw .9cqw; border-radius: 3cqw; background: #fff; color: #2b1152; font: 700 2.2cqw/1.3 var(--head); transform-origin: 0 50%; }
+.vd-hi { position: absolute; right: 2cqw; bottom: 0; width: 23cqw; transform-origin: 50% 100%; }
+.vd-out { padding: 0 5cqw 10cqh; } .vd-out .vd-hi { width: 28cqw; } .vd-keep { position: relative; z-index: 1; max-width: 62cqw; } .vd-keep h3 { font-size: 4.9cqw; line-height: 1.05; letter-spacing: -.03em; } .vd-keep ol { display: grid; gap: 1.6cqw; margin-top: 2.6cqw; }
+.vd-keep li { display: flex; align-items: center; gap: 1.5cqw; background: var(--card); color: var(--ink); padding: 1.1cqw 2cqw 1.1cqw 1.2cqw; font-size: 2.5cqw; font-weight: 600; line-height: 1.25; border-radius: 1.6cqw; opacity: 0; } .vd-keep li b { flex: none; display: grid; place-items: center; width: 4.6cqw; height: 4.6cqw; border-radius: 50%; background: var(--t2); color: #fff; font: 800 1em/1 var(--head); }
+.vd-blink { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px; padding: 22px; border-radius: 50%; background: rgba(20, 6, 45, .74); opacity: 0; z-index: 6; pointer-events: none; } .vd-blink svg { width: 48px; height: 48px; }
+.vd-end { position: absolute; left: 0; right: 0; bottom: 120px; display: flex; flex-wrap: wrap; gap: 10px; padding: 0 5%; z-index: 7; animation: rise .5s var(--spring); }
+
+/* ---------- controls ---------- */
+.vd-ctl { padding: 6px 14px 10px; } .vd-track { position: relative; height: 44px; display: flex; align-items: center; } .vd-fills { display: flex; gap: 3px; width: 100%; } .vd-fills i { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .26); overflow: hidden; transition: height .16s; min-width: 2px; } .vd-fills s { display: block; height: 100%; background: #fff; transform-origin: 0 50%; transform: scaleX(0); } .vd-track:hover .vd-fills i { height: 9px; }
+.vd-knob { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .4); pointer-events: none; }
+.vd-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; font-size: 16px; } .vd-track:has(input:focus-visible) { border-radius: 8px; outline: 3px solid #fff; outline-offset: 2px; }
+.vd-peek { position: absolute; bottom: 38px; translate: -50% 0; padding: 6px 12px 7px; border-radius: 10px; background: #fff; color: #24104f; font: 600 14px/1.4 var(--head); white-space: pre; pointer-events: none; z-index: 8; }
+.vd-row { display: flex; align-items: center; gap: clamp(0px, .8vw, 6px); } .vd-row button { min-width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: #fff; font: 700 16px/1 var(--head); padding: 0 8px; transition: transform .4s var(--spring), background-color .16s; } .vd-row button:hover { background: rgba(255, 255, 255, .15); } .vd-row button:active { transform: scale(.94); transition-duration: .06s; } .vd-row .vd-play { width: 54px; background: var(--main); color: #fff; } .vd-row .vd-play:hover { background: var(--main-h); }
+.vd-time { margin: 0 auto 0 6px; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; } .vd-row button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.vd-row .vd-full { display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; background: rgba(255, 255, 255, .15); color: #fff; font-size: 15.5px; white-space: nowrap; } .vd-row .vd-full:hover { background: rgba(255, 255, 255, .26); }
+
+/* ---------- full screen ---------- */
+.vd-lock { overflow: hidden; }
+.vd.vd.wide { position: fixed; inset: 0; z-index: 400; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; border-radius: 0; background: #1b1133; color: #fff; }
+.vd.vd.wide .vd-stage { aspect-ratio: 16 / 9; height: auto; width: min(100%, calc((100dvh - 112px) * 16 / 9)); } .wide > .vd-ctl { width: 100%; max-width: calc((100dvh - 112px) * 16 / 9); min-width: min(100%, 560px); } .wide .vd-end { left: 50%; right: auto; translate: -50% 0; width: min(100%, calc((100dvh - 112px) * 16 / 9)); }
+.vd-idle, .vd-idle .vd-stage { cursor: none; }
+@media (max-aspect-ratio: 1/1) { .vd.vd.wide .vd-stage { aspect-ratio: auto; width: 100%; height: calc(100dvh - 112px); } }
+/* A phone on its side: the picture needs the whole height, so the bar lies over it and leaves while the video plays. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .vd.vd.wide .vd-stage { width: min(100%, calc(100dvh * 16 / 9)); } .wide > .vd-ctl { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: none; z-index: 9; background: linear-gradient(transparent, rgba(12, 4, 28, .92) 45%); transition: opacity .25s; } .vd-idle > .vd-ctl { opacity: 0; } }
+
+/* ---------- the page around it ---------- */
+.watch { max-width: 1120px; width: 100%; margin: 0 auto; padding: 14px 24px 48px; } .watch .vd { max-width: calc((100dvh - 190px) * 16 / 9); margin: 0 auto; }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 24px 40px; margin-top: 24px; align-items: start; } .about h1 { font-size: clamp(30px, 3.6vw, 42px); letter-spacing: -.03em; } .about > div > p { margin: 8px 0 18px; max-width: 56ch; } .about .tabs { max-width: 440px; }
+.chs { display: grid; gap: 4px; } .chs h2 { font-size: 20px; margin-bottom: 4px; } .chs button { width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; text-align: left; border: 0; border-radius: 12px; background: none; min-height: 44px; padding: 8px 12px; color: var(--ink); font-weight: 500; line-height: 1.3; transition: background-color .16s; } .chs button span { color: var(--soft); font-variant-numeric: tabular-nums; } .chs button:hover { background: var(--tint); } .chs [aria-current] { background: var(--tint2) !important; font-weight: 700; } .chs [aria-current] span { color: var(--accent); }
+
+/* ---------- the pictures on the list ---------- */
+.vt { position: relative; display: block; aspect-ratio: 16 / 9; container: vt / size; overflow: hidden; border-radius: 12px; color: #fff; background: linear-gradient(150deg, var(--t1), var(--t2)); text-align: left; }
+.vt-rays { position: absolute; left: 60%; top: 66%; width: 74cqw; height: 74cqw; margin: -37cqw; border-radius: 50%; background: rgba(255, 255, 255, .13); transition: transform .5s var(--out); }
+.vt-hook { position: absolute; left: 5cqw; top: 7cqh; width: 54cqw; font: 800 7.6cqw/1.04 var(--head); letter-spacing: -.03em; text-wrap: balance; }
+.vt-hero { position: absolute; left: 44cqw; bottom: 2cqh; width: 33cqw; height: 33cqw; filter: drop-shadow(0 2cqw 1.6cqw rgba(10, 0, 30, .4)); transform-origin: 50% 92%; transition: transform .5s var(--spring); } .vt-pok { position: absolute; right: -1cqw; bottom: 0; width: 35cqw; transform-origin: 50% 100%; transition: transform .5s var(--spring); } .vt-pok svg { width: 100%; height: auto; }
+.vt-go { position: absolute; left: 5cqw; bottom: 8cqh; width: 15cqw; height: 15cqw; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--t2); transition: transform .34s var(--spring); } .vt-go svg { width: 8cqw; height: 8cqw; fill: currentColor; margin-left: .9cqw; }
+.vt em { position: absolute; left: 22.5cqw; bottom: 11.5cqh; padding: 2px 9px 3px; border-radius: 8px; background: rgba(16, 4, 36, .5); font: 600 14px/1.4 var(--head); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .play-it:hover .vt-rays { transform: scale(1.14); } .play-it:hover .vt-hero { transform: translateY(-6%) rotate(-5deg); } .play-it:hover .vt-pok { transform: scale(1.04); } .play-it:hover .vt-go { transform: scale(1.08); } }
+
+/* A narrow picture stands upright: the board on top, the words below it. */
+@media (max-width: 640px) {
+  .vd { border-radius: 0; } .watch { padding: 0 0 40px; display: flex; flex-direction: column; } .watch > .lbar { order: 1; } .watch > .about { order: 2; margin-top: 8px; } .watch > .lbar, .watch > .about { margin-inline: 16px; } .watch .vd { max-width: none; } .about { grid-template-columns: minmax(0, 1fr); }
+  /* The picture, the bar and both menus fit on the screen together. */
+  .vd-stage { aspect-ratio: auto; height: clamp(480px, calc(100dvh - 234px), 170vw); }
+  .vd-full span { display: none; } .vd-row .vd-full { padding: 0 11px; }
+  .vd-end { bottom: 104px; padding: 12px 16px 14px; background: #1b1133; } .vd-end .btn { flex: 1 1 40%; padding-inline: 10px; } .vd-end .sun { flex-basis: 100%; }
+}
+@container vd (max-aspect-ratio: 1/1) {
+  .vd-board, .vd-side { --b: min(94cqw, calc(100cqh - 226px)); } .vd-board { left: calc(50cqw - var(--b) / 2); top: 3cqw; width: var(--b); height: var(--b); } .vd-rays { top: 30%; left: 50%; }
+  .vd-side { left: 3cqw; right: 3cqw; top: calc(5.5cqw + var(--b)); gap: 1.6cqw; } .vd-ch { min-height: 0; font-size: max(14px, 4.1cqw); gap: 2cqw; } .vd-moves { display: none; }
+  .vd-cap { font-size: max(15px, 4.3cqw); line-height: 1.38; padding: 2.6cqw 3cqw 3cqw 13cqw; min-height: 24cqw; } .vd-pip { left: 1.6cqw; top: 2cqw; width: 10cqw; height: 10cqw; } .vd-quiz { font-size: 14px; gap: 2cqw; margin-top: 1cqw; } .vd-quiz svg { width: 11cqw; min-width: 0; } .vd-quiz b { width: 11cqw; }
+  .vd-man { width: 24cqw; } .vd-say { font-size: max(15px, 4.2cqw); padding: 1.8cqw 3cqw 2cqw; margin-bottom: 8cqw; } .vd-say::before { border-width: 2cqw; border-right-width: 3cqw; right: calc(100% - 1cqw); } .vd-talk { gap: 1.5cqw; }
+  .vd-band { top: 33cqw; height: 30cqw; font-size: 6.4cqw; gap: 4cqw; } .vd-title { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8cqw 6cqw 0; gap: 4cqw; } .vd-hero { width: 52cqw; } .vd-name { padding: 0; } .vd-name h3 { font-size: 13cqw; } .vd-name p { font-size: 5.4cqw; max-width: none; margin-top: 3cqw; } .vd-name em { font-size: 4.4cqw; padding: 1.4cqw 3.6cqw 1.8cqw; margin-top: 4cqw; } .vd-hi { width: 48cqw; } .vd-out .vd-hi { width: 33cqw; bottom: 126px; }
+  .vd-out { padding: 10cqw 5cqw 0; align-items: start; } .vd-keep { max-width: none; } .vd-keep h3 { font-size: 8.6cqw; } .vd-keep ol { gap: 3cqw; margin-top: 5cqw; } .vd-keep li { font-size: 4.8cqw; padding: 2.4cqw 3.4cqw 2.4cqw 2.6cqw; gap: 3cqw; } .vd-keep li b { width: 9.5cqw; height: 9.5cqw; }
+}

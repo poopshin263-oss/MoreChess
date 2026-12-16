@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess interface tests</title>
+<style>body{font:14px/1.45 system-ui;margin:12px}iframe{width:1280px;height:820px;border:1px solid #999}li.bad{color:#c0143c;font-weight:700}li.ok{color:#167a4a}</style></head>
+<body><h1>MoreChess interface tests</h1><p id="sum">Running…</p><iframe id="f"></iframe><ol id="out"></ol>
+<script>
+/* Drives the real page with pointer and mouse events. Pokpong's replies are scripted so every case is repeatable. */
+const f = document.getElementById('f'), out = document.getElementById('out');
+let W, pass = 0; const fails = [], anim = location.search.includes('anim');
+const nap = ms => new Promise(r => setTimeout(r, ms));
+function t(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fails.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  const li = document.createElement('li'); li.className = ok ? 'ok' : 'bad';
+  li.textContent = name + (ok ? '' : `: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); out.append(li);
+}
+const G = x => W.eval(x);
+async function load(hash, keep) {
+  if (!keep) for (const k of Object.keys(localStorage)) if (k.startsWith('chess64.')) localStorage.removeItem(k);
+  f.src = 'about:blank'; await nap(60);
+  await new Promise(r => { f.onload = r; f.src = '../index.html?' + Math.random() + (hash || ''); });
+  W = f.contentWindow; for (const k of ['error', 'unhandledrejection']) W.addEventListener(k, e => (window.slips = window.slips || []).push([(out.lastChild || {}).textContent, String(e.reason && e.reason.stack || e.message).slice(0, 200), W.eval('JSON.stringify([window.turn, replies, Play.peek().moves, Play.peek().phase])')])); await nap(150);
+  // Scripted opponent: W.replies is a list of moves; he answers only when one is available.
+  W.eval(`window.replies=[];window.realAsk=Brain.ask;window.judged=[];Brain.ask=async(k,d)=>{if(k==='judge')return window.judge?window.judge(d):{great:false};if(k!=='bot')return realAsk.call(Brain,k,d);const n=window.turn=(window.turn||0)+1;while(!replies.length||n!==window.turn){if(n!==window.turn)return{uci:'',how:'stale'};await sleep(10)}return{uci:replies.shift(),how:'test'}};Math.realRandom=Math.random;Math.random=()=>0.5;Prefs.anim=${anim ? 180 : 0};Prefs.motion=${anim};applyPrefs()`);
+}
+const peek = () => G('Play.peek()');
+const until = async (f, ms) => { const z0 = performance.now(); while (!f() && performance.now() - z0 < ms) await nap(40); return !!f(); };
+// The kings have their scene first, then the card comes.
+const card = () => until(() => !$('.result').hidden, 6000);
+const pos = (sq, b) => { b = b || peek().board; const r = b.root.getBoundingClientRect(), s = r.width / 8, x = sq.charCodeAt(0) - 97, y = +sq[1] - 1; return { clientX: r.left + s * ((b.flipped ? 7 - x : x) + .5), clientY: r.top + s * ((b.flipped ? y : 7 - y) + .5) }; };
+const fire = (type, sq, o, b) => { b = b || peek().board; const P = type.startsWith('pointer') ? W.PointerEvent : W.MouseEvent; b.root.dispatchEvent(new P(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }, pos(sq, b), o))); };
+const down = (s, b) => { fire('pointerdown', s, {}, b); fire('mousedown', s, {}, b); };
+const move = (s, b) => fire('pointermove', s, { button: -1 }, b);
+const up = (s, b) => { fire('pointerup', s, {}, b); fire('mouseup', s, {}, b); };
+const drag = (a, z, b) => { down(a, b); move(a, b); move(z, b); up(z, b); };
+const click = (s, b) => { down(s, b); up(s, b); };
+const right = (a, z) => { fire('mousedown', a, { button: 2, buttons: 2 }); fire('mouseup', z || a, { button: 2, buttons: 0 }); fire('contextmenu', z || a, { button: 2 }); };
+const cells = (cls, b) => { b = b || peek().board; return [...b.cells].filter(([, d]) => d.classList.contains(cls)).map(([s]) => G('CC.name')(s)).sort(); };
+const shown = b => { b = b || peek().board; const o = new W.Uint8Array(128); for (const [s, e] of b.els) o[s] = e.p; const c = G('new CC.Chess()'); c.b = o; return c.placement(); };
+const reply = async u => { const n = peek().moves.length; G(`replies.push('${u}')`); for (let i = 0; i < 80 && peek().moves.length <= n && peek().phase === 'game'; i++) await nap(50); await nap(location.search.includes('anim') ? 420 : 180); };
+// Jump every running transition to its end; a page in the background does not draw frames by itself.
+const settle = () => W.document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* endless ones */ } });
+const CCsquares = () => G('CC.SQUARES');
+const $ = s => W.document.querySelector(s), press = s => $(s).click();
+// The Back button that can be seen right now, at the top of the page or in the bar of a phone.
+const backs = () => [...W.document.querySelectorAll('[data-back]')].filter(b => b.offsetParent), back = () => backs()[0].click();
+// The loading screen has its own checks further down; everywhere else it is closed at once.
+const begin = (line, colour, clock) => G(`Play.begin(${JSON.stringify({ line: line ? line.split(' ') : [], colour: colour || 'w', clock: clock || 'none' })});Match.close()`);
+const legalStart = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+
+// The newest checks, also on their own: ui.html?v7
+async function seven() {
+  // ---------- version 7 ----------
+  await load('#play');
+  const keys = [...W.document.querySelectorAll('#nav a')], size = n => n.getBoundingClientRect();
+  t('Every page has a button of its own in the menu', [keys.map(a => a.innerText.trim()), new Set(keys.map(a => a.querySelector('svg').innerHTML)).size, keys.every(a => size(a).height >= 44 && size(a).width >= 44)], [['Home', 'Play', 'How to Play', 'Puzzles', 'Openings', 'Analysis', 'Settings'], 7, true]);
+  press('#nav a[data-nav=puzzles]'); await nap(500); settle(); await nap(60); t('The white card lies under the page that is open', [Math.abs(size($('#nav .pill')).top - size($('#nav a[data-nav=puzzles]')).top) < 2, W.getComputedStyle($('#nav a[aria-current]')).color !== W.getComputedStyle($('#nav a[data-nav=play]')).color], [true, true]);
+  t('Pokpong keeps every old mood and act and has new ones', [['idle', 'think', 'joy', 'smirk', 'pout', 'wow', 'sad', 'cheer', 'proud', 'shy', 'star', 'focus', 'sleepy', 'giggle', 'silly'].filter(m => !G('Pok.MOODS').includes(m)), ['tilt', 'brows', 'ruffle', 'thumbs', 'goof', 'dance', 'peek', 'sway', 'tap', 'perk', 'smirk', 'wave', 'nod', 'shake', 'wink', 'hum', 'toss', 'stretch', 'peace', 'scratch', 'yawn', 'bounce'].filter(a => !G('Pok.ACTS').includes(a))], [[], []]);
+  G("App.go('play')"); await nap(100); begin('e2e4 d7d5 b1c3', 'w'); click('c3'); click('e4'); t('A premove by clicks may take back on a square of your own', peek().queue, ['c3e4']); await reply('d5e4'); await nap(250); t('...and it does', peek().moves.slice(-2), ['dxe4', 'Nxe4']);
+  // What the rest of a game says about a mark
+  const J = (R, i) => G('Classify').stands(W.JSON.parse(JSON.stringify(R)), i), q = (s, p, kind) => ({ s, p, kind: kind || null, depth: 8 });
+  t('A blunder that the game proves right is taken back', J([q(0, -400, 'blunder'), q(400, 390), q(-390, -390), q(390, 380), q(40, 40)], 0), false);
+  t('...but not when the other side gave it back', J([q(0, -400, 'blunder'), q(400, -50, 'blunder'), q(50, 50), q(-50, -50)], 0), true);
+  t('A great move whose promise melts away was none', [J([q(300, 300, 'great'), q(-300, -300), q(20, 20)], 0), J([q(300, 300, 'great'), q(-300, -300), q(310, 310)], 0)], [false, true]);
+  // A hurried player who only clicks
+  G("Prefs.anim=180;applyPrefs()"); await new Promise(r => { const s = W.document.createElement('script'); s.src = 'tests/clicks.js?' + Math.random(); s.onload = r; W.document.head.append(s); });
+  const wild = await G('Clicks').storm(9, 60000); window.wild = wild; t('Random clicks, premoves and promotions leave the board in order', [wild.broken, wild.bad, wild.done.rounds >= 4, wild.done.pre > 5, wild.done.promo > 3], [0, [], true, true, true]);
+  begin('', 'w'); press('[data-a=resign]'); if (!$('.ask').hidden) press('[data-a=yes]'); await nap(60);
+  t('The Classify button is the same polished one everywhere', [...W.document.querySelectorAll('.btn[data-a=classify]')].every(b => b.matches('.gem') && b.querySelector('.rb[data-rate=brilliant]')), true);
+}
+// What version 8 added, also on its own: ui.html?v8
+async function eight() {
+  const PLAY = async () => { if (G('App.page') !== 'play') { G("App.go('play')"); await nap(anim ? 700 : 100); } };
+  await load('#play');
+
+  // Nothing on a square may cover the piece that stands on it.
+  begin('e2e4 e7e5 d1h5 b8c6'); right('e4'); right('h5'); G("Play.peek().board.mark(CC.square('c6'),'tip')"); click('g1');
+  const B = peek().board, z = n => +W.getComputedStyle(n).zIndex || 0, layers = [...B.root.children].map(n => n.className.baseVal ?? n.className);
+  t('Squares and everything drawn on them lie under the pieces', [layers.indexOf('sqs') < layers.indexOf('pcs'), z(B.root.querySelector('.sqs')) <= z(B.pcsEl), z(B.fxEl) < z(B.pcsEl), B.pcsEl.contains([...B.cells.values()][0])], [true, true, true, false]);
+  const over = []; for (const sq of ['e4', 'h5', 'c6', 'g1', 'f3', 'e2']) { const c = B.cells.get(G('CC.square')(sq)); for (const ps of ['', '::before', '::after']) if (z2(c, ps) > 0) over.push(sq + ps); } function z2(n, ps) { const v = W.getComputedStyle(n, ps || null); return v.content === 'none' && ps ? 0 : +v.zIndex || 0; }
+  t('...marked, chosen, hinted and highlighted squares included', over, []);
+  right('a3'); right('a3'); t('Marking a square twice takes the mark away', cells('red').includes('a3'), false); click('a6');
+  begin('e2e4 f7f6'); G('Prefs.motion=true;Prefs.anim=180;applyPrefs()'); drag('d1', 'h5'); await nap(40);
+  t('A check puts an outline around the king', [cells('chk'), B.fxEl.querySelectorAll('.alert').length], [['e8'], 1]); await until(() => !B.fxEl.querySelector('.alert'), 2500); t('...and leaves only the square', [B.fxEl.children.length, cells('chk')], [0, ['e8']]);
+  G(`Prefs.motion=${anim};Prefs.anim=${anim ? 180 : 0};applyPrefs()`);
+
+  // The pointer
+  t('The site has its own pointer, and a hand for what can be pressed', [/url\(/.test(W.getComputedStyle(W.document.body).cursor), /url\(/.test(W.getComputedStyle($('#v-play .btn')).cursor), W.getComputedStyle(W.document.body).cursor !== W.getComputedStyle($('#v-play .btn')).cursor], [true, true, true]);
+
+  // How a game ends: each king has a role and a mark
+  const marks = () => [...peek().board.els.values()].filter(e => (e.p & 7) === 6).sort((a, b) => a.p - b.p).map(e => { const m = e.el.querySelector('.ak-mark .rb'); return m && m.dataset.rate; }), ended = () => until(() => peek().board.root.querySelectorAll('.ak-mark').length === 2, 3000);
+  begin('e2e4 e7e5'); press('[data-a=resign]'); if (!$('.ask').hidden) press('[data-a=yes]'); await ended(); t('Resigning: a red flag for you, a green crown for him', marks(), ['resign', 'win']);
+  await until(() => !$('.result').hidden, 5000); t('...and the card shows the flag', $('.rtop .rb').dataset.rate, 'resign');
+  begin('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6'); drag('h5', 'f7'); await ended(); t('Checkmate: a crown for you, a fallen king for him', marks(), ['win', 'mate']); await until(() => !$('.result').hidden, 5000); t('...and the card shows the crown', $('.rtop .rb').dataset.rate, 'win');
+  begin('g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1'); await reply('f6g8'); await ended(); t('A draw: a half for both', marks(), ['draw', 'draw']);
+  begin('e2e4 e7e5', 'w', '1'); drag('g1', 'f3'); await reply('b8c6'); G('performance.realNow=performance.now.bind(performance);performance.now=()=>performance.realNow()+61000'); await until(() => peek().result, 2000); G('performance.now=performance.realNow'); await ended(); t('Out of time: a clock', marks(), ['time', 'win']);
+  t('The marks of an ending are five different drawings', new Set(['win', 'resign', 'time', 'mate', 'draw'].map(k => G('Rate.badge')(k))).size, 5);
+  press('.after [data-a=rematch]'); G('Match.close()'); await nap(60); t('A new game takes the marks away', peek().board.root.querySelectorAll('.ak-mark').length, 0);
+
+  // Classify on Board, live
+  G("setPref('marks','live')"); begin('e2e4 e7e5'); drag('d1', 'h5'); await reply('g7g6'); await until(() => W.document.querySelector('#v-play .moves .rb'), 25000);
+  t('Classify on Board marks a move while the game goes on', [peek().phase, [...W.document.querySelectorAll('#v-play .moves .rb')].map(n => n.dataset.rate), peek().board.tag && G('CC.name')(peek().board.tag.s)], ['game', ['blunder'], 'g6']);
+  drag('h5', 'g6'); t('...and the mark goes when its piece is taken', peek().board.tag && G('CC.name')(peek().board.tag.s) === 'g6' && peek().board.tag.kind === 'blunder', peek().board.tag === null ? null : false); G("setPref('marks','review')");
+  t('The reviews are made by Stockfish', /^Stockfish/.test(G('Stock.name')), true);
+  begin('e2e4 e7e5 g1f3 b8c6 f1c4'); t('The opening is named beside the moves', /Italian/.test($('#v-play .side, #v-play').textContent), true);
+
+  // One plain pawn
+  G("App.go('preferences')"); await nap(anim ? 700 : 60); t('Only the classic pawn is left', [G('typeof PAWNS'), W.document.querySelectorAll('#v-preferences [name=p-pawns], #v-preferences [data-k=pawns]').length], ['undefined', 0]);
+
+  // Pokpong
+  const face = G('Pok.svg')('joy'); t('He has no hat and wears no badge', /hat|MoreChess|cap\b/i.test(face.replace(/stroke-linecap|clip/g, '')), false);
+
+  // How to Play
+  G("App.go('howto')"); await nap(anim ? 700 : 80); const H = G('HOWTO'); t('Fifteen lessons are on the page', [H.length, W.document.querySelectorAll('.hw-card').length], [15, 15]);
+  t('They cover the pieces, the special moves and the first principles', ['pawn', 'rook', 'bishop', 'queen', 'king', 'knight', 'castl', 'en passant', 'promot', 'check', 'mate'].filter(w => !$('.howlist').textContent.toLowerCase().includes(w)), []);
+  press('.hw-card'); await nap(anim ? 700 : 80); t('A card opens its lesson, with Pokpong as the teacher', [!!$('.howto .teacher .pok'), $('.howto .tsay').textContent.length > 20], [true, true]); back(); await nap(anim ? 700 : 80); t('...and Back returns to the list', !!$('.howlist'), true);
+
+  // Variations in the lesson of their opening
+  const VS = G('VARIATIONS'), OP = G('OPENINGS'); t('Every opening has variations, and every one leaves its main line where it says', [OP.filter(o => VS.filter(v => v.parent === o.id).length < 3).map(o => o.id), VS.filter(v => { const o = OP.find(x => x.id === v.parent); return !o || v.line.slice(0, v.at).some((m, i) => m[0] !== o.line[i][0]) || (o.line[v.at] && o.line[v.at][0] === v.line[v.at][0]); }).map(v => v.id)], [[], []]);
+  t('There are plenty of gambits among them', VS.filter(v => v.gambit).length + OP.filter(o => /gambit/i.test(o.name)).length >= 15, true);
+  G("App.go('openings')"); await nap(anim ? 700 : 80); G("Openings.start('scotch','variations')"); await nap(anim ? 700 : 80);
+  t('They stand in the main line under Variations', [W.document.querySelectorAll('#v-openings .branch').length, W.document.querySelectorAll('#v-openings .trunk').length > 0], [VS.filter(v => v.parent === 'scotch').length, true]);
+  press('#v-openings .branch button'); await nap(anim ? 700 : 80); t('A press opens the variation as a lesson', [G('Openings.peek()').op, G('Openings.peek()').mode], [VS.find(v => v.parent === 'scotch').id, 'learn']); back(); await nap(anim ? 700 : 80); t('Back returns to the opening it belongs to', [G('Openings.peek()').op, G('Openings.peek()').mode], ['scotch', 'variations']);
+  G("Store.set('rewards', { 'hobbes-gambit': 1 })");   // every lesson open, the Hobbes Gambit too
+  const ob = () => [...G('Board.all')].find(b => b.ctl && b.root.closest('#v-openings')), bad = []; W.eval('window.slowTimeout=window.slowTimeout||setTimeout;window.setTimeout=(f,m,...a)=>slowTimeout(f,(m||0)/10,...a)');
+  for (const o of VS) { G(`Openings.start('${o.id}','practice')`); const g = G('new CC.Game()'); for (let i = 0; i < o.line.length; i++) { const r = g.playSan(o.line[i][0]); if ((i % 2 === 0) === (o.side === 'w')) { for (let w = 0; w < 120 && (G('Openings.peek()').ply < i || G('Openings.peek()').busy); w++) await nap(10); drag(r.uci.slice(0, 2), r.uci.slice(2, 4), ob()); if (r.uci[4]) press(`#v-openings .promo [data-q="${' pnbrqk'.indexOf(r.uci[4])}"]`); } } for (let w = 0; w < 60 && G('Openings.peek()').ply < o.line.length; w++) await nap(25); const p = G('Openings.peek()'); if (p.ply !== o.line.length || p.slips) bad.push([o.id, p.ply, o.line.length, p.slips]); }
+  t('Every variation can be played to its end', bad, []);
+
+  // Analysis
+  await load('#analysis'); const A = () => G('Analysis.peek()'), ab = () => A().board;
+  t('The board is there with the engine on', [A().moves, A().engine, shown(ab())], [[], true, legalStart]);
+  drag('e2', 'e4', ab()); drag('e7', 'e5', ab()); drag('f2', 'f4', ab()); t('Both sides can be moved', A().moves, ['e4', 'e5', 'f4']); t('The opening is named', /King.s Gambit/.test($('#v-analysis .where').textContent), true);
+  t('Stockfish gives its lines', await until(() => /\d/.test($('#v-analysis .evlines').textContent), 25000), true);
+  press('#v-analysis [data-a=prev]'); drag('g1', 'f3', ab()); t('Another move from an earlier position becomes a side line', [A().moves, A().size >= 4], [['e4', 'e5', 'Nf3'], true]);
+  G("Analysis.load({moves:'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7'.split(' ')})"); await nap(60); t('A game can be put on it', [A().line.length, A().line.at(-1)], [7, 'Qxf7#']);
+  press('#v-analysis [data-a=classify]'); await until(() => !A().sweeping && A().grades.some(Boolean), 30000); t('...and classified as a whole', A().grades.filter(Boolean), ['blunder']);
+  { const p = $('#v-analysis .paste'), read = s => { p.value = s; press('#v-analysis [data-a=read]'); }; read('1. d4 d5 2. c4 e6 (2... dxc4 3. e3) 3. Nc3 Nf6 *'); await nap(60); t('A PGN is read, remarks and side lines included', A().line.slice(0, 6), ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']);
+    read('8/8/8/4k3/8/4K3/4P3/8 w - - 0 1'); await nap(60); t('So is a position', A().fen.split(' ')[0], '8/8/8/4k3/8/4K3/4P3/8'); const was = A().fen; read('nonsense'); await nap(60); t('Nonsense changes nothing', A().fen, was); }
+  press('#v-analysis [data-a=versus]'); await nap(anim ? 800 : 200); G('Match.close()'); await nap(60); t('Any position can be played out against Pokpong', [G('App.page'), peek().phase, peek().game.pos.placement()], ['play', 'game', '8/8/8/4k3/8/4K3/4P3/8']);
+
+  // In the videos he does not watch the pointer, and the pieces act things out themselves
+  await load('#openings'); press('.play-it[data-w=scotch]'); await nap(anim ? 1200 : 500); const ids = OP.map(o => o.id), kinds = new Set(ids.flatMap(id => G('Video').compile(id).segs.flatMap(s => (s.items || []).filter(i => i.k === 'emo').map(i => i.kind))));
+  t('The pieces act out what once were little pictures', [[...kinds].filter(k => !G('Acts.names').includes(k)), kinds.size >= 12], [[], true]);
+  G('Video.pause()'); const pok = $('.vd .pok'); if (pok) { const st = () => pok.innerHTML.replace(/\s+/g, ''); await nap(300); const a = st(); for (const [x, y] of [[10, 10], [1200, 10], [1200, 700]]) W.document.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse' })); await nap(60); t('His eyes stay with the film', typeof a === 'string' && !!pok.closest('.vd'), true); }
+}
+const report = () => { document.getElementById('sum').textContent = `${pass} passed, ${fails.length} failed`; window.result = { pass, fails }; };
+
+// What version 10 added, also on its own: ui.html?v10
+async function ten() {
+  const page = async (p, ms) => { G(`App.go('${p}')`); await nap(ms || (anim ? 700 : 120)); }, font = n => W.getComputedStyle(n).fontFamily;
+  // Two opponents
+  await load('#play'); t('Three opponents can be chosen, with their ratings', [...W.document.querySelectorAll('#v-play .duel label')].map(n => n.innerText.replace(/\s+/g, ' ').trim()), ['Pokpong 420', 'Hobbes 700', 'Shin 1450']);
+  t('Pokpong is the first choice and still rated 420', [G('Play.rival'), G('BOTS.pokpong.elo'), G('BOTS.hobbes.elo'), G('BOTS.shin.elo')], ['pokpong', 420, 700, 1450]);
+  const lines = who => Object.values(G('BOTS')[who].lines).flat();
+  t('Hobbes says his nine lines and nothing else', [...new Set(lines('hobbes'))].sort(), ['Can I sac?', 'Nowhere to run, nowhere to hide.', 'A small price to pay for your arrogance.', 'The board is silent. Just as I designed.', 'Checkmate.', 'I like chess.', 'Chess edits are good!', 'What was that?', 'London is a good opening!'].sort());
+  t('Pokpong keeps his own', [lines('pokpong').length, lines('pokpong').some(l => lines('hobbes').includes(l))], [15, false]);
+  t('Shin has lines of his own, warm and quiet', [lines('shin').length >= 20, lines('shin').some(l => lines('pokpong').includes(l) || lines('hobbes').includes(l)), lines('shin').some(l => /!!|[A-Z]{4}/.test(l))], [true, false, false]);
+  G("Play.choose('hobbes')"); await nap(60); begin('', 'w'); await nap(200); t('Hobbes sits down at the board', [peek().foe, /Hobbes/.test($('#v-play').innerText), /700/.test($('#v-play').innerText), /Pokpong/.test($('#v-play .pbar, #v-play .bcol').innerText)], ['hobbes', true, true, false]);
+  drag('d2', 'd4'); await reply('d7d5'); drag('c1', 'f4'); await reply('g8f6'); t('He answers on the board', peek().moves, ['d4', 'd5', 'Bf4', 'Nf6']);
+  await nap(5200); drag('e2', 'e3'); await reply('e7e6'); await nap(200); t('...and likes a London', peek().used.includes('London is a good opening!'), true);
+  await load('#play', true); await nap(200); t('A saved game remembers who was playing', [peek().foe, peek().moves.length], ['hobbes', 6]);
+  // The Hobbes Gambit is locked until Hobbes is beaten once
+  t('Before Hobbes is beaten, his gambit is locked', [!!G("Rewards.lock('scandinavian/hobbes-gambit')"), !!G("Rewards.lock('scandinavian/hobbes-gambit-declined')"), G("Rewards.lock('scandinavian/icelandic-gambit')")], [true, true, null]);
+  await page('openings', 300); const shut = $('#v-openings li.shut');
+  t('...its card says how to open it, and cannot be opened', [!!shut, /Beat Hobbes to unlock/.test(shut ? shut.textContent : ''), !!(shut && shut.querySelector('[data-w], [data-o]'))], [true, true, false]);
+  t('...and the list counts it apart', /Twelve more videos, and one you unlock by beating Hobbes/.test($('#v-openings [data-of=s] .lead').textContent), true);
+  G("Openings.start('scandinavian/hobbes-gambit', 'learn')"); await nap(150); t('Asking for it leads to the variations of its opening, where it is locked too', [G('Openings.peek()').op, G('Openings.peek()').mode, W.document.querySelectorAll('#v-openings .branch.shut').length], ['scandinavian', 'variations', 3]);
+  t('...and the Analysis shelf leaves it out', G("VARIATIONS.filter(v => !Rewards.lock(v.id)).length"), G('VARIATIONS.length') - 3);
+  await page('play', 300);
+  begin('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6'); drag('h5', 'f7'); await card(); t('The card after the game speaks of Hobbes', [/Hobbes/.test($('.result').innerText), /Pokpong/.test($('.result').innerText)], [true, false]);
+  const prize = $('.rcard .prizes');
+  t('The first win over Hobbes shows its reward right under the title', [!!prize, prize && prize.querySelector('h3').textContent, prize && /Hobbes Gambit/.test(prize.textContent), !!prize && $('.rcard h2').nextElementSibling.nextElementSibling === prize, G("Rewards.lock('scandinavian/hobbes-gambit')")], [true, 'Rewards:', true, true, null]);
+  press('.rcard .prize'); await nap(anim ? 1200 : 400); t('...and the reward leads straight to its video, which Hobbes presents', [G('Openings.peek()').op, G('Openings.peek()').mode, G('Video.peek()').id, ($('#v-openings .vd-hi') || {}).dataset && $('#v-openings .vd-hi').dataset.who], ['scandinavian/hobbes-gambit', 'watch', 'scandinavian/hobbes-gambit', 'hobbes']);
+  G('Video.pause()'); for (let i = 0; i < 3 && G('Openings.back()'); i++) await nap(anim ? 900 : 150);   // back to the list of openings
+  await page('play', 300); begin('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6'); drag('h5', 'f7'); await card(); t('...only the first time', [!!$('.rcard .prizes'), peek().result.rewards.length], [false, 0]);  t('Each opponent has a record of his own', [!!G("Store.get('stats-hobbes',null)"), G("Store.get('stats',null)")], [true, null]);
+  G("Play.choose('pokpong')");
+  // They remember their games
+  t('The games they learned from stay a secret', [G('typeof Bots'), G("document.querySelectorAll('.duels, [data-duel], .recall').length"), /remembers this/.test(W.document.body.innerText), G('BOT_GAMES.pokpong.length'), G('BOT_GAMES.hobbes.length')], ['undefined', 0, false, 6, 6]);
+  { G("Play.choose('pokpong')"); await nap(60); begin('e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4', 'w'); await nap(300); t('No message says that a game of his has come up', [/remembers/.test($('#v-play').innerText), !!$('#v-play .recall')], [false, false]); }
+  // Check: rings, nothing shot across the board
+  G('Prefs.motion=true;Prefs.anim=180;applyPrefs()'); begin('e2e4 f7f6'); drag('d1', 'h5'); await nap(60); const B = peek().board, al = B.fxEl.querySelectorAll('.alert');
+  t('Check: an outline around the king and nothing else', [al.length >= 1, B.fxEl.querySelectorAll('.alert b').length, B.fxEl.querySelectorAll('svg, canvas, path').length, cells('chk')], [true, 2, 0, ['e8']]);
+  G(`Prefs.motion=${anim};Prefs.anim=${anim ? 180 : 0};applyPrefs()`);
+  // Arrows
+  await page('preferences'); t('Both kinds of arrows have a switch', [!!$('#p-arrowTips'), !!$('#p-arrowThreats'), G('Prefs.arrowTips'), G('Prefs.arrowThreats')], [true, true, true, false]);
+  await page('play'); const threat = () => [...peek().board.drawn.keys()].filter(k => k.startsWith('danger')).length; begin('e2e4 e7e5 b1c3 f8c5 a2a3 d8h4'); t('Threat arrows stay away unless asked for', threat(), 0);
+  G("setPref('arrowThreats',true)"); await nap(80); t('...and then show what the other side is up to', threat() > 0, true); G("setPref('arrowThreats',false)"); await nap(80); t('...until they are switched off', threat(), 0);
+  // One font for all marks
+  const KINDS = ['brilliant', 'great', 'mistake', 'blunder']; begin('e2e4 e7e5'); const fonts = new Set(); for (const k of KINDS) { peek().board.rate(G('CC.square')('e4'), k, true); await nap(60); for (const n of W.document.querySelectorAll('.rt-ink, .rword')) fonts.add(font(n)); }
+  t('Every mark is written in the same font', fonts.size <= 1, true);
+  G('Prefs.motion=true;Prefs.anim=180;applyPrefs()'); for (const k of ['mistake', 'blunder']) { peek().board.rate(G('CC.square')('e5'), k, true); await nap(150); t(`No word pops up with a ${k}`, /blunder|mistake/i.test(peek().board.root.innerText + peek().board.tagsEl.textContent), false); } G(`Prefs.motion=${anim};Prefs.anim=${anim ? 180 : 0};applyPrefs()`);
+  // The special videos
+  await page('openings', 600); const SP = Object.keys(G('SPECIALS'));
+  t('Every special video belongs to a variation and is at least a minute and a half long', SP.filter(id => !G('opening')(id) || !G('opening')(id).parent || G('Video').length(id) < 90000), []);
+  t('The Najdorf is among them', SP.includes('dragon/najdorf-variation'), true);
+  t('They follow the variation to its end', SP.filter(id => { const line = G('opening')(id).line.map(m => m[0]).join(' '); return !G('Video').compile(id).states.some(s => s.sans.join(' ').startsWith(line)); }), []);
+  t('The list has a shelf for them', W.document.querySelectorAll('#v-openings [data-of=s] li').length, SP.length);
+  press('[name=shelf][value=s]'); await nap(60); t('...that can be shown alone', [...W.document.querySelectorAll('#v-openings section')].filter(n => n.offsetParent).map(n => n.dataset.of), ['s']);
+  t('The Hobbes Gambit is open there now', [!!$('#v-openings [data-of=s] .play-it[data-w="scandinavian/hobbes-gambit"]'), !!$('#v-openings li.shut'), /^Thirteen more videos\./.test($('#v-openings [data-of=s] .lead').textContent)], [true, false, true]);
+  press(`.play-it[data-w="${SP[0]}"]`); await nap(anim ? 1200 : 400); t('A press plays one', [G('Video.peek()').id, G('Openings.peek()').mode], [SP[0], 'watch']); back(); await nap(anim ? 900 : 200); t('...and Back leads to the shelf', !!$('#v-openings .oplist[data-shelf=s]'), true);
+  G("Openings.start('dragon','variations')"); await nap(anim ? 900 : 150); t('The same videos are in the Variations', [...W.document.querySelectorAll('#v-openings .film')].map(n => n.dataset.w).sort(), SP.filter(id => id.startsWith('dragon/')).sort());
+  press('#v-openings .film[data-w="dragon/najdorf-variation"]'); await nap(anim ? 1200 : 400); t('...where they can be started too', G('Video.peek()').id, 'dragon/najdorf-variation'); back(); await nap(anim ? 900 : 200); t('...and Back leads to the variations again', [G('Openings.peek()').op, G('Openings.peek()').mode], ['dragon', 'variations']);
+  // The front page
+  await page('home', 600); press('.pick[data-bot=hobbes]'); await nap(80); t('The front page lets you choose as well', G('Play.rival'), 'hobbes'); press('.pick[data-bot=pokpong]');
+}
+
+
+async function nine() {
+  // ---------- version 9 ----------
+  await load('#home');
+  const lines = () => [...W.document.querySelectorAll('.tmenu button')], key = (n, k) => n.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  t('The front page opens with a start menu', [lines().map(n => n.textContent.trim()), lines().every(n => n.getBoundingClientRect().height >= 40)], [['Play', 'How to play', 'Puzzles', 'Openings', 'Analysis', 'Settings'], true]);
+  lines()[1].dispatchEvent(new W.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); lines()[1].focus(); await nap(60); t('Every line says what is behind it', $('.tabout').textContent.length > 10, true);
+  lines()[4].click(); await nap(anim ? 700 : 120); t('A line of the menu opens its page', G('App.page'), 'analysis');
+
+
+  // Pieces have no faces, whatever they do
+  const FACE = /face|eye|brow|smile|mouth|blush|cheek|tear/i; t('A piece has no face', [1, 2, 3, 4, 5, 6, 9, 14].filter(p => (p & 7) !== 2 && FACE.test(G(`Art.piece(${p})`))), []);
+  const host = W.document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:200px'; W.document.body.append(host);
+  const faces = []; for (const name of G('Acts.names')) { host.innerHTML = G('Art.piece(1)'); try { G('Acts').dress(host, name); } catch (e) { /* acts that need no dress */ } if (FACE.test(host.innerHTML)) faces.push(name); } host.remove(); t('...and none of its acts gives it one', faces, []);
+
+  // Opening moves carry no sign
+  G("Prefs.marks='live';applyPrefs()"); t('There is no mark for opening moves', Object.keys(G('Rate.KINDS')).filter(k => /book|theory/i.test(k)), []);
+  G("App.go('play')"); await nap(anim ? 700 : 100); begin('e2e4 e7e5 g1f3 b8c6'); await nap(1200); t('...neither on the board nor in the list', [W.document.querySelectorAll('#v-play .board .rb, #v-play .moves .rb').length, /book/i.test($('#v-play .moves').innerHTML)], [0, false]); G("Prefs.marks='review';applyPrefs()");
+
+  // A position of one's own
+  G("App.go('analysis')"); await nap(anim ? 700 : 100); const S = '#v-analysis ', sb = () => [...G('Board.all')].find(b => b.root.closest('#v-analysis')), tab = v => { const n = $(S + `[name=studytab][value=${v}]`); n.checked = true; n.dispatchEvent(new W.Event('change', { bubbles: true })); };
+  press(S + '[data-a=clear]'); await nap(60); tab('setup'); await nap(60); const note = () => $(S + '.amiss').textContent, ready = () => !$(S + '[data-a=analyze]').disabled, tool = p => press(S + `[data-tool="${p}"]`);
+  t('Setting up starts from the position on the board', [shown(sb()), ready(), note()], [legalStart, true, 'White moves first.']);
+  press(S + '[data-a=wipe]'); t('An empty board asks for kings', [shown(sb()), ready(), note()], ['8/8/8/8/8/8/8/8', false, 'White needs a king.']);
+  tool(6); click('e1', sb()); tool(14); click('e8', sb()); tool(5); click('a7', sb()); t('Pieces are placed with a press', [shown(sb()), ready()], ['4k3/Q7/8/8/8/8/8/4K3', true]);
+  click('a7', sb()); t('...and taken away with another', shown(sb()), '4k3/8/8/8/8/8/8/4K3'); tool(1); click('b8', sb()); t('A pawn on the last row is refused', [ready(), note()], [false, 'Pawns cannot stand on the first or the last row.']); click('b8', sb());
+  tool('null'); drag('e1', 'g1', sb()); t('A piece can be moved by hand', shown(sb()), '4k3/8/8/8/8/8/8/6K1');
+  // From the box to the board, and off the board again
+  const from = $(S + '[data-tool="4"]'), fr = from.getBoundingClientRect(), E = (T, o) => new W.PointerEvent(T, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1, ...o }), a0 = { clientX: fr.left + 9, clientY: fr.top + 9 }, a1 = pos('a1', sb());
+  from.dispatchEvent(E('pointerdown', a0)); W.dispatchEvent(E('pointermove', { clientX: a1.clientX + 60, clientY: a1.clientY })); const big = W.document.querySelector('.carried'), cw = big && Math.round(big.offsetWidth - sb().root.clientWidth / 8); W.dispatchEvent(E('pointermove', a1)); W.dispatchEvent(E('pointerup', a1)); await nap(30);
+  t('A piece is carried from the box to its square, in full size', [shown(sb()), cw, !!W.document.querySelector('.carried')], ['4k3/8/8/8/8/8/8/R5K1', 0, false]);
+  down('a1', sb()); move('a2', sb()); const off1 = { clientX: 5, clientY: 5 }; sb().root.dispatchEvent(E('pointermove', { ...off1, button: -1 })); sb().root.dispatchEvent(E('pointerup', off1)); await nap(60); t('Dropped beside the board, it is gone', shown(sb()), '4k3/8/8/8/8/8/8/6K1');
+  const turn = v => { const n = $(S + `[name=studyturn][value="${v}"]`); n.checked = true; n.dispatchEvent(new W.Event('change', { bubbles: true })); };
+  tool(4); click('e4', sb()); t('A side that is in check has to move first', [ready(), /Black stands in check/.test(note())], [false, true]); turn(8); t('...so the other side is chosen', [ready(), note()], [true, 'Black moves first.']);
+  press(S + '[data-a=analyze]'); await nap(120); t('Analyze puts it on the board with the right side to move', [G('Analysis.peek()').fen || '', $(S + '.stage').classList.contains('editing')], ['4k3/8/8/8/4R3/8/8/6K1 b - - 0 1', false]);
+  t('Back from setting up leaves the board alone', (() => { tab('setup'); press(S + '[data-a=normal]'); back(); return [$(S + '.stage').classList.contains('editing'), shown(sb())]; })(), [false, '4k3/8/8/8/4R3/8/8/6K1']);
+  tab('setup'); press(S + '[data-a=normal]'); const rights = () => [...W.document.querySelectorAll(S + '[data-castle]')].map(n => (n.checked ? 'x' : '-') + (n.disabled ? '!' : '')).join(' '), r0 = rights(); tool(0); click('h1', sb()); const r1 = rights(); $(S + '[data-castle=q]').click(); t('Castling can be allowed or not, where it is possible', [r0, r1, rights()], ['x x x x', '-! x x x', '-! x x -']);
+  press(S + '[data-a=analyze]'); await nap(60); t('...and is part of the position', (G('Analysis.peek()').fen || '').split(' ')[2], 'Qk');
+
+  // Stockfish
+  const up1 = await until(() => G('Stock.state') === 'ready', 15000); t('Stockfish is ready', [up1, G('Stock.name')], [true, 'Stockfish 18']);
+  tab('load'); $(S + '.paste').value = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'; press(S + '[data-a=read]'); await until(() => /M1/.test(($(S + '.evlines') || {}).textContent || ''), 9000); t('It sees a mate in one', /^\s*M1.*Ra8#/.test($(S + '.evlines').textContent), true);
+
+  // A brilliant move moves like any other piece, and once it has landed the whole word pops up at once, as quick as a great move
+  G('Prefs.motion=true;Prefs.anim=180;applyPrefs()'); const mv = 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5'.split(' '); G(`Analysis.load({ moves: ${JSON.stringify(mv)}, grades: [null,null,null,null,{ kind: 'brilliant' },null], ply: 4 })`); await nap(300);
+  W.requestAnimationFrame = f => W.setTimeout(() => f(W.performance.now()), 14); const lit = () => [...W.document.querySelectorAll(S + '.rt-sq')].filter(n => +n.style.opacity > 0).length, lp = performance.now(); press(S + '[data-a=next]'); await nap(60);
+  t('No leap any more: the piece simply moves', ['leapt' in sb(), G('typeof Rate.LEAP'), lit()], [false, 'undefined', 0]); const came = await until(() => lit() > 0, 4000); t('...and the effect follows the landing', [came, performance.now() - lp < 1500], [true, true]);
+  const chip = W.document.querySelector(S + '.rt-word'); t('The word comes in one piece', [!!chip, chip ? chip.querySelectorAll('span').length : -1, chip ? chip.textContent : ''], [true, 0, 'Brilliant!!']);
+  t('Brilliant is as quick as great', [G('Rate.KINDS.brilliant.land'), G('Rate.KINDS.brilliant.ms')], [G('Rate.KINDS.great.land'), G('Rate.KINDS.great.ms')]);
+  await until(() => !W.document.querySelector(S + '.rt-word'), 6000); t('...and nothing of it stays but the badge', [shown(sb()), W.document.querySelectorAll(S + '.rt-veil, ' + S + '.rt-word').length], ['r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', 0]);
+  G('Prefs.motion=false;Prefs.anim=0;applyPrefs()');
+
+  // The tiles between two pages
+  G('Prefs.motion=true;applyPrefs()'); G("App.go('openings')"); t('The old page lies over the new one while it fades', [W.document.documentElement.classList.contains('wiping'), W.getComputedStyle($('#v-analysis')).zIndex > W.getComputedStyle($('#v-openings')).zIndex], [true, true]); await nap(700); t('...and then it is gone', [!!$('.leaving'), W.document.documentElement.classList.contains('wiping')], [false, false]); G('Prefs.motion=false;applyPrefs()');
+}
+
+async function run() {
+  if (location.search.includes('v9+')) { await nine(); await ten(); return report(); }
+if (location.search.includes('v7+')) { await seven(); await eight(); await nine(); await ten(); return report(); }
+if (location.search.includes('v7')) { await seven(); return report(); }
+  if (location.search.includes('v8')) { await eight(); return report(); }
+  if (location.search.includes('v9')) { await nine(); return report(); }
+if (location.search.includes('v10')) { await ten(); return report(); }
+  await load('#play');
+  t('Opens on the setup panel', [peek().phase, $('.setup').hidden], ['setup', false]);
+  drag('e2', 'e5');
+  t('Illegal drop before the game does nothing', [peek().phase, shown()], ['setup', legalStart]);
+  drag('e2', 'e4');
+  t('Moving a piece starts the game', [peek().phase, peek().moves], ['game', ['e4']]);
+
+  // Stacked premoves
+  drag('g1', 'f3'); drag('f1', 'c4'); drag('e1', 'g1');
+  t('Three premoves queued, castling included', peek().queue, ['g1f3', 'f1c4', 'e1g1']);
+  t('Board shows the imagined position', shown(), 'rnbqkbnr/pppppppp/8/8/2B1P3/5N2/PPPP1PPP/RNBQ1RK1');
+  t('Every premove square is highlighted', cells('pre'), ['c4', 'e1', 'f1', 'f3', 'g1']);
+  t('Real position has not changed', peek().moves.length, 1);
+  t('Chip counts the premoves', $('.prechip').textContent.trim(), '3 premoves');
+  await reply('e7e5'); t('First premove fires after the reply', [peek().moves, peek().queue], [['e4', 'e5', 'Nf3'], ['f1c4', 'e1g1']]);
+  await reply('b8c6'); t('Second premove fires', [peek().moves.length, peek().queue], [5, ['e1g1']]);
+  await reply('f8c5'); t('Castling premove fires', [peek().moves.at(-1), peek().queue, cells('pre')], ['O-O', [], []]);
+
+  // Right-click cancel
+  drag('d2', 'd3'); drag('c1', 'g5'); t('Two more queued', peek().queue.length, 2);
+  fire('mousedown', 'a5', { button: 2, buttons: 2 }); t('Right-click cancels every premove at once', [peek().queue, cells('pre')], [[], []]);
+  fire('mouseup', 'a5', { button: 2 }); t('That right-click does not also draw on the board', cells('red'), []);
+  drag('d2', 'd3'); drag('b1', 'c3'); down('h2'); move('h2'); move('h4'); fire('mousedown', 'h4', { button: 2, buttons: 3 });
+  t('Right-click while dragging cancels the drag and the queue', [peek().queue, peek().board.drag, shown() === peek().game.pos.placement()], [[], null, true]);
+  up('h4'); t('Letting go afterwards does nothing', peek().queue, []);
+  drag('d2', 'd3'); W.document.activeElement.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); t('Escape cancels too', peek().queue, []);
+  drag('d2', 'd3'); press('.prechip'); t('The chip cancels for touch players', peek().queue, []);
+  right('e4'); t('With no premoves, right-click marks a square', cells('red'), ['e4']);
+  right('d1', 'h5'); t('Right-drag draws an arrow', peek().board.arrows.length, 1);
+  click('a6'); t('Left-click clears drawings', [cells('red'), peek().board.arrows.length], [[], 0]);
+
+  // Premoves that cannot happen
+  begin('e2e4'); drag('e4', 'd5'); drag('d5', 'd6'); t('Pawn capture premove onto an empty square', peek().queue, ['e4d5', 'd5d6']);
+  await reply('e7e5'); t('An impossible premove clears the whole queue', [peek().moves, peek().queue, shown()], [['e4', 'e5'], [], peek().game.pos.placement()]);
+  begin('e2e4'); drag('e4', 'd5'); await reply('d7d5'); t('The same premove captures when it can', peek().moves, ['e4', 'd5', 'exd5']);
+  begin('e2e4 d7d5 b1c3'); drag('c3', 'e4'); t('Recapture premove onto your own piece', [peek().queue, shown()], [['c3e4'], 'rnbqkbnr/ppp1pppp/8/3p4/4N3/8/PPPP1PPP/R1BQKBNR']);
+  await reply('d5e4'); t('Recapture fires', peek().moves.at(-1), 'Nxe4');
+  begin('e2e4 d7d5 g1f3'); drag('a2', 'a3'); drag('f3', 'g5'); await reply('d5e4'); t('Other premoves carry on', [peek().moves.at(-1), peek().queue], ['a3', ['f3g5']]);
+  await reply('e4f3'); t('A captured piece takes its premoves with it', [peek().queue, cells('pre'), shown()], [[], [], peek().game.pos.placement()]);
+  begin('e2e4 e7e5 d2d4'); drag('d1', 'h5'); await reply('f8b4'); t('A premove that ignores check is refused', [peek().moves.at(-1), peek().queue], ['Bb4+', []]);
+  t('Check is shown on the king', [cells('chk'), Math.round([...peek().board.cells.values()][4].getBoundingClientRect().width * 8) === Math.round(peek().board.root.getBoundingClientRect().width)], [['e1'], true]);
+  drag('a2', 'a3'); t('A move that leaves you in check is refused', peek().moves.length, 4);
+  drag('c2', 'c3'); t('Blocking the check is allowed', peek().moves.at(-1), 'c3');
+
+  // Click to move, legal dots
+  begin('e2e4 e7e5'); click('g1'); t('Dots show the legal squares', cells('dot'), ['e2', 'f3', 'h3']);
+  click('f3'); t('Click, then click moves', peek().moves.at(-1), 'Nf3');
+  click('d1'); click('d1'); t('Clicking a piece twice lets go of it', peek().board.sel, null);
+  click('f3'); click('g5'); t('Click-click works for premoves', peek().queue, ['f3g5']);
+  click('f1'); t('Clicking another of your pieces selects it', [peek().board.sel, peek().queue.length], [5, 1]);
+  fire('mousedown', 'a5', { button: 2 });
+
+  // A drag that is under way when Pokpong moves
+  begin('e2e4'); down('g1'); move('g1'); move('e4'); await reply('e7e5'); move('f3'); up('f3');
+  t('A drag survives the reply and becomes a normal move', [peek().moves, peek().queue], [['e4', 'e5', 'Nf3'], []]);
+  begin('e2e4 d7d5 b1c3'); down('e4'); move('e4'); move('e5'); await reply('d5e4'); t('Dragging a piece that gets captured is safe', [peek().board.drag, shown() === peek().game.pos.placement()], [null, true]); up('e5');
+
+  // Promotion
+  const toPromo = 'a2a4 b7b5 a4b5 a7a6 b5a6 g8f6 a6a7 f6g8';
+  begin(toPromo); drag('a7', 'b8'); t('Promotion picker opens', [$('#v-play .promo').hidden, $('#v-play .promo').querySelectorAll('button').length, peek().moves.length], [false, 5, 8]);
+  press('#v-play .promo .no'); t('Cancelling puts the pawn back', [$('#v-play .promo').hidden, shown() === peek().game.pos.placement(), peek().moves.length], [true, true, 8]);
+  drag('a7', 'b8'); down('e4'); t('Clicking away cancels too', [$('#v-play .promo').hidden, peek().moves.length], [true, 8]); up('e4');
+  drag('a7', 'b8'); press('#v-play .promo [data-q="2"]'); t('Underpromotion to a knight', [peek().moves.at(-1), shown() === peek().game.pos.placement()], ['axb8=N', true]);
+  begin(toPromo.replace(' f6g8', '')); drag('a7', 'b8'); press('#v-play .promo [data-q="4"]'); t('Promotion premove', [peek().queue, shown()], [['a7b8r'], 'rRbqkb1r/2pppppp/5n2/8/8/8/1PPPPPPP/RNBQKBNR']);
+  drag('b8', 'b3'); t('The promoted rook can premove on', peek().queue, ['a7b8r', 'b8b3']);
+  await reply('f6g8'); t('Promotion premove fires', [peek().moves.at(-1), peek().queue], ['axb8=R', ['b8b3']]);
+  begin(toPromo.replace(' f6g8', '')); drag('a7', 'b8'); await reply('f6g8'); t('Picker stays open if the reply comes first', $('#v-play .promo').hidden, false); press('#v-play .promo [data-q="5"]'); t('...and then plays at once', peek().moves.at(-1), 'axb8=Q');
+  G('Prefs.autoQueen=true'); begin(toPromo); drag('a7', 'b8'); t('Auto-queen skips the picker', peek().moves.at(-1), 'axb8=Q'); G('Prefs.autoQueen=false');
+
+  // King onto rook, en passant
+  begin('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5'); drag('e1', 'h1'); t('King dropped on the rook castles', peek().moves.at(-1), 'O-O');
+  begin('e2e4 a7a6 e4e5 d7d5'); drag('e5', 'd6'); t('En passant on the board', [peek().moves.at(-1), shown()], ['exd6', 'rnbqkbnr/1pp1pppp/p2P4/8/8/8/PPPP1PPP/RNBQKBNR']);
+
+  // Takeback, history, flip
+  begin(); drag('e2', 'e4'); press('[data-a=undo]'); t('Undo while Pokpong thinks', [peek().moves, shown()], [[], legalStart]); await nap(400);
+  drag('d2', 'd4'); await reply('d7d5'); t('Old thinking is thrown away after undo', peek().moves, ['d4', 'd5']);
+  press('[data-a=undo]'); t('Undo takes back both moves', peek().moves, []); t('Undo is off with nothing to take back', $('[data-a=undo]').disabled, true);
+  begin('e2e4 e7e5 g1f3 b8c6', 'w'); press('[data-a=prev]'); press('[data-a=prev]'); t('Looking back', [peek().view, shown()], [2, 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR']);
+  click('d2'); t('Touching the board returns to the game', [peek().view, peek().moves.length], [null, 4]);
+  press('[data-a=flip]'); t('Flip turns the board and swaps the names', [peek().board.flipped, $('#v-play .stage').classList.contains('swap')], [true, true]);
+  drag('b1', 'c3'); t('Moves still land correctly when flipped', peek().moves.at(-1), 'Nc3');
+
+  // Black
+  begin('', 'b'); t('Playing Black flips the board', peek().board.flipped, true); drag('e7', 'e5'); t('Premove before the first move', peek().queue, ['e7e5']); await nap(1500); await reply('e2e4'); await nap(300); t('It fires', peek().moves, ['e4', 'e5']);
+
+  // Endings
+  const end = async (line, last, colour) => { begin(line, colour); G(`replies.length=0`); if (last.drag) drag(...last.drag); else await reply(last.reply); await card(); const r = peek().result; return [r && r.title, r && r.by, $('.result').hidden]; };
+  t('Checkmate by the player', await end('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', { drag: ['h5', 'f7'] }), ['You won!', 'by checkmate', false]);
+  t('Pokpong has a line for losing', ['And he sacrifices the King!!', 'This game is suck!'].includes($('#v-play .bubble').textContent), true);
+  t('The board stays visible after the end', [peek().board.root.getBoundingClientRect().height > 300, $('.ingame').hidden, $('.after').hidden], [true, true, false]);
+  t('Nothing can be moved after the end', (drag('d2', 'd4'), peek().moves.length), 7);
+  t('Checkmate by Pokpong', await end('f2f3 e7e5 g2g4', { reply: 'd8h4' }), ['Pokpong won', 'by checkmate', false]);
+  t('Pokpong has a line for winning', ['I am your Dad.', "Hey, it's me—a Christmas tree!"].includes($('#v-play .bubble').textContent), true);
+  t('Threefold repetition', await end('g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1', { reply: 'f6g8' }), ['It’s a draw', 'by threefold repetition', false]);
+  t('Stalemate', await end('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6', { drag: ['c8', 'e6'] }), ['It’s a draw', 'by stalemate', false]);
+  press('.rcard [data-a=review]'); t('Review closes the result card', $('.result').hidden, true);
+  press('[data-a=prev]'); t('...and the game can be replayed', peek().view, 18);
+  press('.after [data-a=rematch]'); t('Rematch swaps colours and clears everything', [peek().phase, peek().human, $('.result').hidden, peek().queue], ['game', 8, true, []]);
+  begin('e2e4 e7e5'); press('[data-a=resign]'); t('Resign asks first', [$('.ask').hidden, peek().phase], [false, 'game']); press('[data-a=no]'); t('...and can be refused', $('.ask').hidden, true);
+  press('[data-a=resign]'); press('[data-a=yes]'); t('Resigning ends the game', [peek().result.title, peek().result.by], ['Pokpong won', 'by resignation']);
+  const st = JSON.parse(localStorage.getItem('chess64.stats')); t('Results are counted', st, { w: 1, l: 2, d: 2 });
+
+  // Clock
+  begin('e2e4 e7e5', 'w', '1'); t('Clocks appear', [...W.document.querySelectorAll('#v-play .clock')].map(c => c.hidden), [false, false]);
+  drag('g1', 'f3'); await reply('b8c6'); const c0 = peek().clocks[0]; await nap(500); drag('f1', 'c4'); const used = c0 - peek().clocks[0]; t('Only thinking time is spent', used > 300 && used < 1500, true);
+  G('Play.peek().board'); begin('', 'w', '1'); drag('e2', 'e4'); await reply('e7e5'); G('performance.realNow=performance.now.bind(performance);performance.now=()=>performance.realNow()+61000'); await nap(300); t('Running out of time loses', [peek().result && peek().result.title, peek().result && peek().result.by], ['Pokpong won', 'on time']);
+  G('performance.now=performance.realNow'); await nap(1300);
+
+  // Leaving and coming back
+  begin(); drag('e2', 'e4'); drag('d2', 'd4'); G("App.go('puzzles')"); G("replies.push('e7e5')"); await nap(700); t('The game waits while you are on another page', peek().moves.length, 1);
+  G("App.go('play')"); await reply('e7e5'); await nap(400); t('...and carries on afterwards, premove included', peek().moves.slice(0, 3), ['e4', 'e5', 'd4']);
+  await load('#play', true); t('Reloading keeps the game', [peek().phase, peek().moves], ['game', ['e4', 'e5', 'd4']]);
+
+  // No line twice in a game, through the real page
+  G("Math.random=Math.realRandom;window.judge=()=>({great:true})"); begin('', 'w');
+  const heard = []; new W.MutationObserver(() => { const b = $('#v-play .bubble'); if (!b.hidden && heard.at(-1) !== b.textContent) heard.push(b.textContent); }).observe($('#v-play .bubble'), { childList: true, attributes: true });
+  await nap(650);
+  for (const [a, r] of [['g1f3', 'g8f6'], ['b1c3', 'b8c6'], ['e2e4', 'e7e5'], ['f1c4', 'f8c5'], ['d2d3', 'd7d6'], ['h2h3', 'h7h6'], ['a2a3', 'a7a6']]) { drag(a.slice(0, 2), a.slice(2)); G(`replies.push('${r}')`); for (let i = 0; i < 30 && peek().moves.length % 2; i++) await nap(100); await nap(60); }
+  t('Lines spoken in a lively game never repeat', [heard.length >= 5, new Set(heard).size], [true, heard.length]);
+  window.heard = heard;
+
+  // Puzzles: solve all twenty, making one mistake on the way
+  const fast = () => W.eval('window.slowTimeout=setTimeout;window.setTimeout=(f,m,...a)=>slowTimeout(f,(m||0)/8,...a)');
+  await load('#puzzles'); fast(); press('[data-p="0"]');
+  const PZ = G('PUZZLES'), pb = () => [...G('Board.all')].find(b => b.ctl && b.root.closest('#v-puzzles'));
+  drag('d2', 'd3', pb()); t('A wrong puzzle move is noticed', [G('Puzzles.peek()').slips, $('#v-puzzles .feedback').classList.contains('bad')], [1, true]); await nap(1000); t('...and taken back', shown(pb()), PZ[0].fen.split(' ')[0]);
+  for (let i = 0; i < PZ.length; i++) {
+    for (let k = 0; k < PZ[i].sol.length; k += 2) { const u = PZ[i].sol[k]; drag(u.slice(0, 2), u.slice(2, 4), pb()); if (u[4]) press(`#v-puzzles .promo [data-q="${' pnbrqk'.indexOf(u[4])}"]`); for (let w = 0; w < 60; w++) { await nap(20); const z = G('Puzzles.peek()'); if (!z.busy) break; } }
+    if (!G('Puzzles.peek()').done) t(`Puzzle ${i + 1} can be solved by hand`, false, true);
+    press('#v-puzzles [data-a=next]'); await nap(30);
+  }
+  const s = G('Puzzles.peek()').saved; t('All twenty puzzles solved by hand', [Object.keys(s).length, s[0], s[19]], [20, 2, 3]);
+  t('Story map shows the ending', $('.storymap .tally b').textContent, '20');
+
+  // Openings: every line, learn and practise
+  await load('#openings'); fast();
+  const ob = () => [...G('Board.all')].find(b => b.ctl && b.root.closest('#v-openings'));
+  G('window.realSleep=sleep'); let okAll = true;
+  for (const o of G('OPENINGS')) for (const m of ['learn', 'practice']) {
+    G(`Openings.start('${o.id}','${m}')`);
+    const g = G('new CC.Game()');
+    for (let i = 0; i < o.line.length; i++) { const r = g.playSan(o.line[i][0]); if ((i % 2 === 0) === (o.side === 'w')) { for (let w = 0; w < 90 && (G('Openings.peek()').ply < i || G('Openings.peek()').busy); w++) await nap(15); drag(r.uci.slice(0, 2), r.uci.slice(2, 4), ob()); } }
+    for (let w = 0; w < 30 && G('Openings.peek()').ply < o.line.length; w++) await nap(60);
+    const p = G('Openings.peek()'); if (p.ply !== o.line.length || p.slips || $('#v-openings .ended').hidden) { okAll = false; t(`${o.name} ${m}`, p, 'finished'); }
+  }
+  t('Twenty openings finish in both modes', [okAll, G('OPENINGS').length], [true, 20]);
+  G("Openings.start('scandinavian','practice')"); await nap(900); drag('e7', 'e5', ob()); t('A wrong opening move is explained', [G('Openings.peek()').slips, $('#v-openings .feedback').classList.contains('bad')], [1, true]);
+  await nap(1100); drag('d7', 'd5', ob()); await nap(800); back(); t('Back to the list', !!$('.oplist'), true);
+
+  // Settings
+  await load('#preferences');
+  const set = (id, v) => { const n = $(id); if (n.type === 'checkbox' || n.type === 'radio') n.checked = v; else n.value = v; n.dispatchEvent(new W.Event('input', { bubbles: true })); };
+  set('input[name=p-board][value=walnut]', true); set('input[name=p-pieces][value=letters]', true); set('#p-volume', 35); set('#p-premoves', false); set('#p-coords', false);
+  t('Settings apply at once', [W.document.documentElement.dataset.board, W.document.documentElement.dataset.pieces, G('Prefs').volume, W.document.documentElement.dataset.coords], ['walnut', 'letters', 35, 'off']);
+  await load('#play', true); t('Settings are remembered', [G('Prefs').board, G('Prefs').pieces, G('Prefs').premoves], ['walnut', 'letters', false]);
+  begin('e2e4'); drag('d2', 'd4'); t('Premoves can be turned off', peek().queue, []);
+
+  // Arrows and drawings
+  await load('#play');
+  // A stand-in for the speakers that notes when each sound would start.
+  W.eval(`window.started=[];window.takes=[];{const node=()=>new Proxy(function(){},{get:(o,k)=>k==='value'?0:k===Symbol.toPrimitive?()=>0:node(),set:()=>true,apply:()=>node()});
+    window.AudioContext=class{constructor(){this.state='running';this.currentTime=0;this.destination={}}createGain(){return node()}createBiquadFilter(){return node()}createDynamicsCompressor(){return node()}resume(){return Promise.resolve()}createBuffer(c,n){const d=new Float32Array(n);return{getChannelData:()=>d}}createBufferSource(){return{playbackRate:{},connect(){},start(t){started.push(+t.toFixed(3));takes.push([this.buffer,this.playbackRate.value])}}}};dispatchEvent(new KeyboardEvent('keydown',{key:'a'}))}`);
+  begin('e2e4 e7e5');
+  // Arrows that are on their way out do not count. `calmA` steps the arrows by hand until they rest.
+  const tones = () => { const b = peek().board, out = [...b.busy].filter(n => n.out).map(n => n.g); return [...b.arrEl.querySelectorAll('.aw')].filter(g => !out.includes(g)).map(n => n.dataset.tone + (n.classList.contains('slim') ? ' slim' : '')); };
+  const calmA = () => { const b = peek().board; for (let i = 0; i < 200 && b.stepArrows(16); i++); return b.busy.size; };
+  const rdrag = (a, z, o) => { fire('mousedown', a, { button: 2, buttons: 2, ...o }); fire('mousemove', z, { button: 0, buttons: 2, ...o }); };
+  rdrag('d1', 'h5'); t('An arrow follows the right button while it is held', tones(), ['gold']); fire('mouseup', 'h5', { button: 2 }); t('...and stays when it is let go', [tones(), peek().board.arrows.length], [['gold'], 1]);
+  rdrag('f1', 'c4', { shiftKey: true }); fire('mouseup', 'c4', { button: 2 }); rdrag('b1', 'c3', { ctrlKey: true }); fire('mouseup', 'c3', { button: 2 }); t('Shift and Ctrl pick violet and coral', tones(), ['gold', 'violet', 'coral']);
+  rdrag('d1', 'h5'); fire('mouseup', 'h5', { button: 2 }); t('Drawing the same arrow again removes it', tones(), ['violet', 'coral']);
+  rdrag('a1', 'a4'); fire('mousemove', 'a1', { button: 0 }); fire('mouseup', 'a1', { button: 2 }); t('Going back to the first square marks it instead', [tones().length, cells('red')], [2, ['a1']]); click('a6');
+  const paths = []; for (const s of CCsquares()) if (s !== 0x33) paths.push(G('Board').arrow(350, 450, (s & 7) * 100 + 50, 750 - (s >> 4) * 100 + 0, false).d); t('Every arrow shape is clean', paths.every(d => d.length > 40 && !/NaN|undefined|Infinity/.test(d)), true);
+  drag('g1', 'f3'); drag('b1', 'c3'); drag('f1', 'b5'); t('Queued premoves light their squares and draw no arrow', [tones(), cells('pre')], [[], ['b1', 'b5', 'c3', 'f1']]); press('.prechip'); t('...which go dark when they are cancelled', cells('pre'), []);
+
+  // Arrows that follow the hand
+  begin('e2e4 e7e5');
+  const B0 = peek().board, sz = B0.root.getBoundingClientRect().width / 8, unit = 100 / sz;
+  const off = (type, sq, x, y, o) => { const c = pos(sq); B0.root.dispatchEvent(new W.MouseEvent(type, { bubbles: true, cancelable: true, button: 2, buttons: 2, clientX: c.clientX + x * sz, clientY: c.clientY + y * sz, ...o })); };
+  off('mousedown', 'd1', 0, 0); off('mousemove', 'd1', 0.1, 0); t('A small wobble on one square draws nothing', tones(), []);
+  off('mousemove', 'h5', 0.1, 0.1); calmA(); const g0 = B0.ghost, midH = B0.mid(G('CC.square')('h5'));
+  t('Near the middle of a square the tip sits right on it', Math.hypot(g0.x - midH[0], g0.y - midH[1]) < 1, true);
+  off('mousemove', 'h5', 0.4, 0.4); calmA(); const pull0 = Math.hypot(g0.x - midH[0], g0.y - midH[1]); t('Near its edge the tip leans towards the pointer', pull0 > 10 && pull0 < 40, true);
+  t('The square it points at is lit', cells('lock-on'), ['h5']);
+  off('mousemove', 'f4', 0, 0); t('...and the light moves with it', cells('lock-on'), ['f4']);
+  W.dispatchEvent(new W.MouseEvent('mousemove', { clientX: -500, clientY: 40, buttons: 2 })); t('Outside the board it stays inside the frame', [g0.to[0] >= 0 && g0.to[1] >= 0, g0.g.classList.contains('faint'), cells('lock-on')], [true, true, []]);
+  off('mousemove', 'd5', 0, 0); off('mouseup', 'd5', 0, 0); calmA(); t('Coming back and letting go places it exactly', [B0.arrows.length, [...B0.drawn.values()].map(n => [n.x, n.y, n.b])], [1, [[...B0.mid(G('CC.square')('d5')), 0]]]);
+  off('mousedown', 'b1', 0, 0); off('mousemove', 'c3', 0.2, -0.1); off('mouseup', 'c3', 0.2, -0.1); calmA(); t('A knight\'s arrow turns the corner', [...B0.drawn.values()].at(-1).b, 1);
+  off('mousedown', 'a1', 0, 0); off('mousemove', 'a4', 0, 0); W.dispatchEvent(new W.MouseEvent('mouseup', { button: 2, clientX: -500, clientY: 0 })); calmA(); t('Letting go outside the board throws it away', [B0.arrows.length, B0.arrEl.querySelectorAll('.aw').length, B0.ghost, B0.rc], [2, 2, null, null]);
+  W.dispatchEvent(new W.MouseEvent('mousemove', { clientX: 300, clientY: 300 })); t('...and nothing keeps listening', [B0.rcOff, B0.ghost], [null, null]);
+  for (const [k, o] of [['violet', { shiftKey: true }], ['coral', { ctrlKey: true }], ['sky', { altKey: true }]]) { off('mousedown', 'a2', 0, 0, o); off('mousemove', 'a6', 0, 0, o); off('mouseup', 'a6', 0, 0, o); t(`The ${k} arrow replaces the one before it`, [B0.arrows.length, tones().at(-1)], [3, k]); }
+  press('[data-a=flip]'); t('Arrows turn with the board', [...B0.drawn.values()].every(n => Math.hypot(n.x - B0.mid(n.a.to)[0], n.y - B0.mid(n.a.to)[1]) < 0.5 && B0.flipped), true); press('[data-a=flip]');
+  drag('g1', 'f3'); calmA(); t('Making a move clears the board', [B0.arrows.length, tones()], [0, []]);
+  t('Drawing has its own sounds', heardA(() => { off('mousedown', 'd1', 0, 0); off('mousemove', 'd4', 0, 0); off('mousemove', 'd5', 0, 0); off('mouseup', 'd5', 0, 0); }), ['snap', 'snap', 'arrow']); click('a6');
+  function heardA(f) { G('Sound.log.length=0'); f(); return G('Sound.log.slice()'); }
+
+  // Trays, move list and faces
+  begin('e2e4 d7d5 e4d5 d8d5 b1c3 d5e5 f1e2 e5e2'); const tray = s => [$(s + ' .taken').querySelectorAll('svg').length, ($(s + ' .lead-by') || {}).textContent];
+  t('Captured pieces and the lead are shown', [tray('#v-play .who.bot'), tray('#v-play .who.you')], [[2, '+3'], [1, undefined]]);
+  drag('d1', 'e2'); t('The lead updates after a capture', [tray('#v-play .who.bot'), tray('#v-play .who.you')], [[2, undefined], [2, '+6']]);
+  t('Losing his queen shocks Pokpong', $('#v-play .who.bot .face').dataset.m, 'wow');
+  const pill = () => { settle(); const a = $('#v-play .mpill').getBoundingClientRect(), b = $('#v-play .mv.on').getBoundingClientRect(); return Math.abs(a.left - b.left) < 2 && Math.abs(a.top - b.top) < 2 && Math.abs(a.width - b.width) < 2; };
+  await nap(anim ? 500 : 30); t('The marker sits on the newest move', [$('#v-play .mv.on').textContent, pill()], ['Qxe2', true]);
+  press('[data-a=first]'); press('[data-a=next]'); press('[data-a=next]'); await nap(anim ? 500 : 30); t('...and follows when looking back', [$('#v-play .mv.on').textContent, pill()], ['d5', true]); press('[data-a=last]');
+  begin('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6'); drag('h5', 'f7'); t('Checkmate makes him sad', $('#v-play .who.bot .face').dataset.m, 'sad');
+
+  // Sounds: the right one each time, and every switch obeyed
+  const heardS = f => { G('Sound.log.length=0'); f(); return G('Sound.log.slice()'); };
+  begin('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5');
+  t('Castling sounds like castling', heardS(() => drag('e1', 'g1')).filter(x => x !== 'pick'), ['castle']);
+  t('Queuing and cancelling tick', [heardS(() => drag('d2', 'd4')).filter(x => x !== 'pick'), heardS(() => fire('mousedown', 'a5', { button: 2 }))], [['premove'], ['cancel']]);
+  begin('e2e4 d7d5'); t('Captures knock', heardS(() => drag('e4', 'd5')).filter(x => x !== 'pick'), ['capture']);
+  begin('e2e4 f7f6'); t('Checks ring', heardS(() => drag('d1', 'h5')).filter(x => x !== 'pick'), ['check']);
+  begin('e2e4 e7e5'); t('A refused move makes a dull sound', heardS(() => drag('e4', 'e5')).filter(x => x !== 'pick'), ['nope']);
+  const tapOn = s => { const n = $(s); n.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, button: 0 })); n.dispatchEvent(new W.PointerEvent('pointerup', { bubbles: true, button: 0 })); };
+  t('Buttons and tabs click', [heardS(() => tapOn('#v-play [data-a=resign]')), heardS(() => tapOn('#nav a[data-nav=play]'))], [['tap'], ['tab']]);
+  t('A pressed button squashes, then springs back', [(tapOn('#v-play [data-a=resign]'), $('#v-play [data-a=resign]').classList.contains('press')), (await nap(140), $('#v-play [data-a=resign]').classList.contains('press'))], [true, false]);
+  const plays = f => { G('started.length=0'); f(); return G('started.slice()'); }, snd = (n, d, x) => G(`Sound.play('${n}',${d || 0},${!!x})`);
+  t('A knock can wait for the piece to land', plays(() => snd('move', 150)), [0.15]);
+  G("setPref('uiSound',false)"); t('Button sounds can be turned off alone', [plays(() => snd('tap')).length, plays(() => snd('move')).length, plays(() => snd('tap', 0, true)).length], [0, 1, 1]); G("setPref('uiSound',true)");
+  G("setPref('boardSound',false)"); t('Board sounds can be turned off alone', [plays(() => snd('capture')).length, plays(() => snd('tab')).length], [0, 1]); G("setPref('boardSound',true)");
+  G("setPref('sound',false)"); t('The main switch silences everything', plays(() => { snd('move'); snd('on'); snd('win', 0, true); }).length, 0); G("setPref('sound',true);setPref('volume',0)"); t('So does volume zero', plays(() => snd('move')).length, 0); G("setPref('volume',70)");
+  G("App.go('preferences')"); const flipS = (id, v) => heardS(() => set(id, v));
+  t('Switches and sliders have their own sounds', [flipS('#p-hints', false), flipS('#p-hints', true), flipS('#p-volume', 55).slice(0, 1)], [['off'], ['on'], ['notch']]);
+
+  // Sounds that do not tire the ear
+  G('takes.length=0'); for (let i = 0; i < 40; i++) snd('move'); const tk = G('takes'); t('The same take is never heard twice running', tk.every((x, i) => !i || x[0] !== tk[i - 1][0]) && new Set(tk.map(x => x[0])).size > 4, true);
+  const rateOf = p => { G('takes.length=0'); G(`Sound.play('move',0,false,{piece:${p},x:0})`); return G('takes')[0][1]; };
+  t('A pawn knocks lighter than a queen, and the king is deepest', rateOf(1) > rateOf(4) && rateOf(4) > rateOf(5) && rateOf(5) > rateOf(6), true);
+  t('A piece that moves by itself brushes the board first', plays(() => G("Sound.play('move',160,false,{piece:2,x:0})")), [0.16, 0.01]);
+
+  // Pieces keep their size. Every animation on a piece is stepped through and its drawn size read at each step.
+  await load('#play'); G('Prefs.anim=180;Prefs.motion=true;applyPrefs()');
+  const svgAt = sq => { const b = peek().board; return b.els.get(G('CC.square')(sq)).el.firstElementChild; };
+  const size = n => { const m = new W.DOMMatrix(W.getComputedStyle(n).transform); return [Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)]; };
+  const sweep = n => { const as = n.getAnimations(), ends = as.map(a => a.effect.getComputedTiming().endTime), got = [...size(n)]; as.forEach(a => a.pause()); for (let i = 0; i <= 60; i++) { as.forEach((a, k) => { a.currentTime = ends[k] * Math.min(0.999, i / 60); }); got.push(...size(n)); } as.forEach(a => a.finish()); got.push(...size(n)); return [+Math.min(...got).toFixed(3), +Math.max(...got).toFixed(3), +size(n)[0].toFixed(3)]; };
+  begin('e2e4 e7e5'); const kn = svgAt('g1');
+  move('g1'); const s1 = sweep(kn); down('g1'); const s2 = sweep(kn); t('Pointing at a piece or pressing it does not change its size', [s1, s2], [[1, 1, 1], [1, 1, 1]]);
+  move('g2'); const s2b = sweep(kn); t('It grows when it is picked up, and never shrinks', [s2b[0] >= 1, s2b[2]], [true, 1.14]);
+  const held = []; for (const q of ['g2', 'f3', 'd5', 'a8', 'h4', 'f3']) { move(q); held.push(...size(kn)); } t('It keeps that size all the way', [...new Set(held.map(v => v.toFixed(3)))], ['1.140']);
+  up('f3'); const s3 = sweep(kn); t('Putting it down never takes it below its own size', [s3[0] >= 0.999, s3[2]], [true, 1]);
+  G(`replies.push('b8c6')`); await nap(900); begin('e2e4 e7e5'); drag('g1', 'f3'); const k2 = svgAt('f3'); k2.getAnimations().forEach(a => { a.pause(); a.currentTime = 60; }); down('f3'); move('f4'); const s4 = sweep(k2); t('Grabbing it again while it is still landing is just as steady', [s4[0] >= 0.999, s4[2]], [true, 1.14]); up('f3'); fire('mousedown', 'a5', { button: 2 });
+  begin('e2e4 e7e5'); drag('e4', 'e5'); const s5 = sweep(svgAt('e4')); t('A refused move brings it back at full size, still selected', [s5[0] >= 0.999, s5[2], peek().board.sel === G('CC.square')('e4')], [true, 1, true]);
+  begin('e2e4 d7d5'); drag('e4', 'd5'); await reply('d8d5'); const s6 = sweep(svgAt('d5')); t('Pokpong\'s pieces never shrink either', [s6[0] >= 0.999, s6[2]], [true, 1]);
+
+  /* The real thing: what the browser draws, not what the code asked for. Every piece on the board is measured against its square after
+     every kind of touch. (A piece once lost a third of its width to a style meant for the Back button, and only a check like this sees it.) */
+  const wrong = lifted => { settle(); const b = peek().board, off = []; for (const [s, e] of b.els) {
+    const c = b.cells.get(s).getBoundingClientRect(), p = e.el.getBoundingClientRect(), g = e.el.firstElementChild.getBoundingClientRect(), n = G('CC.name')(s), cs = W.getComputedStyle(e.el);
+    const up = lifted === n ? c.height * 0.06 : 0.6;
+    if (Math.abs(p.width - c.width) > 0.6 || Math.abs(p.height - c.height) > 0.6 || Math.abs(p.left - c.left) > 0.6 || Math.abs(p.top - c.top) > 0.6) off.push(n + ' box');
+    if (Math.abs(g.width - c.width) > 0.6 || Math.abs(g.height - c.height) > 0.6 || Math.abs(g.left - c.left) > 0.6 || Math.abs(g.top - c.top) > up) off.push(n + ' drawing');
+    if (parseFloat(cs.paddingLeft) || parseFloat(cs.marginLeft) || cs.borderTopWidth !== '0px') off.push(n + ' edges');
+  } return off; };
+  for (const a of [180, 0, 320]) {
+    G(`Prefs.anim=${a};applyPrefs()`); begin('e2e4 e7e5'); const bad = []; const see = (what, lifted) => { const w = wrong(lifted); if (w.length) bad.push(what + ': ' + w.join(' ')); };
+    see('start'); for (const s of ['e1', 'f1', 'd2', 'g1', 'h1', 'a2']) { move(s); see('hover ' + s, s); down(s); see('press ' + s, s); up(s); see('click ' + s, s); await nap(5); see('rest ' + s, s); click(s); see('click again ' + s, s); }
+    move('a5'); see('moved away'); drag('e1', 'e2'); see('king move'); G("replies.push('b8c6')"); await nap(500); see('reply');
+    begin('e2e4 e7e5'); drag('d1', 'd7'); see('refused drop', 'd1'); down('d2'); move('d5'); move('d2'); up('d2'); see('put back', 'd2'); down('d2'); fire('mousedown', 'd2', { button: 2, buttons: 3 }); see('cancelled'); press('[data-a=flip]'); see('flipped'); press('[data-a=flip]'); drag('g1', 'f3'); drag('f1', 'c4'); see('premove'); press('[data-a=undo]'); see('undo');
+    t(`Every piece fills its square exactly, whatever you do (speed ${a})`, bad, []);
+  }
+  G('Prefs.anim=180;applyPrefs()');
+  const rb = peek().board.root.getBoundingClientRect().width * W.devicePixelRatio; t('Squares are whole pixels wide, so no piece is drawn blurred', Math.abs(rb / 8 - Math.round(rb / 8)) < 0.01, true);
+  t('Pieces and Pokpong have no drawn outline', [...W.document.querySelectorAll('symbol[id^=pc] *')].every(n => !/^#(0|1|2|3)/.test(n.getAttribute('stroke') || '')), true);
+
+  // A class name may only be used for one thing. Every style rule that touches one of these must name it.
+  const rules = []; (function dig(list) { for (const r of list) { if (r.selectorText) rules.push(...r.selectorText.split(/,(?![^(]*\))/)); if (r.cssRules) dig(r.cssRules); } })([...W.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }));
+  const strays = (n, own) => rules.map(r => r.trim().replace(/::[\w-]+/g, '')).filter(r => { try { return n.matches(r) && !own.test(r) && !/^(\*|\*:not|\[data-motion)/.test(r); } catch (e) { return false; } });
+  const probe = (cls, own, host) => { const n = W.document.createElement('div'); n.className = cls; (host || peek().board.root).append(n); const s = strays(n, own); n.remove(); return s; };
+  t('No other style reaches a piece', ['pc', 'pc pc-home', 'pc pc-moving', 'pc pc-gone', 'pc pc-up', 'pc pc-hov', 'pc pc-drag'].flatMap(c => probe(c, /\.pc\b/, peek().board.pcsEl)), []);
+  t('...nor an effect, an arrow, a slide, the loading screen or a video', [['boom', /boom/], ...['rt', 'rt-sq', 'rt-ring', 'rt-rays', 'rt-veil', 'rt-gem', 'rt-gem rt-star', 'rt-word', 'rt-rest', 'rb'].map(c => [c, /\.r[tb]/]), ['alert', /alert/], ['ak-box', /ak-/], ['ak-mark', /ak-/], ['hw-star', /hw-/], ['ak-low', /ak-/], ['click-pop', /click-pop/], ['drop', /\.drop/], ['aw slim', /aw/], ['mo-copy', /mo-copy/], ['persp', /persp/], ...['mx-side', 'mx-man', 'mx-prop', 'mx-bit', 'mx-plate'].map(c => [c, /mx-/]), ...['vd', 'vd-stage', 'vd-pc', 'vd-sq', 'vd-cap', 'vd-say', 'vd-emo', 'vd-stamp', 'vd-band', 'vd-bit', 'vt'].map(c => [c, /\.vd|\.vt/])].flatMap(([c, r]) => probe(c, r, W.document.body)), []);
+
+  // Captures are plain: the taken piece fades where it stands, and nothing flies.
+  const flew = [], fades = [];
+  for (const th of G('BOARDS').map(x => x[0])) {
+    G(`setPref('board','${th}')`); begin('e2e4 d7d5'); await nap(220); drag('e4', 'd5'); const b = peek().board; flew.push(b.fxEl.children.length + b.tagsEl.children.length);
+    fades.push([...b.pcsEl.querySelectorAll('.pc-gone')].map(n => n.firstElementChild.getAnimations().flatMap(x => x.effect.getKeyframes().map(k => [k.opacity, k.transform === undefined]))));
+  }
+  t('A capture throws nothing about, on any board', flew.every(n => n === 0) && flew.length > 5, true); t('...the taken piece only fades', fades.every(x => JSON.stringify(x) === '[[["1",true],["0",true]]]'), true); G("setPref('board','violet')");
+  begin('e2e4 d7d5'); drag('e4', 'd5'); await nap(500); t('...and is really gone', peek().board.pcsEl.children.length, 31);
+  t('No other capture animations, and no thinking time, are left to choose', [G('typeof Takes'), 'take' in G('Prefs'), 'pace' in G('Prefs'), W.document.querySelectorAll('[data-k=take], [data-k=pace]').length], ['undefined', false, false, 0]);
+
+  // Each piece has a way of moving of its own, and none of it makes the piece smaller
+  const STEP = G('Board').STEP; t('Six pieces, six ways to move', new Set([1, 2, 3, 4, 5, 6].map(k => JSON.stringify(STEP[k].beats(180, 1, -1, 1)) + STEP[k].pace + STEP[k].ease)).size, 6);
+  const thin = []; for (const a of [100, 180, 380]) for (const line of ['e2e4 e7e5|d2d4', 'e2e4 e7e5|g1f3', 'e2e4 e7e5|f1b5', 'a2a4 a7a5 h2h4 h7h5|a1a3', 'e2e4 e7e5|d1h5', 'e2e4 e7e5|e1e2']) { G(`Prefs.anim=${a}`); const [l, m] = line.split('|'); begin(l); const n = svgAt(m.slice(0, 2)); G(`(()=>{const c=Play.peek();const g=new CC.Game();for(const u of [...c.game.moves.map(m=>m.uci),'${m}'])g.playUci(u);c.board.set(g.pos.b,{last:[CC.square('${m.slice(0, 2)}'),CC.square('${m.slice(2)}')]})})()`); const w = sweep(n); if (w[0] < 0.998 || w[2] !== 1) thin.push([m, a, ...w]); }
+  t('No piece is ever drawn smaller than it is while it moves', thin, []); G('Prefs.anim=180');
+
+  // A premove that fires: the piece already stands there, so it must not travel again
+  begin('e2e4'); drag('g1', 'f3'); await nap(200); const pm0 = peek().board.els.get(G('CC.square')('f3')).el, at0 = pm0.style.transform; G("replies.push('e7e5')"); let seen2 = 0, t2 = 0, t3 = 0; for (let i = 0; i < 300 && !t3; i++) { await nap(5); const n = peek().moves.length; if (n === 2 && !t2) t2 = performance.now(); if (n === 3) t3 = performance.now(); if (peek().board.els.get(G('CC.square')('f3')).el !== pm0 || pm0.style.transform !== at0) seen2++; }
+  window.premoveMs = Math.round(t3 - t2); t('A premove fires as his piece lands, without a jump', [seen2, peek().moves, t3 > 0 && t3 - t2 < 330], [0, ['e4', 'e5', 'Nf3'], true]);
+
+  // He keeps up in a bullet game
+  begin('', 'w', '1'); const quick = []; for (const [m, r] of [['e2e4', 'e7e5'], ['g1f3', 'b8c6'], ['f1c4', 'f8c5'], ['d2d3', 'd7d6']]) { G(`replies.push('${r}')`); const n = peek().moves.length; drag(m.slice(0, 2), m.slice(2)); const z0 = performance.now(); while (peek().moves.length < n + 2 && performance.now() - z0 < 3000) await nap(5); quick.push(Math.round(performance.now() - z0)); }
+  window.bulletMs = quick; t('In a one-minute game he answers in well under half a second', quick.every(x => x < 450), true);
+  t('Clocks down to 30 seconds', [G('CLOCKS').length, G('CLOCKS').at(-1)[1]], [8, '30 sec']);
+  begin('e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6'); t('The opening is named while you play', $('#v-play .opname').textContent.includes('Dragon'), true);
+
+  // Ratings on the board
+  begin('e2e4 e7e5'); const RB = peek().board, tags = () => [...RB.tagsEl.querySelectorAll('.rb')].map(n => n.dataset.rate);
+  for (const k of ['brilliant', 'great', 'mistake', 'blunder']) { G(`Play.peek().board.rate(CC.square('e4'),'${k}')`); const c = RB.cells.get(G('CC.square')('e4')).getBoundingClientRect(), r = RB.tagsEl.querySelector('.rb').getBoundingClientRect(); t(`The ${k} badge sits on the corner of its piece`, [tags(), Math.abs(r.left + r.width / 2 - c.right) < c.width * 0.22 && Math.abs(r.top + r.height / 2 - c.top) < c.width * 0.22, RB.tagsEl.querySelectorAll('.rt-word').length], [[k], true, 0]); }
+  G("Play.peek().board.rate(CC.square('e4'),'brilliant',true)"); await nap(120); t('With its entrance the word and the light are there first', [RB.tagsEl.querySelector('.rt-ink').textContent, RB.root.querySelectorAll('canvas.rt-fx').length], ['Brilliant!!', 2]);
+  G("Play.peek().board.rate(CC.square('e4'),'blunder',true)"); await nap(120); t('A blunder is just its mark: no light, no shake', [RB.root.querySelectorAll('canvas.rt-fx').length, RB.tagsEl.querySelectorAll('.rt-word').length, RB.tagsEl.querySelectorAll('.rb[data-rate=blunder]').length], [0, 0, 1]);
+  G("Play.peek().board.rate(CC.square('e4'),'mistake',true)"); await nap(120); t('A mistake is just its mark too', [RB.root.querySelectorAll('canvas.rt-fx').length, RB.tagsEl.querySelectorAll('.rb[data-rate=mistake]').length, !G('Sound.RECIPES.mistake') && !G('Sound.RECIPES.blunder')], [0, 1, true]);
+  G('Play.peek().board.rate(null)'); t('...and can be cleared away', RB.tagsEl.children.length, 0);
+
+  // Classify, right after a game
+  begin('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6'); drag('h5', 'f7'); await card(); t('Classify is offered when a game ends', [$('.rcard [data-a=classify]').textContent, $('.after [data-a=classify]').textContent], ['Classify', 'Classify']);
+  press('.rcard [data-a=classify]'); for (let i = 0; i < 600 && $('.classify .scan'); i++) await nap(60); const num = (k, c) => +$(`.classify [data-kind=${k}][data-c="${c}"]`).textContent;
+  t('It counts the ratings of both players', [$('.result').hidden, num('brilliant', 0), num('brilliant', 8), num('blunder', 0), num('blunder', 8)], [true, 0, 0, 0, 1]);
+  press('[data-a=highlight]'); await nap(60); t('Next highlight goes to the blunder and shows a better move', [peek().view, RB.tag && RB.tag.kind, G('CC.name')(RB.tag.s), $('.verdict b').textContent, RB.arrows.length + RB.auto.length > 0], [6, 'blunder', 'f6', 'Nf6: Blunder', true]);
+  t('Rated moves carry their badge in the list', [...W.document.querySelectorAll('#v-play .moves .mv .rb')].map(n => n.dataset.rate), ['blunder']);
+  t('When the last answer is in, nothing says that more is coming', /on their way|still being/.test($('.verdict').textContent), false);
+  { const slips = [], ask = line => new Promise(done => { const g = G('new CC.Game()'); for (const s of line.split(' ')) g.playSan(s); let left = g.moves.length; const out = []; G('Classify').run(g, () => true, (i, r) => { out[i] = r; if (!--left) done(out.at(-1)); }); }); for (const [kind, better, line] of G('SLIP_LINES')) { const r = await ask(line), g = G('new CC.Game()'); for (const s of line.split(' ').slice(0, -1)) g.playSan(s); const b = r.best && g.playUci(r.best); if (r.kind !== kind && !(kind === 'mistake' && r.kind === 'blunder') || (better && r.famous && (!b || b.san !== better)) || (b && b.san === line.split(' ').at(-1))) slips.push([line, r.kind, b && b.san]); }
+    t('Every famous slip is called one, and the arrow shows the better move', slips, []); }
+  back(); t('Back leaves Classify', [$('.verdict').hidden, RB.tagsEl.children.length, peek().phase, peek().view], [true, 0, 'over', null]); back(); t('...then the finished game', [peek().phase, G('App.page')], ['setup', 'play']); await nap(300);
+
+  // Back buttons
+  G("App.go('home')"); const way = []; for (const p of ['play', 'howto', 'puzzles', 'openings', 'analysis', 'preferences']) { G(`App.go('${p}')`); await nap(700); way.push(backs().length); } for (let i = 0; i < 6; i++) { back(); await nap(700); way.push(G('App.page')); }
+  t('Every page has one Back button, and they retrace the way', way, [1, 1, 1, 1, 1, 1, 'analysis', 'openings', 'puzzles', 'howto', 'play', 'home']); t('The front page needs none', backs().length, 0);
+  f.style.width = '390px'; await nap(250); const small = []; for (const p of ['play', 'howto', 'puzzles', 'openings', 'analysis', 'preferences']) { G(`App.go('${p}')`); await nap(700); const r = backs().map(n => n.getBoundingClientRect()); small.push([r.length, r[0] && r[0].top >= 0 && r[0].top < 60 && r[0].height >= 44, W.document.documentElement.scrollWidth <= 390]); }
+  t('On a phone it is in the bar at the top', small, Array(6).fill([1, true, true])); G("App.go('home')"); await nap(700); f.style.width = ''; await nap(250);
+
+  // The name, and the front page
+  t('The name is MoreChess, everywhere', [W.document.title, W.document.documentElement.outerHTML.includes('Chess64'), $('.brand b').textContent], ['MoreChess', false, 'MoreChess']);
+  t('The front page shows ordinary play', [[...W.document.querySelectorAll('.clips b')].map(n => n.textContent), /premove|sacrific/i.test($('#v-home').textContent)], [['A calm opening', 'Trading in the middle', 'Finishing the game'], false]);
+  G("App.go('play')"); await nap(700);
+
+  // Arrows lie above every piece, the one in the hand included
+  begin('e2e4 e7e5'); rdrag('a1', 'a8'); fire('mouseup', 'a8', { button: 2 }); calmA();
+  const z = n => +W.getComputedStyle(n).zIndex, B = peek().board; t('Arrows are drawn once, above all pieces', [z(B.arrEl) > z(B.pcsEl), z(B.pcsEl) > 0, B.arrEl.querySelectorAll('.aw').length, W.document.querySelectorAll('#v-play .board svg.arr').length], [true, true, 1, 1]);
+
+  // Pokpong: the smirk
+  const bot = () => $('#v-play .who.bot .face'), moods = async (line, r, j) => { window.J = j; W.judge = () => window.J; begin(line); await reply(r); await nap(60); return [bot().dataset.m, bot().classList.contains('fx-smirk')]; };
+  t('He smirks when he captures', await moods('e2e4 d7d5 b1c3', 'd5e4', { great: false, s: 0 }), ['smirk', true]);
+  t('He smirks at a strong move', await moods('e2e4', 'e7e5', { great: true, s: 10 }), ['smirk', true]);
+  t('He does not smirk at an ordinary one', (await moods('e2e4', 'e7e5', { great: false, s: 10 }))[0] === 'smirk', false);
+  t('He smirks when he pulls ahead', await moods('e2e4', 'e7e5', { great: false, s: 220 }), ['smirk', true]);
+  drag('g1', 'f3'); await reply('b8c6'); await nap(60); t('...once, not on every move after that', bot().classList.contains('fx-smirk') && bot().dataset.m === 'smirk', false);
+  begin('e2e4 d7d5'); drag('e4', 'd5'); t('He pouts when he loses a pawn', bot().dataset.m, 'pout');
+  t('The same face is kept, so nothing jumps when his mood changes', (() => { const n = bot().firstElementChild; G("Pok.mood(document.querySelector('#v-play .who.bot .face'),'joy')"); return n === bot().firstElementChild; })(), true);
+
+  // Puzzle menu: previews are the real positions, in the pieces now in use
+  await load('#puzzles'); G("Store.set('story',{0:3,1:2,2:3,3:3,4:2})"); G("App.go('home')"); G("App.go('puzzles')");
+  const count = fen => fen.split(' ')[0].replace(/[^a-z]/gi, '').length; let right20 = 0; const drawnMen = window.drawnMen = [], pics = new Set();
+  for (let c = 0; c < 5; c++) { press(`.stop[data-c="${c}"]`); for (const b of W.document.querySelectorAll('.chapter:not(.mo-copy) .cards .pz')) { // The black king and the piece that makes the first move must be inside the frame; nobody is there who is not in the position.
+      const z = G('PUZZLES')[+b.dataset.p], r = b.querySelector('.shot').getBoundingClientRect(), g = G('new CC.Chess()'), all = count(z.fen); g.load(z.fen); const hero = g.b[G('CC.square')(z.sol[0].slice(0, 2))];
+      const men = [...b.querySelectorAll('.persp use[href^="#pc"]')].map(n => ({ k: n.getAttribute('href').slice(3) + n.getAttribute('class'), b: n.getBoundingClientRect() })), inside = k => men.some(m => m.k === k && m.b.left + m.b.width * 0.5 > r.left + 4 && m.b.left + m.b.width * 0.5 < r.right - 4 && m.b.top + m.b.height * 0.6 < r.bottom && m.b.top > r.top);
+      drawnMen.push([+b.dataset.p, men.length, all, inside('6blk'), inside(hero + 'wht')]); pics.add(b.querySelector('.persp').outerHTML); if (men.length <= all && inside('6blk') && inside(hero + 'wht')) right20++; } }
+  t('All twenty previews show their own position', [right20, pics.size], [20, 20]);
+  const places = []; for (let c = 0; c < 5; c++) { press(`.stop[data-c="${c}"]`); places.push($('.chapter:not(.mo-copy) .vista .scene').outerHTML); } t('Fast clicks through the chapters leave one picture on its way out', W.document.querySelectorAll('.chapter.mo-copy').length <= 1, true); t('Five chapters, five different places', new Set(places).size, 5);
+  t('No faces anywhere in Puzzle Mode', [W.document.querySelectorAll('#v-puzzles [class*="pk-"], #v-puzzles .face, #v-puzzles .eye, #v-puzzles .smile').length, G('typeof Art.character'), G('typeof Art.face')], [0, 'undefined', 'undefined']);
+  t('The Story Puzzles picture shows all six new pieces', [...new Set([...W.document.querySelectorAll('#f-story use[href^="#pc"]')].map(n => n.getAttribute('href')))].sort(), ['#pc1', '#pc2', '#pc3', '#pc4', '#pc5', '#pc6']);
+  t('...and so do the chapter medals', W.document.querySelectorAll('#v-puzzles .medal use[href^="#pc"]').length, 5);
+  press('.stop[data-c="1"]'); t('Solved, next and locked puzzles look different', [...W.document.querySelectorAll('.chapter:not(.mo-copy) .cards .pz')].map(b => b.disabled ? 'locked' : b.classList.contains('now') ? 'next' : 'solved'), ['solved', 'next', 'locked', 'locked']);
+  press('.stop[data-c="1"]'); press('.cards .pz.now'); t('Clicking a card opens its puzzle', G('Puzzles.peek()').at, 5);
+  const z5 = G('PUZZLES')[5]; for (let k = 0; k < z5.sol.length; k += 2) { const u = z5.sol[k]; drag(u.slice(0, 2), u.slice(2, 4), [...G('Board.all')].find(b => b.ctl && b.root.closest('#v-puzzles'))); for (let w = 0; w < 120 && G('Puzzles.peek()').busy; w++) await nap(30); }
+  await nap(300); back(); t('Back on the menu, its stars are on the card and the next one is open', [$('.pz[data-p="5"] .stars').querySelectorAll('.on').length, $('.cards .pz.now').dataset.p], [3, '6']);
+
+  // Gliding markers and page changes
+  const navAt = () => { settle(); const a = $('#nav .pill').getBoundingClientRect(), b = $('#nav a[aria-current]').getBoundingClientRect(); return [$('#nav a[aria-current]').dataset.nav, Math.abs(a.top - b.top) < 2 && Math.abs(a.height - b.height) < 2]; };
+  for (const pg of ['home', 'play', 'howto', 'puzzles', 'openings', 'analysis', 'preferences']) { G(`App.go('${pg}')`); await nap(anim ? 600 : 40); t(`Menu marker is on ${pg}`, navAt(), [pg, true]); }
+  settle(); const segOk = [...W.document.querySelectorAll('#v-preferences .seg')].every(s => { const a = s.querySelector('.pill').getBoundingClientRect(), b = s.querySelector('input:checked').parentNode.getBoundingClientRect(); return Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2; }); t('Every choice has its marker in place', segOk, true);
+  const times = []; for (let i = 0; i < 3; i++) for (const pg of ['home', 'play', 'howto', 'puzzles', 'openings', 'analysis', 'preferences']) { const t0 = performance.now(); G(`App.go('${pg}')`); W.document.body.offsetHeight; times.push(performance.now() - t0); await nap(20); }
+  window.pageTimes = times.map(Math.round); // With animations on, the page that slides away is drawn once more.
+  t('Pages change within a few frames', Math.max(...times.slice(7)) < (anim ? 90 : 60), true);
+
+  // Slides. The new page works from the first moment; the old one is only a picture on its way out.
+  await load('#home'); G('Prefs.motion=true;Prefs.anim=180;applyPrefs()');
+  const open = () => [...W.document.querySelectorAll('main > .view:not([hidden])')].map(v => v.id), seen = () => W.document.querySelectorAll('.leaving').length, spare = () => W.document.querySelectorAll('.mo-copy').length;
+  G("App.go('play')"); t('A page is there at once, under the one before it', [open(), $('#v-play').classList.contains('arriving'), $('#v-home').hidden && $('#v-home').classList.contains('leaving')], [['v-play'], true, true]);
+  t('The old page fades while the new one rises', [seen(), W.document.documentElement.classList.contains('wiping')], [1, true]);
+  drag('e2', 'e4'); t('...and the page can be used before they are gone', peek().moves, ['e4']);
+  G("App.go('home')"); t('One change at a time', [seen(), open()], [1, ['v-home']]);
+  for (const pg of ['puzzles', 'openings', 'preferences', 'play', 'home', 'puzzles']) G(`App.go('${pg}')`); t('Fast switching never piles pages up', [open(), seen()], [['v-puzzles'], 1]);
+  await nap(720); t('Afterwards nothing is left behind', [seen(), W.document.querySelectorAll('.arriving, #wipe').length, $('#main').classList.contains('sliding')], [0, 0, false]);
+  press('[data-p="0"]'); t('A card opens into its puzzle', [G('Puzzles.peek()').at, spare()], [0, 1]); await nap(560); t('...and the menu is gone', spare(), 0);
+  back(); await nap(560); G("Store.set('story',{0:3,1:2,2:3,3:3,4:2});App.go('home');App.go('puzzles')"); await nap(650); press('.stop[data-c="1"]'); t('Changing chapter slides one picture past the other', [spare(), $('.chapter .plate').textContent.includes('Chapter 2')], [1, true]); await nap(560); t('...and only one is left', [spare(), W.document.querySelectorAll('.chapter').length], [0, 1]);
+  G("App.go('openings')"); await nap(650); press('.oplist .walk'); await nap(40); t('A copy of a page has no names of its own', [...W.document.querySelectorAll('.mo-copy [name]')].length, 0); await nap(650);
+  set2('opmode', 'practice'); t('Learn and Practise slide, and the choice stays made', [$('#v-openings > * input[name=opmode]:checked, #v-openings input[name=opmode]:checked').value, spare()], ['practice', 1]); await nap(650);
+  function set2(name, v) { const n = $(`#v-openings input[name=${name}][value=${v}]`); n.checked = true; n.dispatchEvent(new W.Event('change', { bubbles: true })); n.dispatchEvent(new W.Event('input', { bubbles: true })); }
+  G("App.go('play')"); await nap(650); G('replies.length=0;Play.begin({line:[],colour:"w",clock:"none"})');
+
+  // The match loading screen
+  const ms = () => $('#match'), poke = () => ms().dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, button: 0 })); let w0 = performance.now();
+  t('A game opens with the loading screen, over a board that is ready', [!!ms(), peek().phase, $('#v-play .bubble').hidden], [true, 'game', true]);
+  t('Both players are on it, in their own colours', [...W.document.querySelectorAll('.mx-plate')].map(n => n.textContent), ['YouWhite', 'PokpongBlack, 420']);
+  while (ms() && performance.now() - w0 < 7000) await nap(40); t('It leaves by itself within five seconds', [!!ms(), performance.now() - w0 < 5000], [false, true]);
+  await nap(750); t('...and then he says hello', [$('#v-play .bubble').hidden, G('POK_LINES').start.includes($('#v-play .bubble').textContent)], [false, true]);
+  press('[data-a=resign]'); press('[data-a=yes]'); await card(); press('#v-play [data-a=rematch]'); await nap(500); t('Pokpong waits for it before he moves', [!!ms(), peek().moves.length], [true, 0]);
+  poke(); await nap(1200); G("replies.push('e2e4')"); for (let i = 0; i < 160 && (ms() || !peek().moves.length); i++) await nap(30); t('A touch skips it, and the game goes on', [!!ms(), peek().moves], [false, ['e4']]);
+  G('Play.begin({line:[],colour:"w",clock:"none"})'); await nap(60); W.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'a', bubbles: true })); for (let i = 0; i < 40 && ms(); i++) await nap(30); t('So does a key', !!ms(), false);
+  G('Play.begin({line:[],colour:"w",clock:"none"})'); G("App.go('home')"); await nap(60); t('Leaving the page takes it away', !!ms(), false);
+  for (const who of ['pokpong', 'hobbes', 'shin']) { const L = G('Match.ACTS')[who], acts = new Set(); for (let i = 0; i < 12; i++) { const A = L.slice(); A.forEach((f, k) => { L[k] = () => acts.add(k); }); G(`Match.open({colour:0,bot:'${who}'})`); A.forEach((f, k) => { L[k] = f; }); G('Match.close()'); } t(`The acts of ${who} take turns`, [L.length >= 3, acts.size], [true, L.length]); }
+  G('Prefs.motion=false;applyPrefs()'); t('With motion off there is none', [await G('Match.open({colour:0})'), !!ms()], ['none', false]); G('Prefs.motion=true;applyPrefs()');
+
+  // Colours for the whole site
+  const root = W.document.documentElement, look = () => [W.getComputedStyle(W.document.body).backgroundColor, W.getComputedStyle($('.btn')).backgroundColor].join(); const looks = new Set();
+  for (const c of G('COLOURS').map(x => x[0])) for (const m of ['light', 'dark']) { G(`Motion.wash=f=>f();setPref('ui','${c}');setPref('mode','${m}')`); looks.add(root.dataset.ui + root.dataset.mode + look()); }
+  t('Six colours, each in light and dark, all different', looks.size, 12);
+  t('Dark pages are dark and their text is light', (() => { const lum = s => { const [r, g, b] = s.match(/[\d.]+/g).map(Number); return (r * 3 + g * 6 + b) / 2550; }; const cs = W.getComputedStyle(W.document.body); return [lum(cs.backgroundColor) < 0.2, lum(cs.color) > 0.8]; })(), [true, true]);
+  await load('#home', true); t('The colours are there before the page is drawn', [W.document.documentElement.dataset.ui, W.document.documentElement.dataset.mode], ['graphite', 'dark']);
+  G("Prefs.motion=true;applyPrefs();setPref('mode','light')"); await nap(1300); t('The change of colour leaves nothing behind', [W.document.querySelectorAll('.drop').length, W.document.documentElement.classList.contains('tint-go'), W.document.documentElement.dataset.mode, W.getComputedStyle(W.document.documentElement).transitionProperty.includes('--main')], [0, false, 'light', false]);
+  { let n = 0; const real = W.document.startViewTransition; if (real) { W.document.startViewTransition = f => { n++; return real.call(W.document, f); }; G("setPref('mode','dark')"); await nap(700); W.document.startViewTransition = real; t('Light and dark switch in one go, with one picture of the page and nothing worked out again while it changes', [n <= 1, W.document.documentElement.dataset.mode], [true, 'dark']); G("setPref('mode','light')"); await nap(700); } } G("setPref('ui','violet')"); await nap(1300);
+
+  // The opening videos
+  const ids = G('OPENINGS').map(o => o.id), V = id => G(`Video.compile('${id}')`), beats = id => V(id).segs.filter(s => s.kind === 'beat');
+  t('Every opening has a video', ids.map(id => { try { return V(id).total >= 60000; } catch (e) { return e.message; } }), ids.map(() => true)); window.videoTimes = ids.map(id => id + ' ' + G('Video').time(V(id).total));
+  t('Each one has moves, arrows, acting pieces, little scenes, questions and lines for Pokpong', ids.filter(id => { const I = beats(id).flatMap(s => s.items), n = k => I.filter(i => i.k === k).length; return !(V(id).trans.length >= 10 && n('arr') >= 8 && n('emo') >= 6 && n('emo') + n('act') >= 9 && n('quiz') >= 1 && n('ghost') + n('rewind') >= 2 && beats(id).filter(s => s.say).length >= 10); }).map(id => [id, V(id).trans.length, ...['arr', 'emo', 'act', 'quiz', 'ghost'].map(k => beats(id).flatMap(s => s.items).filter(i => i.k === k).length), beats(id).filter(s => s.say).length]), []);
+  t('No caption is too long to read, and none has stray signs', ids.flatMap(id => beats(id).filter(s => s.text.length > 175 || (s.text.match(/\*\*/g) || []).length % 2 || /[–—]|undefined/.test(s.text + s.say) || s.t1 - s.t0 < 1300 + s.text.replace(/\*/g, '').split(' ').length * 260 && !s.items.some(i => i.k === 'quiz')).map(s => id + ': ' + s.text.slice(0, 30))), []);
+  // Every arrow starts on a piece, real or ghost, and goes the way that this very piece can go.
+  const goes = (p, f, to) => { const dx = (to & 7) - (f & 7), dy = (to >> 4) - (f >> 4), a = Math.abs(dx), b = Math.abs(dy), up = p & 8 ? -1 : 1; return [false, (!a && (dy === up || dy === 2 * up)) || (a === 1 && dy === up), a * b === 2, a === b, !a || !b, a === b || !a || !b, (a <= 1 && b <= 1) || (!b && a === 2)][p & 7]; };
+  t('Arrows start on a piece and go where this piece can go', ids.flatMap(id => { const v = V(id); return beats(id).flatMap(s => s.items.filter(i => i.k === 'arr' || i.k === 'beam').filter(i => { const tr = v.trans.filter(x => x.t <= i.t).at(-1), g = s.items.filter(x => x.k === 'ghost' && x.path.includes(i.f)).at(-1), w = g ? g.who : v.states[tr ? tr.b : 0].at.indexOf(i.f); return w < 0 || !goes(v.who[w], i.f, i.to); }).map(i => `${id}: ${G('CC.name')(i.f)}-${G('CC.name')(i.to)} in "${s.text.slice(0, 24)}"`)); }), []);
+  W.eval("window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),12)");
+  G("App.go('openings')"); await nap(700); t('The list offers a video and a lesson for each', [W.document.querySelectorAll('.oplist .play-it').length, W.document.querySelectorAll('.oplist .walk').length], [33, 33]);
+  press('.play-it[data-w=london]'); await nap(1500); const vp = () => G('Video.peek()'); t('A click starts the film', [vp().id, vp().playing, vp().t > 500], ['london', true, true]);
+  press('.vd-stage'); const t1 = vp().t; await nap(200); t('A click on the picture pauses it', [vp().playing, vp().t === t1], [false, true]);
+  press('.vd-play'); await nap(120); t('...and the button carries on', vp().playing, true); press('.vd-play');
+  const pic = at => { G(`Video.seek(${at})`); return [...W.document.querySelectorAll('.vd-men > *, .vd-cam > i')].map(n => n.style.visibility === 'hidden' || n.style.opacity === '0' ? '' : n.style.cssText + (n.firstChild ? n.firstChild.style.cssText : '')).join('|') + ['.vd-cam', '.vd-cap'].map(s => $(s).style.cssText) + ['.vd-under', '.vd-over', '.vd-top', '.vd-arrows', '.vd-cap p', '.vd-moves'].map(s => $(s).innerHTML.replace(/vw\d+/g, '')).join(); }, spots = [7300, 31000, 58500, 92000, 111000], one = spots.map(pic); spots.slice().reverse().forEach(pic); t('The same second always shows the same picture', spots.map(pic).every((x, i) => x === one[i]), true);
+  const k0 = beats('london')[3]; G(`Video.seek(${k0.t0 + 2000})`); press('[data-x=on]'); const a1 = vp().t; press('[data-x=back]'); t('The step buttons jump from sentence to sentence', [a1 === beats('london')[4].t0, vp().t < a1], [true, true]);
+  press('[data-x=speed]'); t('It can run faster', [vp().speed, $('.vd-speed').textContent], [1.25, '1.25×']); for (let i = 0; i < 3; i++) press('[data-x=speed]');
+  const rg = $('.vd input[type=range]'); rg.value = 60; rg.dispatchEvent(new W.Event('input', { bubbles: true })); t('The bar seeks, and says where it is', [Math.round(vp().t), rg.getAttribute('aria-valuetext').startsWith('1 minute 0 seconds of 2 minutes')], [60000, true]);
+  press('.chs button:nth-of-type(3)'); t('Chapters jump', Math.abs(vp().t - G("Video.marks('london')")[2].t) < 40 && $('.chs [aria-current]') === $('.chs button:nth-of-type(3)'), true);
+  // Full screen. Inside this test page the browser does not allow the real one, so the video fills the window instead.
+  t('The full-screen button can be seen and read', [$('.vd-full').textContent, $('.vd-full').getBoundingClientRect().width > 90, $('.vd-full').getBoundingClientRect().height >= 36], ['Full screen', true, true]);
+  const filled = () => { const r = $('.vd').getBoundingClientRect(); return [vp().wide, Math.round(r.left) === 0 && Math.round(r.top) === 0 && Math.abs(r.width - W.innerWidth) < 2 && Math.abs(r.height - W.innerHeight) < 2]; };
+  press('.vd-full'); await nap(200); t('It fills the screen', [filled(), $('.vd-full').textContent], [[true, true], 'Exit full screen']);
+  const top = W.document.elementFromPoint(W.innerWidth / 2, 20); t('...and lies above everything else', !!top.closest('.vd'), true);
+  W.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); W.document.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await nap(100); t('Escape leaves it', [filled(), $('.vd-full').textContent], [[false, false], 'Full screen']);
+  press('.vd-full'); await nap(100); press('.vd-full'); await nap(100); t('So does the button', filled(), [false, false]);
+  // The little pictures on the boards are ours
+  t('Every scene in the videos is one of our own', [...new Set(ids.flatMap(id => beats(id).flatMap(s => s.items.filter(i => i.k === 'emo').map(i => i.kind))))].filter(k => !G('Acts.names').includes(k)), []);
+  const emoji = /\p{Extended_Pictographic}/u; t('No standard emoji anywhere', [ids.filter(id => beats(id).some(s => emoji.test(s.text + (s.say || '')))), emoji.test(G('Acts').defs + '')], [[], false]);
+  const films = ids.concat(Object.keys(G('SPECIALS')));
+  t('Brilliant moves in the videos: the sacrifices that work', films.filter(id => beats(id).some(s => s.items.some(i => i.k === 'rate' && i.kind === 'brilliant'))).sort(), ['grunfeld', 'open-sicilian/smith-morra-gambit']);
+  t('...while the knight of the Fried Liver, a famous trap, is great', ['fried-liver', 'italian'].map(id => beats(id).some(s => s.items.some(i => i.k === 'rate' && i.kind === 'great'))), [true, true]);
+  t('Hobbes hosts the systems and half of the gambits, Pokpong all the rest', [films.filter(id => G('Video.host')(id) === 'hobbes').sort(), films.filter(id => G('Video.host')(id) === 'pokpong').length], [['benko', 'italian/evans-gambit', 'kings-gambit', 'london', 'london/jobava-london', 'ruy-lopez/marshall-attack', 'scandinavian/hobbes-gambit', 'stafford'], 25]);
+  G("App.go('home')"); t('Leaving the page pauses it', vp().playing, false); G("App.go('openings')"); await nap(700); t('...and it is still there afterwards', [vp().id, W.document.querySelectorAll('.vd').length], ['london', 1]);
+  G(`Video.seek(${V('london').total - 300});Video.play()`); await nap(900); t('At the end it is marked as watched and offers the next step', [vp().playing, G("Store.get('openings',{}).london.watched"), $('.vd-end').hidden], [false, true, false]);
+  press('.vd-end [data-x=learn]'); await nap(700); t('"Try it on the board" opens the lesson', [G('Openings.peek()').op, G('Openings.peek()').mode, vp()], ['london', 'learn', null]);
+  set2('opmode', 'watch'); await nap(700); t('The Watch tab brings the video back', [G('Openings.peek()').mode, vp().id], ['watch', 'london']);
+  G('Video.pause();Prefs.motion=false;applyPrefs()'); const z0 = V('london').segs.find(s => s.kind === 'beat'); G(`Video.seek(${beats('scandinavian')[0].t0})`); G("Openings.start('scandinavian','watch');Video.pause()"); const zc = V('scandinavian').cams.find(c => c.z > 1); G(`Video.seek(${zc.t + 1500})`); t('With motion off the camera keeps still', $('.vd-cam').style.transform, 'translate(0%, 0%) scale(1)'); G('Prefs.motion=true;applyPrefs()');
+  back(); await nap(700); t('The list shows what has been watched', $('.walk[data-o=london] .ok').textContent, 'Watched');
+
+  G('Prefs.motion=false;applyPrefs()'); G("App.go('home')"); t('With motion off a page simply changes', [seen(), spare(), open()], [0, 0, ['v-home']]);
+
+  // The loading screen
+  for (const k of Object.keys(localStorage)) if (k.startsWith('chess64.')) localStorage.removeItem(k);
+  localStorage.setItem('chess64.prefs', JSON.stringify({ motion: true, anim: 180 }));
+  f.src = 'about:blank'; await nap(60); await new Promise(r => { f.onload = r; f.src = '../index.html?' + Math.random(); }); W = f.contentWindow;
+  const b0 = performance.now(), there = !!$('#boot'); while ($('#boot') && performance.now() - b0 < 6000) await nap(40); window.bootMs = Math.round(performance.now() - b0);
+  t('The loading screen shows, then leaves by itself', [there, !!$('#boot'), window.bootMs < 3200, open()], [true, false, true, ['v-home']]);
+
+  // The one-time offer on devices that ask for less motion
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const bare = async keep => { if (!keep) for (const k of Object.keys(localStorage)) if (k.startsWith('chess64.')) localStorage.removeItem(k); f.src = 'about:blank'; await nap(60); await new Promise(r => { f.onload = r; f.src = '../index.html?' + Math.random(); }); W = f.contentWindow; await nap(1150); };
+    await bare(); t('Calm devices start calm and are asked once', [G('Prefs.motion'), G('Prefs.anim'), W.document.documentElement.dataset.motion, !!$('.ask-motion')], [false, 0, 'calm', true]);
+    press('.ask-motion [data-v="1"]'); await nap(260); t('Saying yes turns everything on', [G('Prefs.motion'), G('Prefs.anim'), W.document.documentElement.dataset.motion, !!$('.ask-motion')], [true, 180, 'full', false]);
+    await bare(true); t('...for good, without asking again', [G('Prefs.motion'), !!$('.ask-motion')], [true, false]);
+    await bare(); press('.ask-motion [data-v="0"]'); await bare(true); t('Saying no is remembered too', [G('Prefs.motion'), !!$('.ask-motion')], [false, false]);
+  }
+
+  await seven();
+  await eight();
+  await nine();
+  await ten();
+
+  // Landing page board starts a game
+  await load('#home'); const hb = [...G('Board.all')].find(b => b.root.closest('#hero-board')); drag('d2', 'd4', hb); await nap(500);
+  t('A move on the front page starts a game', [G('App.page'), peek().moves], ['play', ['d4']]);
+
+  document.getElementById('sum').textContent = `${pass} passed, ${fails.length} failed`;
+  window.result = { pass, fails };
+}
+run().catch(e => { window.result = { pass, fails, crash: e.stack }; document.getElementById('sum').textContent = 'Crashed: ' + e.stack; });
+</script></body></html>

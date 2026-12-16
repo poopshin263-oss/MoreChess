@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess sparring</title>
+<style>body{font:15px/1.5 system-ui;margin:24px}td,th{padding:3px 12px;text-align:right}</style></head>
+<body><h1>How strong are Pokpong and Hobbes?</h1><p id="sum">In the console: spar(20, ['casual'], ['pokpong', 'hobbes', 'v9']), spar(40, ['pokpong'], ['hobbes']), recall(20), then judge().</p><table id="out"></table><table id="out2"></table>
+<script>
+/* Both bots as they are, and Pokpong as he was in version 9 ('v9'), against simple opponents and against each other. recall() checks that they know their own
+   games: somebody plays the same moves against them as back then, and they have to answer as they did. Afterwards judge() lets Stockfish go over every game, and real('pokpong')
+   does the same with the six real games, so the two can be compared. Results land in window.result and window.verdict. */
+const body = `
+  const now = () => performance.now();
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const about = g => { const last = g.moves[g.moves.length - 1], seen = new Map(); for (const k of g.keys) seen.set(k, (seen.get(k) || 0) + 1); return { seen, hot: !!(last && last.captured), last: last ? last.to : -1 }; };
+  const FOES = {
+    random: (c, r) => { const l = c.legal(); return l[Math.floor(r() * l.length)]; },
+    greedy: (c, r) => { const l = c.legal().map(m => ({ m, s: (N.VAL[c.b[m >> 7 & 127] & 7]) + r() * 50 })); l.sort((a, b) => b.s - a.s); return l[0].m; },
+    depth1: (c, r) => { const l = N.analyse(c, 1); l.forEach(x => x.s += r() * 30); l.sort((a, b) => b.s - a.s); return l[0].m; },
+    // Sees two moves ahead but looks away now and then, roughly like a casual human.
+    casual: (c, r) => { const l = N.analyse(c, r() < 0.25 ? 1 : 2); l.forEach(x => x.s += r() * 90); l.sort((a, b) => b.s - a.s); return r() < 0.07 ? l[Math.floor(r() * Math.min(12, l.length))].m : l[0].m; },
+    depth2: (c, r) => { const l = N.analyse(c, 2); l.forEach(x => x.s += r() * 30); l.sort((a, b) => b.s - a.s); return l[0].m; },
+    depth3: (c, r) => { const l = N.analyse(c, 3); l.forEach(x => x.s += r() * 30); l.sort((a, b) => b.s - a.s); return l[0].m; },
+    pokpong: (c, r, g) => N.finish(N.pokpong(c, r, about(g))).m,
+    hobbes: (c, r, g) => N.finish(N.hobbes(c, r, about(g))).m
+  };
+  onmessage = e => {
+    const { who, foe, seed, fen, tune } = e.data; for (const w in tune || {}) { const { moods, ...rest } = tune[w]; Object.assign(N.MINDS[w], rest); for (const k in moods || {}) Object.assign(N.MINDS[w].moods[k], moods[k]); } const r = rng(seed), g = new CC.Game(fen), side = seed % 2 ? 8 : 0;
+    const o = { who, foe, moves: 0, time: 0, slow: 0, how: {} };
+    let st;
+    while (!(st = g.status()).over && g.moves.length < 260) {
+      const c = g.pos;
+      if (c.turn !== side) { g.play(FOES[foe](c, r, g)); continue; }
+      const t = now(), p = who === 'v9' ? V.finish(V.pokpong(c, r, about(g))) : N.finish(N[who](c, r, about(g)));
+      const ms = now() - t; o.time += ms; o.slow = Math.max(o.slow, ms); o.moves++; o.how[p.how] = (o.how[p.how] || 0) + 1;
+      g.play(p.m);
+    }
+    o.score = st.winner === side ? 1 : st.winner === null || st.winner === undefined ? 0.5 : 0; o.plies = g.moves.length; o.end = st.reason || 'stopped'; o.side = side; o.start = fen; o.uci = g.moves.map(m => m.uci); o.pgn = g.moves.map(m => m.san).join(' ');
+    postMessage(o);
+  };`;
+const $id = i => document.getElementById(i), cut = s => s.slice(0, s.indexOf('/* Runs the engine in a worker')), lanes = () => Math.max(2, Math.min(10, navigator.hardwareConcurrency - 3));
+const table = (id, rows) => { $id(id).innerHTML = '<tr><th></th>' + Object.keys(Object.values(rows)[0]).map(k => `<th>${k}</th>`).join('') + '</tr>' + Object.entries(rows).map(([k, r]) => `<tr><td>${k}</td>${Object.values(r).map(v => `<td>${v}</td>`).join('')}</tr>`).join(''); return rows; };
+async function spar(games, foes, whos, fens) {
+  const [chess, now, then] = await Promise.all(['../js/chess.js', '../js/engine.js', 'engine-v9.js'].map(u => fetch(u, { cache: 'no-store' }).then(r => r.text())));
+  const src = chess + ';' + cut(now) + ';const N=EngineCore(CC);const V=(' + cut(then).slice(cut(then).indexOf('function EngineCore')).replace('function EngineCore', 'function').trim() + ')(CC);' + body;
+  const url = URL.createObjectURL(new Blob([src])), jobs = [], all = [];
+  for (const foe of foes || ['greedy', 'depth1', 'casual', 'depth2']) for (const who of whos || ['pokpong', 'hobbes']) for (let i = 0; i < games; i++) jobs.push({ who, foe, seed: 1000 + i, fen: fens && fens[i % fens.length], tune: window.tune });
+  const total = jobs.length;
+  await Promise.all(Array.from({ length: lanes() }, () => new Promise((done, no) => {
+    const w = new Worker(url), next = () => { const j = jobs.shift(); j ? w.postMessage(j) : (w.terminate(), done()); };
+    w.onmessage = e => { all.push(e.data); $id('sum').textContent = all.length + ' of ' + total; next(); };
+    w.onerror = e => { $id('sum').textContent = e.message; no(e); };
+    next();
+  })));
+  const rows = {};
+  for (const o of all) {
+    const k = o.who + ' against ' + o.foe, r = rows[k] = rows[k] || { games: 0, w: 0, d: 0, l: 0, points: 0, moves: 0, ms: 0, slow: 0, ends: {}, how: {} };
+    r.games++; r.points += o.score; r[o.score === 1 ? 'w' : o.score ? 'd' : 'l']++; r.moves += o.moves; r.ms += o.time; r.slow = Math.round(Math.max(r.slow, o.slow)); r.ends[o.end] = (r.ends[o.end] || 0) + 1; for (const h in o.how) r.how[h] = (r.how[h] || 0) + o.how[h];
+  }
+  for (const r of Object.values(rows)) { r.ms = +(r.ms / r.moves).toFixed(1); const p = Math.min(0.99, Math.max(0.01, r.points / r.games)); r.elo = Math.round(-400 * Math.log10(1 / p - 1)); r.ends = JSON.stringify(r.ends); r.how = JSON.stringify(r.how); }
+  window.all = all;
+  return window.result = table('out', rows);
+}
+/* Stockfish 10 over every position of every game. For each side: the average loss in hundredths of a pawn, how often a move throws away a good part of
+   the chance to win, how often a piece that was there for the taking was taken. Positions that are decided already do not count. */
+const chance = s => 100 / (1 + Math.exp(-0.00368 * s));
+async function judge(list, nodes) {
+  list = (list || window.all).slice(); nodes = nodes || 60000;
+  const total = list.length, src = await fetch('https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js').then(r => r.text()), url = URL.createObjectURL(new Blob([src]));
+  let done = 0;
+  await Promise.all(Array.from({ length: Math.min(lanes(), total) }, async () => {
+    const w = new Worker(url); let tell = null, s = 0;
+    w.onmessage = e => { const t = String(e.data), m = /score (cp|mate) (-?\d+)/.exec(t); if (m) s = m[1] === 'cp' ? Math.max(-1000, Math.min(1000, +m[2])) : +m[2] > 0 ? 1000 : -1000; if (/^bestmove/.test(t)) tell(s); };
+    w.postMessage('uci');
+    for (let o; (o = list.shift());) {
+      const at = [];
+      for (let i = 0; i <= o.uci.length; i++) at.push(await new Promise(r => { tell = r; s = i === o.uci.length && /mate/.test(o.end) ? -1000 : 0; w.postMessage(`position ${o.start ? 'fen ' + o.start : 'startpos'}${i ? ' moves ' + o.uci.slice(0, i).join(' ') : ''}`); w.postMessage('go nodes ' + nodes); }));
+      o.loss = o.uci.map((u, i) => { const best = at[i], got = -at[i + 1]; return { best, cp: Math.max(0, best - got), drop: Math.max(0, chance(best) - chance(got)) }; });
+      $id('sum').textContent = `judged ${++done} of ${total}`;
+    }
+    w.terminate();
+  }));
+  return total;
+}
+function verdict(list) {
+  const rows = {};
+  for (const o of list || window.all) for (const me of [true, false]) {
+    const k = me ? o.who : 'his opponent (' + o.foe + ')', r = rows[k] = rows[k] || { moves: 0, cpl: 0, n: 0, slips: 0, mistakes: 0, blunders: 0, games: 0 };
+    r.games++;
+    o.loss.forEach((l, i) => { if ((i % 2 === 0) !== ((o.side === 0) === me)) return; r.moves++; if (Math.abs(l.best) > 900) return; r.n++; r.cpl += l.cp; if (l.drop >= 20) r.blunders++; else if (l.drop >= 10) r.mistakes++; else if (l.drop >= 5) r.slips++; });
+  }
+  for (const r of Object.values(rows)) { r.cpl = Math.round(r.cpl / r.n); for (const k of ['slips', 'mistakes', 'blunders']) r[k] = (r[k] / r.n * 100).toFixed(1) + '%'; }
+  return window.verdict9 = table('out2', rows);
+}
+async function recall(times) {
+  const [chess, now] = await Promise.all(['../js/chess.js', '../js/engine.js'].map(u => fetch(u, { cache: 'no-store' }).then(r => r.text())));
+  const [CC, N, GAMES] = new Function(chess + ';' + cut(now) + ';return [CC, EngineCore(CC), BOT_GAMES]')(), rows = {};
+  for (const who in GAMES) GAMES[who].forEach((g, i) => {
+    const sans = g.m.split(' '), side = g.side === 'b' ? 8 : 0, r = rows[`${who}, game ${i + 1}`] = { moves: 0, whole: 0, same: 0 }, until = g.result === 'lost' && g.m.endsWith('#') ? sans.length - 2 : sans.length;
+    for (let n = 0; n < times; n++) {
+      const G = new CC.Game(); let ok = true;
+      for (let k = 0; k < until && ok; k++) {
+        const m = G.pos.fromSan(sans[k]);
+        if (G.pos.turn !== side) { G.play(m); continue; }
+        const p = N.finish(N[who](G.pos, Math.random, {}));
+        r.moves++; if (p.m === m) { r.same++; G.play(m); } else ok = false;
+      }
+      r.whole += ok;
+    }
+    r.whole = Math.round(r.whole / times * 100) + '%'; r.same = (r.same / r.moves * 100).toFixed(1) + '%';
+  });
+  return table('out', rows);
+}
+// The six real games.
+async function real(who) {
+  const [chess, now] = await Promise.all(['../js/chess.js', '../js/engine.js'].map(u => fetch(u, { cache: 'no-store' }).then(r => r.text())));
+  const E = new Function(chess + ';' + cut(now) + ';return [CC, BOT_GAMES]')(), CC = E[0];
+  const list = E[1][who].map(g => { const G = new CC.Game(); for (const s of g.m.split(' ')) G.play(G.pos.fromSan(s)); return { who: 'the real ' + who, foe: 'real players', side: g.side === 'b' ? 8 : 0, uci: G.moves.map(m => m.uci), end: 'checkmate' }; });
+  await judge(list); window.sixgames = list; return verdict(list);
+}
+</script></body></html>

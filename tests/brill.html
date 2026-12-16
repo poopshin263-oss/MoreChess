@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess: brilliant and great moves</title>
+<style>body { font: 15px/1.5 system-ui; margin: 24px; max-width: 900px; } pre { white-space: pre-wrap; background: #eefcfa; padding: 12px; border-radius: 8px; } .bad { color: #c0213b; }</style></head><body>
+<h1>Brilliant and great moves</h1><p id="sum">Working</p><pre id="out"></pre>
+<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script>const sleep = ms => new Promise(r => setTimeout(r, ms));</script><script src="../js/stock.js"></script><script src="../js/classify.js"></script>
+<script>
+/* Each case is a game, the move to look at (by its number in the list, from 0), and what Stockfish and Classify have to call it: 'brilliant', 'great', false for
+   anything but brilliant, 'none' for neither brilliant nor great, or null for whatever they like (only shown). Then a few checks of the rules that need no search. */
+const CASES = [
+  ['The ICBM knight sacrifice', null, 'e4 d5 Nf3 dxe4 Ng5 Nf6 d3 exd3 Bxd3 h6 Nxf7', 10, 'brilliant'],
+  ['The Vienna Gambit pawn', null, 'e4 e5 Nc3 Nf6 f4', 4, 'great'],
+  ['The King’s Gambit pawn', null, 'e4 e5 f4', 2, 'great'],
+  ['The Evans Gambit pawn', null, 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4', 6, 'great'],
+  ['The Danish Gambit pawn', null, 'e4 e5 d4 exd4 c3', 4, 'great'],
+  ['The Fried Liver knight', null, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7', 10, 'great'],
+  ['The Damiano knight', null, 'e4 e5 Nf3 f6 Nxe5', 4, 'great'],
+  ['Légal’s queen sacrifice', null, 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5', 8, 'great'],
+  ['The Smith-Morra trap: Bxf7+', null, 'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 Nf6 e5 Nxe5 Nxe5 dxe5 Bxf7+', 16, 'brilliant'],
+  ['Shin’s Caro-Kann: Bxf7+', null, 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 h6 Nf3 Nf6 Nxf6+ exf6 Bc4 c5 O-O cxd4 c3 dxc3 Bxf7+', 18, null],
+  ['Shin’s three pieces at once: Nxe5', null, 'e4 e5 Nf3 d5 exd5 Qxd5 Nc3 Qd6 Bb5+ c6 Bc4 b5 Bb3 a5 a3 Ba6 O-O b4 Nxe5', 18, null],
+  ['The Queen’s Gambit is no sacrifice', null, 'd4 d5 c4', 2, false],
+  ['A plain first move', null, 'e4', 0, 'none'],
+  ['The Opera Game: Qb8+', null, 'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+', 30, 'brilliant'],
+  ['Lasker and Bauer: Bxh7+', null, 'f4 d5 e3 Nf6 b3 e6 Bb2 Be7 Bd3 b6 Nc3 Bb7 Nf3 Nbd7 O-O O-O Ne2 c5 Ng3 Qc7 Ne5 Nxe5 Bxe5 Qc6 Qe2 a6 Nh5 Nxh5 Bxh7+', 28, 'brilliant'],
+  ['Lasker and Bauer: Bxg7', null, 'f4 d5 e3 Nf6 b3 e6 Bb2 Be7 Bd3 b6 Nc3 Bb7 Nf3 Nbd7 O-O O-O Ne2 c5 Ng3 Qc7 Ne5 Nxe5 Bxe5 Qc6 Qe2 a6 Nh5 Nxh5 Bxh7+ Kxh7 Qxh5+ Kg8 Bxg7', 32, 'brilliant'],
+  ['A passed pawn pushed into a rook', '3r2k1/5ppp/3P4/8/8/8/5PPP/2R3K1 w - - 0 1', 'd7', 0, false],
+  ['A rook, because a queen would stalemate', '8/6P1/8/8/8/8/2K5/k7 w - - 0 1', 'g8=R', 0, 'brilliant'],
+  ['A queen that stalemates throws the win away', '8/6P1/8/8/8/8/8/k1K5 w - - 0 1', 'g8=Q', 0, false],
+  ['A queen when a queen is best', '8/6P1/8/8/8/8/8/1k1K4 w - - 0 1', 'g8=Q', 0, false],
+  ['Hanging a rook to threaten mate in one, when mate in one is there already', '6k1/5ppp/3p4/8/8/8/5PPP/3QR1K1 w - - 0 1', 'Re5', 0, false]
+];
+const fits = (r, want) => want === null || (want === 'none' ? !r.kind || (r.kind !== 'brilliant' && r.kind !== 'great') : want === false ? r.kind !== 'brilliant' : r.kind === want);
+const tell = r => `${r.kind || 'no mark'}${r.why ? ' (' + r.why + (r.gambit ? ', ' + r.gambit : '') + ')' : ''}, ${r.s} / ${r.p}`;const out = [], bad = [];
+const say = (ok, text) => { out.push((ok ? '' : '✗ ') + text); if (!ok) bad.push(text); document.getElementById('out').textContent = out.join('\n'); };
+(async () => {
+  // The rule without a search.
+  { const E = EngineCore(CC), c = new CC.Chess('6k1/5ppp/3p4/8/8/8/5PPP/3QR1K1 w - - 0 1'), m = c.fromSan('Re5'), f = E.facts(c, m);
+    say(f.given > 0 && f.threat, `Re5 offers the rook (${f.given}) and threatens mate in one (${f.threat})`);
+    say(E.brilliant({ p: 300, best: 300, fall: 2, other: 350, queen: null, taken: false }, f, {}, 0) === '', 'A hung piece and a mate threat is no sacrifice when the answer does not take it');
+    say(E.brilliant({ p: 300, best: 300, fall: 2, other: 350, queen: null, taken: true }, f, {}, 0) === 'sacrifice', 'but it is when the best answer takes it');
+    say(E.brilliant({ p: E.MATE - 5, best: E.MATE - 5, fall: 0, other: 350, queen: null }, f, {}, 0) === 'sacrifice', 'and always when it mates by force');
+    say(E.brilliant({ p: E.MATE - 11, best: E.MATE - 1, fall: 0, other: E.MATE - 1, queen: null }, f, {}, 0) === '', 'A slower mate than the one that was there is not brilliant');
+    const g = new CC.Chess(), q = g.fromSan('e4'); say(E.brilliant({ p: 30, fall: 0, other: 25, queen: null }, E.facts(g, q), {}, 0) === '', '1.e4 gives nothing');
+    say(E.brilliant({ p: -40, fall: 7, other: 30, queen: null }, E.facts(g, q), { gambit: 'Test Gambit' }, 0) === '', 'The pawn of a gambit is never brilliant');
+    say(E.great(-40, 30, { f: E.facts(g, q), fall: 7, many: 20, gambit: 'Test Gambit', book: true }, 0) === 'gambit', 'but great, when it is no mistake');
+    say(E.great(-200, 30, { f: E.facts(g, q), fall: 20, many: 20, gambit: 'Test Gambit', book: true }, 0) === '', 'and nothing when it is one');
+    const play = (line, last) => { const x = new CC.Game(); for (const s of line.split(' ')) x.playSan(s); return [x.pos, x.pos.fromSan(last)]; };
+    { const [p, m] = play('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5', 'Nxf7'), f = E.facts(p, m);
+      say(f.given > 0, `Nxf7 in the Fried Liver offers the knight (${f.given})`);
+      say(E.brilliant({ p: 60, best: 60, fall: 0, other: 20, queen: null }, f, { gambit: 'Fried Liver Attack', plain: 'Fried Liver Attack' }, 0) === '', 'A famous trap from the books is not brilliant');
+      say(E.great(60, 20, { f, fall: 0, many: 40, gambit: 'Fried Liver Attack', plain: 'Fried Liver Attack', book: true }, 0) === 'trap', 'but great'); }
+    { const [p, m] = play('e4 e5 Nf3 d5 exd5 Qxd5 Nc3 Qd6 Bb5+ c6 Bc4 b5 Bb3 a5 a3 Ba6 O-O b4', 'Nxe5'), f = E.facts(p, m);
+      say(f.given >= 300, `Nxe5 leaves three pieces standing, and that is an offer though two of them stood there already (${f.given})`); }
+    { const [p, m] = play('e4 e5 Nc3 Nf6 f4', 'exf4'), f = E.facts(p, m); say(!f.given && !f.pawn, 'Taking a gambit pawn gives nothing'); }
+    { const p = new CC.Chess('3r2k1/5ppp/3P4/8/8/8/5PPP/2R3K1 w - - 0 1'), f = E.facts(p, p.fromSan('d7')); say(f.pawn >= 90 && f.passer, `d7 gives a passed pawn (${f.pawn}, ${f.passer})`); }
+    say(E.brilliant({ p: 400, best: 400, fall: 0, other: 50, queen: null }, Object.assign({}, E.NONE, { pawn: 100, passer: true }), {}, 0) === 'passer', 'A passed pawn given up when nothing else wins is brilliant');
+    say(E.brilliant({ p: 400, best: 400, fall: 0, other: 50, queen: null }, Object.assign({}, E.NONE, { pawn: 100 }), {}, 0) === '', 'any other pawn is not');
+    say(E.great(400, 50, { f: Object.assign({}, E.NONE, { pawn: 100 }), fall: 0, many: 30, hidden: false }, 0) === 'pawn', 'but it is great');
+    say(E.great(200, 60, { f: Object.assign({}, E.NONE, { big: 1, alt: 1 }), fall: 0, many: 30, cap: true, kept: 0, bigger: 20, hidden: false }, 0) === 'smaller', 'Taking a smaller piece is great when taking the bigger one is worse');
+    say(E.great(200, 40, { f: Object.assign({}, E.NONE, { alt: 1 }), fall: 0, many: 30, cap: true, kept: 0, hidden: false }, 0) === 'capture', 'and so is the right one of several captures');
+    say(E.great(200, 40, { f: Object.assign({}, E.NONE, { alt: 1 }), fall: 0, many: 30, cap: true, kept: 330, hidden: true }, 0) === '', 'but not taking what was simply there');
+    say(E.great(E.MATE - 9, 300, { f: E.NONE, fall: 0, many: 30, hidden: false }, 0) === 'mate', 'A quiet move into a mating net is great');
+    say(E.great(E.MATE - 9, 300, { f: E.NONE, fall: 0, many: 30, check: true, hidden: false }, 0) === '', 'a check that anybody sees is not');
+    // A counter-attack: attacking a piece of the same kind while one's own hangs is never brilliant, however well it works, but it can be great
+    { const c = new CC.Chess('4k1q1/8/2n5/8/3Q4/8/8/4KB2 w - - 0 1'); say(E.counter(c, c.fromSan('Bc4')) && E.facts(c, c.fromSan('Bc4')).counter && !E.counter(c, c.fromSan('Qd5')), 'Bc4 attacks the black queen while the white one hangs: a counter-attack. Qd5 is not one'); }
+    { const [p, m] = play('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5', 'Nxf7'); say(!E.facts(p, m).counter, 'A plain sacrifice like the Fried Liver knight is no counter-attack'); }
+    say(E.brilliant({ p: E.MATE - 5, best: E.MATE - 5, fall: 0, other: 350, queen: null, taken: true }, Object.assign({}, E.NONE, { given: 900, counter: true }), {}, 0) === '', 'A counter-attack is never brilliant, even when it mates by force');
+    say(E.great(E.MATE - 9, 300, { f: Object.assign({}, E.NONE, { counter: true }), fall: 0, many: 30, hidden: false }, 0) === 'mate', 'but it can still be great');
+    say(E.great(150, -50, { f: E.NONE, fall: 0, many: 12, few: true, hidden: true }, 0) === 'ending', 'The one move that wins an ending is great');
+    say(E.great(150, -50, { f: E.NONE, fall: 0, many: 12, lever: true, hidden: true }, 0) === 'break', 'and so is the right pawn break');
+    const s = new CC.Chess('8/6P1/8/8/8/8/2K5/k7 w - - 0 1'), r = E.facts(s, s.fromSan('g8=R')); say(r.queen !== null && r.stale, 'A queen on g8 would stalemate'); }
+  // The engine of the site, for when Stockfish cannot be loaded.
+  { const E = EngineCore(CC);
+    for (const [name, start, line, i, want] of CASES) {
+      const g = start ? new CC.Game(start) : new CC.Game(); for (const s of line.split(' ')) g.playSan(s);
+      const c = new CC.Game(g.start); for (const m of g.moves.slice(0, i)) c.playUci(m.uci);
+      const k = g.keys[i + 1], it = E.grade(c.pos, c.pos.fromUci(g.moves[i].uci), i ? g.moves[i - 1].to : -1, { ply: i, book: OPENING_INDEX.book.has(k) || TRAPS.has(k), gambit: GAMBITS.get(k) || null, plain: PLAIN_TRAPS.get(k) || null, ms: 160, deep: 1100 });
+      let r; do r = it.next(); while (!r.done); r = r.value;
+      // Lasker's attack, Shin's and the Fried Liver are deeper than this little engine can see in a second, so they are only shown.
+      const ok = (/Lasker|Shin|Fried/.test(name) || fits(r, want)) && (!/stalemates/.test(name) || r.kind === 'blunder');
+      say(ok, `Without Stockfish, ${name}: ${g.moves[i].san} → ${tell(r)}`);
+      await sleep(0);
+    }
+  }
+  say(await Stock.best(), 'Stockfish is ready: ' + Stock.name);
+  for (const [name, start, line, i, want] of CASES) {
+    const g = start ? new CC.Game(start) : new CC.Game(); for (const s of line.split(' ')) if (!g.playSan(s)) { say(false, name + ': cannot play ' + s); break; }
+    const t = performance.now(), r = await Classify.one({ start: g.start, moves: g.moves, keys: g.keys }, i, { rank: 0 });
+    const ok = !!r && fits(r, want) && (!/stalemates/.test(name) || r.kind === 'blunder');
+    say(ok, `${name}: ${g.moves[i].san} → ${r ? tell(r) : 'no answer'}, ${Math.round(performance.now() - t)} ms`);
+  }
+  document.getElementById('sum').textContent = `${out.length - bad.length} passed, ${bad.length} failed`;
+  window.DONE = { pass: out.length - bad.length, bad };
+})();
+</script></body></html>

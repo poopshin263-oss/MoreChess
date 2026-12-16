@@ -1,0 +1,7 @@
+﻿<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Frame</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#777}iframe{border:0;position:absolute;top:0;transform-origin:0 0;background:#fff}</style></head><body><script>
+// The site at any size, drawn small enough to be seen whole; several pages side by side: ?w=390&h=844&go=home,play,puzzles
+const q = new URLSearchParams(location.search), w = +q.get('w') || 1300, h = +q.get('h') || 860, gos = (q.get('go') || 'home').split(','), k = Math.min(innerWidth / (w * gos.length), innerHeight / h, 1);
+const F = gos.map((go, i) => { const f = document.createElement('iframe'); f.width = w; f.height = h; f.src = '../index.html?' + Math.random() + '#' + go; f.style.left = i * w * k + 'px'; f.style.transform = `scale(${k})`; document.body.append(f); return f; });
+const W = (i = 0) => F[i].contentWindow, G = (s, i = 0) => W(i).eval(s), D = (i = 0) => W(i).document, ALL = s => F.map((f, i) => { try { return G(s, i); } catch (e) { return String(e); } });
+const WIDE = () => ALL("document.documentElement.scrollWidth+'/'+innerWidth");
+</script></body></html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess content tests</title>
+<style>body{font:15px/1.5 system-ui;margin:24px}li.bad{color:#c0143c;font-weight:700}li.ok{color:#167a4a}</style></head>
+<body><h1>MoreChess content tests</h1><p id="sum">Running…</p><ol id="out"></ol>
+<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script src="../js/talk.js"></script><script src="../js/sound.js"></script><script src="../js/rate.js"></script>
+<script>
+const E = EngineCore(CC), out = document.getElementById('out'), fails = [];
+let pass = 0;
+function t(name, ok, note) {
+  ok ? pass++ : fails.push(name + ' ' + (note || ''));
+  const li = document.createElement('li'); li.className = ok ? 'ok' : 'bad'; li.textContent = name + (note ? ': ' + note : ''); out.append(li);
+}
+const wait = () => new Promise(r => setTimeout(r, 0));
+async function run() {
+  // Every player move in every puzzle must be clearly the best move, and mates must be real.
+  for (const [i, p] of PUZZLES.entries()) {
+    const g = new CC.Game(p.fen), mateIn = /in (one|two|three)/.exec(p.goal);
+    t(`Puzzle ${i + 1} starts legally`, !g.status().over && !g.pos.attacked(g.pos.kings[(g.pos.turn ^ 8) >> 3], g.pos.turn) && g.pos.fen().split(' ')[2] === p.fen.split(' ')[2], p.title);
+    for (let k = 0; k < p.sol.length; k++) {
+      const m = g.pos.fromUci(p.sol[k]);
+      if (m === null) { t(`Puzzle ${i + 1} move ${k + 1} is legal`, false, p.sol[k]); break; }
+      if (k % 2 === 0) {
+        const depth = p.title === 'Three small friends' ? 9 : mateIn ? 5 : 4;
+        const lines = E.analyse(g.pos, depth, 9000), rest = lines.filter(l => l.m !== m), me = lines.find(l => l.m === m);
+        const promoTwin = rest.filter(l => !(CC.promo(l.m) && CC.from(l.m) === CC.from(m) && l.s > E.MATE - 50));
+        const gap = me.s - promoTwin[0].s;
+        t(`Puzzle ${i + 1} "${p.title}" move ${k + 1} ${p.sol[k]}`, lines[0].s === me.s && gap >= 130, `score ${me.s}, next best ${CC.uci(promoTwin[0].m)} ${promoTwin[0].s}, depth ${lines.depth}`);
+      }
+      g.play(m);
+      await wait();
+    }
+    if (mateIn) t(`Puzzle ${i + 1} ends in mate in ${mateIn[1]}`, g.status().reason === 'checkmate' && p.sol.length === { one: 1, two: 3, three: 5 }[mateIn[1]]);
+  }
+  for (const o of OPENINGS) {
+    const g = new CC.Game();
+    let bad = '';
+    for (const [san] of o.line) if (!g.playSan(san)) { bad = san; break; } else if (g.moves.at(-1).san !== san) { bad = san + ' should be ' + g.moves.at(-1).san; break; }
+    t(`Opening ${o.name} is legal`, !bad, bad || openingName(g));
+    const last = o.line.length - 1;
+    t(`Opening ${o.name} ends on the learner's move`, o.side === (last % 2 ? 'b' : 'w') || o.id === 'italian');
+    const sc = E.evaluate(g.pos) * (g.pos.turn ? -1 : 1);
+    // The Fried Liver gives a whole knight for the attack and the Benko a pawn for open files, so there the count may be lower.
+    t(`Opening ${o.name} is level`, Math.abs(sc) < ({ 'fried-liver': 260, benko: 200, budapest: 200 }[o.id] || 130) || g.status().reason === 'checkmate', 'score ' + sc);
+  }
+  // Variations: legal, written the usual way, with a text for every move, and they leave the main line where they say.
+  for (const v of VARIATIONS) {
+    const g = new CC.Game(), o = opening(v.parent); let bad = '';
+    for (const [san, text] of v.line) if (!g.playSan(san) || g.moves.at(-1).san !== san || !text) { bad = san; break; }
+    if (v.line.slice(0, v.at).some((m, i) => m[0] !== o.line[i][0]) || (o.line[v.at] && o.line[v.at][0] === v.line[v.at][0])) bad = bad || 'does not leave the line at ' + v.at;
+    t(`${o.name}: ${v.name}`, !bad && v.own.length >= 4, bad || v.own.length + ' moves of its own');
+  }
+  t('Every variation has its own name', new Set(VARIATIONS.map(v => v.id)).size === VARIATIONS.length, VARIATIONS.length + ' variations');
+  // Names: every line can be played and no position has two names.
+  { const twice = new Set(), seen = new Map(); let broken = ''; for (const [n, l] of OPENING_NAMES) { const g = new CC.Game(); for (const s of l.split(' ')) if (!g.playSan(s)) { broken = n + ' at ' + s; break; } const k = g.keys.at(-1); if (seen.has(k) && seen.get(k) !== n) twice.add(n + ' = ' + seen.get(k)); seen.set(k, n); }
+    t('Every named opening is legal', !broken, broken || OPENING_NAMES.length + ' names'); t('No position has two names', !twice.size, [...twice].join()); t('The live indicator knows more than 350 openings', OPENING_INDEX.map.size > 350, String(OPENING_INDEX.map.size)); }
+  // A trap out of a textbook is never great, whoever plays it: it is in the book.
+  { const jobs = [], hits = []; for (const text of TRAP_LINES) { const g = new CC.Game(); for (const [i, s] of text.split(' ').entries()) { g.playSan(s); jobs.push([text, i, s, TRAPS.has(g.keys.at(-1)) || OPENING_INDEX.book.has(g.keys.at(-1))]); } } for (const j of jobs) if (!j[3]) hits.push(j[2]); t('Every move of every famous trap counts as known', !hits.length, jobs.length + ' moves, ' + hits.join()); }
+  // The books know the answer to a famous slip where a lesson teaches it, so Classify and the films call it great together.
+  { const a = [...OPENING_INDEX.slips.values()].filter(s => s.answer).map(s => s.slip + ' ' + s.answerSan).join(', '); t('The books know how to punish Ngf6 in the Caro-Kann and cxb5 in the Queen’s Gambit', a === 'Ngf6 Nd6#, cxb5 Qf3', a); }
+  // Every gambit can be played, and its last move really leaves something to take.
+  { const broken = [], free = [];
+    for (const [n, text] of GAMBIT_LINES) {
+      const c = new CC.Chess(); let ok = true;
+      for (const s of text.split(' ')) { const m = c.fromSan(s); if (m === null) { ok = false; break; } c.make(m); }
+      if (!ok) { broken.push(n); continue; }
+      if (!c.legal().some(x => c.b[CC.to(x)])) free.push(n);
+      if (GAMBITS.get(c.key()) !== n) broken.push(n + ' (named ' + GAMBITS.get(c.key()) + ')');
+    }
+    t('Every gambit can be played', !broken.length, broken.join() || GAMBIT_LINES.length + ' gambits'); t('Every gambit leaves something to take', !free.length, free.join() || 'yes'); t('The Queen’s Gambit is no gambit here', !GAMBIT_LINES.some(([n]) => /Queen’s Gambit$/.test(n)), 'right'); }
+  // Pokpong never repeats a line in one game, and the chances are right.
+  const N = 30000, tally = {};
+  let repeat = false;
+  for (let i = 0; i < N; i++) {
+    const k = new PokTalk(), said = [];
+    for (const kind of ['start', 'botMates', 'botMated', 'botGood', 'playerGood']) { const l = k.say(kind); tally[l] = (tally[l] || 0) + 1; said.push(l); }
+    if (i < 3000) {
+      for (let j = 0; j < 200; j++) for (const l of [k.say('botGood'), k.say('playerGood'), k.maybeAnytime(), k.maybeBeforeMove()]) if (l) said.push(l);
+      if (new Set(said).size !== said.length) repeat = true;
+    }
+  }
+  t('No line is ever repeated within a game (3,000 games of 200 chances each)', !repeat);
+  for (const kind of ['start', 'botMates', 'botMated', 'botGood', 'playerGood']) for (const l of POK_LINES[kind]) {
+    const want = 1 / POK_LINES[kind].length;
+    t(`Chance of "${l}"`, Math.abs(tally[l] / N - want) < 0.012, (tally[l] / N * 100).toFixed(2) + '%');
+  }
+  // Sounds: audible, not clipped, short for knocks, silent at the end.
+  for (const [n, r] of Object.entries(Sound.RECIPES)) {
+    const d = Sound.render(r); let peak = 0, bad = false;
+    for (const v of d) { if (!isFinite(v)) bad = true; peak = Math.max(peak, Math.abs(v)); }
+    t(`Sound ${n}`, !bad && peak > 0.05 && peak < 0.98 && Math.abs(d.at(-1)) < 0.001, `peak ${peak.toFixed(2)}, ${(d.length / 44100).toFixed(2)} s`);
+  }
+  /* The board is soft wood: a warm thock with nothing glassy in it. In the first 15 ms nearly all of the knock lies under 1200 Hz, the tok between 700 and
+     1200 Hz and the body of the wood under it, and next to nothing is left above 3 kHz, none of it a ring between 6 and 14 kHz; between 15 and 45 ms the
+     second touch brings the tok back; after that it is over, far softer than the knock, so it never rings on. */
+  const fft = (re, im) => { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } } for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const h = len / 2, ur = re[i + k], ui = im[i + k], vr = re[i + k + h] * cr - im[i + k + h] * ci, vi = re[i + k + h] * ci + im[i + k + h] * cr; re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + h] = ur - vr; im[i + k + h] = ui - vi; const c = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = c; } } } };
+  // Energy in each band from `t0` to `t1` seconds, and in all of them together.
+  const bands = (d, t0, t1, list) => { const N = 8192, a = Math.round(t0 * 44100), n = Math.round((t1 - t0) * 44100), re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < n; i++) re[i] = (d[a + i] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); fft(re, im);
+    const e = list.map(([lo, hi]) => { let s = 0; for (let k = Math.ceil(lo * N / 44100); k < hi * N / 44100; k++) s += re[k] ** 2 + im[k] ** 2; return s; }); let all = 0; for (let k = Math.ceil(250 * N / 44100); k < 14000 * N / 44100; k++) all += re[k] ** 2 + im[k] ** 2; return [e.map(v => v / all), all]; };
+  const TOK = [700, 1200], RING = [6000, 14000], LOW = [250, 700], CLACK = [1200, 3500], HIGH = [3000, 14000], pc = v => Math.round(v * 100) + '%';
+  for (let k = 0; k < 7; k++) {
+    const d = Sound.render(Sound.RECIPES.move, k), [[tok, ring, low, high], head] = bands(d, 0, 0.015, [TOK, RING, LOW, HIGH]), [[back]] = bands(d, 0.015, 0.045, [TOK]), [[lateRing], tail] = bands(d, 0.045, 0.12, [RING]), fall = 10 * Math.log10(tail / 75 / (head / 15));
+    t(`Move, take ${k + 1}, is a soft wooden thock`, tok > 0.3 && tok + low > 0.8 && high < 0.05 && ring < 0.02 && back > 0.25 && lateRing < 0.05 && fall < -25,
+      `first 15 ms: tok ${pc(tok)}, wood ${pc(low)}, above 3 kHz ${pc(high)}, ring ${pc(ring)}; second touch: tok ${pc(back)}; after 45 ms: ring ${pc(lateRing)}, ${fall.toFixed(1)} dB`);
+    await wait();
+  }
+  for (let k = 0; k < 5; k++) {
+    const d = Sound.render(Sound.RECIPES.capture, k), [[clack, high]] = bands(d, 0, 0.015, [CLACK, RING]), [[ring]] = bands(d, 0.015, 0.045, [RING]);
+    t(`Capture, take ${k + 1}, is a wooden clack with no ring`, clack > 0.35 && high < 0.05 && ring < 0.03, `first 15 ms: clack ${pc(clack)}, above 6 kHz ${pc(high)}; then ring ${pc(ring)}`); await wait();
+  }
+  const until = d => { let pk = 0, last = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); d.forEach((v, i) => { if (Math.abs(v) > pk * 0.1) last = i; }); return last / 44.1; };
+  for (const n of ['tap', 'tab', 'tick', 'pick', 'premove', 'snap', 'notch']) { const ms = until(Sound.render(Sound.RECIPES[n])); t(`${n} is over in a blink`, ms < 45, Math.round(ms) + ' ms'); }
+  document.getElementById('sum').textContent = `${pass} passed, ${fails.length} failed`;
+  window.result = { pass, fails };
+}
+run();
+</script></body></html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess: do the ratings in the videos agree with Classify?</title>
+<style>body { font: 15px/1.5 system-ui; margin: 24px; } td { padding: 2px 14px 2px 0; }</style></head><body>
+<h1>Ratings in the videos and in Classify</h1><table id="out"></table>
+<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/art.js"></script><script src="../js/sound.js"></script><script src="../js/talk.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script src="../js/motion.js"></script><script src="../js/pokpong.js"></script><script src="../js/rate.js"></script><script src="../js/board.js"></script><script src="../js/core.js"></script><script src="../js/stock.js"></script><script src="../js/classify.js"></script><script src="../js/lessons.js"></script><script src="../js/special.js"></script><script src="../js/acts.js"></script><script src="../js/video.js"></script>
+<script>
+// Every move that a video rates is played again and handed to Classify. The two must not contradict each other.
+window.RES = [];
+(async () => {
+  const want = [];
+  for (const id in LESSONS) {
+    const V = Video.compile(id);
+    for (const s of V.segs) for (const i of s.items) if (i.k === 'rate') { const tr = [...V.trans].reverse().find(t => t.t < i.t); want.push({ id, kind: i.kind, sans: V.states[tr.b].sans }); }
+  }
+  window.N = want.length;
+  for (const w of want) {
+    const g = new CC.Game(); for (const s of w.sans) g.playSan(s);
+    let last; const all = [];
+    await Classify.run(g, () => true, (i, r) => { all[i] = r; });
+    last = all[g.moves.length - 1];
+    RES.push({ id: w.id, move: w.sans[w.sans.length - 1], video: w.kind, classify: last && last.kind || null, others: all.map((r, i) => r && r.kind && i < all.length - 1 ? `${w.sans[i]}:${r.kind}` : '').filter(Boolean).join(' '), r: last });
+    document.getElementById('out').insertAdjacentHTML('beforeend', `<tr><td>${w.id}</td><td>${w.sans[w.sans.length - 1]}</td><td>${w.kind}</td><td>${last && last.kind || '-'}</td><td>${RES[RES.length - 1].others}</td></tr>`);
+  }
+  window.DONE = true;
+})();
+</script></body></html>

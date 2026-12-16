@@ -1,0 +1,69 @@
+/* The colours of the interface. `data-ui` on the page picks one of six, `data-mode` picks light or dark; boards and pieces keep their own colours.
+   main       the colour itself, with -h a step lighter, -l lighter still, -d darker, -dd darkest, and `deep` for the top of the menu
+   on, on2    text on those; ink, soft, accent   text on everything else
+   page, card, raise, tint, tint2   the surfaces, from the back to the front; line, line-h, lip   their edges
+   Every text colour here reads at 4.5 to 1 or better on the surfaces it is used on. Light violet and white is the look of the house.
+   The names below are declared as colours. A change from one set to another is drawn by Motion.wash in motion.js. */
+@property --main { syntax: "<color>"; inherits: true; initial-value: #6a38e0; }
+@property --main-h { syntax: "<color>"; inherits: true; initial-value: #7a4bee; }
+@property --main-l { syntax: "<color>"; inherits: true; initial-value: #8a5cf5; }
+@property --main-d { syntax: "<color>"; inherits: true; initial-value: #4c20b4; }
+@property --main-dd { syntax: "<color>"; inherits: true; initial-value: #2c1172; }
+@property --deep { syntax: "<color>"; inherits: true; initial-value: #35158a; }
+@property --on { syntax: "<color>"; inherits: true; initial-value: #e2d7ff; }
+@property --on2 { syntax: "<color>"; inherits: true; initial-value: #bba9ea; }
+@property --card { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --raise { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --page { syntax: "<color>"; inherits: true; initial-value: #faf8ff; }
+@property --tint { syntax: "<color>"; inherits: true; initial-value: #f4f0ff; }
+@property --tint2 { syntax: "<color>"; inherits: true; initial-value: #e7dcff; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #e2d8f8; }
+@property --line-h { syntax: "<color>"; inherits: true; initial-value: #cdbcf5; }
+@property --lip { syntax: "<color>"; inherits: true; initial-value: #e6dbfd; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #1d1038; }
+@property --soft { syntax: "<color>"; inherits: true; initial-value: #5f5379; }
+@property --off { syntax: "<color>"; inherits: true; initial-value: #b9acd8; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #4c20b4; }
+@property --ring { syntax: "<color>"; inherits: true; initial-value: #6a38e0; }
+@property --face1 { syntax: "<color>"; inherits: true; initial-value: #e9deff; }
+@property --face2 { syntax: "<color>"; inherits: true; initial-value: #cdb9fb; }
+@property --me1 { syntax: "<color>"; inherits: true; initial-value: #f4efff; }
+@property --me2 { syntax: "<color>"; inherits: true; initial-value: #e0d3fd; }
+@property --press { syntax: "<color>"; inherits: true; initial-value: #2c1172; }
+:root { color-scheme: light; --shade: 44 17 114;
+  --good: #157a4c; --goodbg: #def5e9; --goodink: #0c4a2d; --bad: #c0264c; --badbg: #ffe4ea; --badink: #7a102c; --badtext: #c0264c; --tipbg: #fff1c9; --tipink: #573a00; --star: #b87a00; --starbg: #e6dcfb; --fan: #7a4d00;
+  --sh1: 0 1px 2px rgb(var(--shade) / .07), 0 2px 6px rgb(var(--shade) / .05);
+  --sh2: 0 1px 2px rgb(var(--shade) / .06), 0 6px 18px rgb(var(--shade) / .09);
+  --sh3: 0 2px 4px rgb(var(--shade) / .07), 0 18px 44px rgb(var(--shade) / .16); }
+[data-mode=dark] { color-scheme: dark; --shade: 4 1 14;
+  --good: #58d69b; --goodbg: #143a2a; --goodink: #c5f5dc; --badbg: #4a1526; --badink: #ffd3dd; --badtext: #ff8ba6; --tipbg: #43330c; --tipink: #ffe9ae; --star: #ffc530; --starbg: transparent; --fan: #ffcf6b;
+  --sh1: 0 1px 2px rgb(var(--shade) / .4), 0 2px 6px rgb(var(--shade) / .3);
+  --sh2: 0 1px 2px rgb(var(--shade) / .4), 0 8px 22px rgb(var(--shade) / .45);
+  --sh3: 0 2px 4px rgb(var(--shade) / .4), 0 20px 48px rgb(var(--shade) / .65); }
+
+:root, [data-ui=violet] { --main: #6a38e0; --main-h: #7a4bee; --main-l: #8a5cf5; --main-d: #4c20b4; --main-dd: #2c1172; --deep: #35158a; --on: #e2d7ff; --on2: #bba9ea;
+  --card: #ffffff; --raise: #ffffff; --page: #faf8ff; --tint: #f4f0ff; --tint2: #e7dcff; --line: #e2d8f8; --line-h: #cdbcf5; --lip: #e6dbfd; --ink: #1d1038; --soft: #5f5379; --off: #b9acd8; --accent: #4c20b4; --ring: #6a38e0; --face1: #e9deff; --face2: #cdb9fb; --me1: #f4efff; --me2: #e0d3fd; --press: #2c1172; }
+[data-ui=sky] { --main: #0069cd; --main-h: #287bdb; --main-l: #4c92e9; --main-d: #014f9d; --main-dd: #002a59; --deep: #013872; --on: #cde1fe; --on2: #9cc0f4;
+  --card: #ffffff; --raise: #ffffff; --page: #f7faff; --tint: #edf4ff; --tint2: #d2e4ff; --line: #d0dff4; --line-h: #a9c8f5; --lip: #d1e2fb; --ink: #0c1c33; --soft: #485a75; --off: #a0b4d3; --accent: #014f9d; --ring: #0069cd; --face1: #d5e6ff; --face2: #a7c8f9; --me1: #edf4ff; --me2: #c9defd; --press: #002a59; }
+[data-ui=mint] { --main: #097c56; --main-h: #2f8c67; --main-l: #52a07d; --main-d: #005e3f; --main-dd: #003220; --deep: #00422c; --on: #c6e9da; --on2: #96cbb6;
+  --card: #ffffff; --raise: #ffffff; --page: #f6fbf9; --tint: #ecf6f2; --tint2: #d1eadf; --line: #cfe3da; --line-h: #a6d1bf; --lip: #d0e7dd; --ink: #082118; --soft: #466056; --off: #9ebaae; --accent: #005e3f; --ring: #097c56; --face1: #d3ebe1; --face2: #a4d2bf; --me1: #ecf6f2; --me2: #c8e4d8; --press: #003220; }
+[data-ui=sunset] { --main: #bc4217; --main-h: #cb5732; --main-l: #dd7352; --main-d: #952c00; --main-dd: #571400; --deep: #6d1e01; --on: #f5d9c7; --on2: #dcb49a;
+  --card: #ffffff; --raise: #ffffff; --page: #fdf9f7; --tint: #faf2ec; --tint2: #f2dfd2; --line: #eadad0; --line-h: #dfbea9; --lip: #efddd1; --ink: #28170c; --soft: #685549; --off: #c3aea0; --accent: #952c00; --ring: #bc4217; --face1: #f3e0d4; --face2: #e1bea7; --me1: #faf2ec; --me2: #edd8ca; --press: #571400; }
+[data-ui=rose] { --main: #c32066; --main-h: #d33e76; --main-l: #e45f8c; --main-d: #9a024c; --main-dd: #590129; --deep: #710236; --on: #f9d4e4; --on2: #e2abc4;
+  --card: #ffffff; --raise: #ffffff; --page: #fef8fb; --tint: #fceff5; --tint2: #f6dae6; --line: #edd6e0; --line-h: #e5b7cb; --lip: #f2d8e4; --ink: #2a131e; --soft: #6b505d; --off: #c8a9b6; --accent: #9a024c; --ring: #c32066; --face1: #f7dce8; --face2: #e7b5cc; --me1: #fceff5; --me2: #f2d2e0; --press: #590129; }
+[data-ui=graphite] { --main: #4a5364; --main-h: #596273; --main-l: #6e7685; --main-d: #313948; --main-dd: #11161f; --deep: #1d232e; --on: #d8e0f0; --on2: #b4bed2;
+  --card: #ffffff; --raise: #ffffff; --page: #f9fafc; --tint: #f2f3f7; --tint2: #dfe3ea; --line: #dadde3; --line-h: #c0c6d2; --lip: #dde1e8; --ink: #191c22; --soft: #565961; --off: #afb3bb; --accent: #313948; --ring: #4a5364; --face1: #e1e5ec; --face2: #bfc6d3; --me1: #f2f3f7; --me2: #d8dce5; --press: #11161f; }
+
+/* Dark */
+[data-mode=dark], [data-mode=dark] [data-ui=violet] { --main-dd: #1b0c35; --deep: #2c1750;
+  --card: #1d172b; --raise: #2e2644; --page: #110d1b; --tint: #262038; --tint2: #3a2f54; --line: #39314f; --line-h: #685793; --lip: #191326; --ink: #f1eef9; --soft: #b8b1cd; --off: #5d5575; --accent: #c1b8fe; --ring: #8e6ffa; --face1: #62528a; --face2: #392c57; --me1: #615583; --me2: #3e3358; --press: #6a38e0; }
+[data-mode=dark][data-ui=sky], [data-mode=dark] [data-ui=sky] { --main-dd: #031633; --deep: #07254f;
+  --card: #111b2a; --raise: #1d2c43; --page: #08101a; --tint: #182537; --tint2: #253753; --line: #28374e; --line-h: #466491; --lip: #0e1726; --ink: #ebf1f8; --soft: #a9b7cc; --off: #4b5c74; --accent: #9ac6fe; --ring: #5097ee; --face1: #425e89; --face2: #203656; --me1: #475f82; --me2: #283b57; --press: #0069cd; }
+[data-mode=dark][data-ui=mint], [data-mode=dark] [data-ui=mint] { --main-dd: #001d13; --deep: #002f21;
+  --card: #101f19; --raise: #1b3129; --page: #08120e; --tint: #172922; --tint2: #223d33; --line: #263c33; --line-h: #426e5d; --lip: #0c1b15; --ink: #ebf2ef; --soft: #a8bbb3; --off: #4a6157; --accent: #88d6b1; --ring: #57a482; --face1: #3e6858; --face2: #1c3d31; --me1: #446659; --me2: #254137; --press: #097c56; }
+[data-mode=dark][data-ui=sunset], [data-mode=dark] [data-ui=sunset] { --main-dd: #251104; --deep: #3b1e08;
+  --card: #231912; --raise: #38281e; --page: #150e09; --tint: #2e2119; --tint2: #453225; --line: #433328; --line-h: #7b5c47; --lip: #1f150e; --ink: #f4efeb; --soft: #c2b2a9; --off: #68574c; --accent: #ffaa90; --ring: #e27857; --face1: #745643; --face2: #463020; --me1: #705847; --me2: #493629; --press: #bc4217; }
+[data-mode=dark][data-ui=rose], [data-mode=dark] [data-ui=rose] { --main-dd: #280b1a; --deep: #3e162b;
+  --card: #25161d; --raise: #3a242e; --page: #160c11; --tint: #311e27; --tint2: #482d3a; --line: #462f39; --line-h: #805468; --lip: #201219; --ink: #f6eef1; --soft: #c5afb8; --off: #6b535e; --accent: #fea4bd; --ring: #e96490; --face1: #794f63; --face2: #4a2a39; --me1: #755162; --me2: #4d313e; --press: #c32066; }
+[data-mode=dark][data-ui=graphite], [data-mode=dark] [data-ui=graphite] { --main-dd: #121722; --deep: #1f2635;
+  --card: #181b21; --raise: #272c36; --page: #0d0f14; --tint: #21242d; --tint2: #313743; --line: #323741; --line-h: #5a6377; --lip: #14171d; --ink: #eef0f3; --soft: #b1b6bf; --off: #565b65; --accent: #bac3d4; --ring: #727b8a; --face1: #555e70; --face2: #2f3543; --me1: #565e6d; --me2: #353b47; --press: #4a5364; }

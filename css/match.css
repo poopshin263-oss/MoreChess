@@ -1,0 +1,30 @@
+/* The match loading screen, see match.js. Your half wears the colour of the site, the other one the colour of your opponent. */
+#match { position: fixed; inset: 0; z-index: 110; overflow: hidden; color: #fff; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.mx-all { position: absolute; inset: -24px; }
+.mx-side { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.mx-left { z-index: 1; clip-path: polygon(0 0, 57% 0, 43% 100%, 0 100%); background: var(--main); }
+.mx-right { clip-path: polygon(57% 0, 100% 0, 100% 100%, 43% 100%); background: var(--seat); }
+/* A white edge where the halves meet, and one large, still circle behind each player */
+.mx-left::after { content: ''; position: absolute; inset: 0; background: #fff; clip-path: polygon(calc(57% - 12px) 0, 57% 0, 43% 100%, calc(43% - 12px) 100%); }
+.mx-rays { position: absolute; left: 24%; top: 44%; width: min(46vw, 78vh); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: rgba(255, 255, 255, .13); } .mx-right .mx-rays { left: 76%; background: rgba(255, 255, 255, .42); }
+.mx-you, .mx-him { position: absolute; z-index: 2; top: 44%; width: min(34%, 50vh); translate: -50% -50%; display: grid; justify-items: center; } .mx-you { left: 24%; } .mx-him { left: 76%; }
+.mx-you .mx-plate { margin-top: 2%; } .mx-king { width: 74%; transform-origin: 50% 92%; filter: drop-shadow(0 16px 12px rgba(10, 0, 40, .35)); } .mx-king svg { transform-origin: 50% 92%; }
+.mx-pok { position: relative; width: 100%; } .mx-man { position: relative; z-index: 1; transform-origin: 50% 100%; } .mx-man svg { display: block; width: 100%; }
+.mx-prop { position: absolute; width: var(--s); z-index: 2; filter: drop-shadow(0 6px 6px rgba(40, 0, 20, .35)); } .mx-prop svg { display: block; }
+.mx-dizzy { position: absolute; width: 11%; aspect-ratio: 1; translate: -50% -50%; background: #ffe070; clip-path: polygon(50% 2%, 62% 36%, 98% 38%, 70% 60%, 80% 95%, 50% 74%, 20% 95%, 30% 60%, 2% 38%, 38% 36%); opacity: 0; }
+/* The plate is as wide as the figure behind it, so it reads as a desk and hides where the picture ends. */
+.mx-plate { position: relative; z-index: 3; margin-top: -6%; min-width: 102%; padding: 10px 26px 13px; border-radius: 20px; text-align: center; line-height: 1.15; background: #fff; color: #24104f; white-space: nowrap; } .mx-plate b { display: block; font: 800 clamp(26px, 3.6vw, 46px)/1.05 var(--head); letter-spacing: -.03em; } .mx-plate span { font: 600 clamp(14px, 1.4vw, 18px)/1.3 var(--head); color: #5a4a7a; }
+.mx-vs { position: absolute; left: 50%; top: 45%; z-index: 4; width: clamp(92px, 13vw, 168px); aspect-ratio: 1; font-style: normal; transform: translate(-50%, -50%); display: grid; place-items: center; }
+.mx-vs > * { grid-area: 1 / 1; } .mx-vs i { width: 100%; height: 100%; border-radius: 50%; border: 10px solid #fff; opacity: 0; }
+.mx-vs b { width: 74%; height: 74%; border-radius: 50%; display: grid; place-items: center; font: 800 clamp(32px, 4.4vw, 60px)/1 var(--head); letter-spacing: -.04em; color: #24104f; background: #fff; }
+.mx-bit { position: absolute; z-index: 5; border-radius: 4px; background: var(--c); } .mx-star { clip-path: polygon(50% 2%, 62% 36%, 98% 38%, 70% 60%, 80% 95%, 50% 74%, 20% 95%, 30% 60%, 2% 38%, 38% 36%); }
+.mx-foot { --pad: 5px; position: absolute; z-index: 6; left: 50%; bottom: calc(24px + clamp(18px, 5vh, 46px)); width: min(680px, calc(100% - 88px)); margin-left: calc(min(680px, 100% - 88px) / -2); text-align: center; } .mx-foot p { display: inline-block; font-weight: 600; font-size: clamp(15px, 1.5vw, 18px); line-height: 1.35; margin-bottom: 46px; padding: 8px 18px 9px; border-radius: 22px; background: rgba(24, 4, 40, .62); } .mx-foot small { display: block; margin-top: 9px; font-size: 14px; font-weight: 600; } .mx-foot small { width: fit-content; margin-inline: auto; padding: 3px 12px 4px; border-radius: 14px; background: rgba(24, 4, 40, .62); }
+.mx-bar { height: 18px; padding: 4px; border-radius: 9px; overflow: hidden; background: rgba(24, 4, 40, .62); } .mx-bar i { display: block; height: 100%; border-radius: 5px; transform-origin: 0 50%; background: #fff; }
+.mx-rider { position: absolute; left: var(--pad); bottom: 40px; width: 56px; margin-left: -34px; } .mx-rider svg { scale: -1 1; transform-origin: 50% 90%; filter: drop-shadow(0 3px 3px rgba(20, 0, 30, .5)); }
+@media (max-aspect-ratio: 9/10) {
+  .mx-left { clip-path: polygon(0 0, 100% 0, 100% 35%, 0 47%); } .mx-right { clip-path: polygon(0 47%, 100% 35%, 100% 100%, 0 100%); }
+  .mx-left::after { clip-path: polygon(0 calc(47% - 10px), 100% calc(35% - 10px), 100% 35%, 0 47%); }
+  .mx-rays { left: 36%; top: 18%; width: 78vw; } .mx-right .mx-rays { left: 60%; top: 58%; }
+  .mx-you, .mx-him { width: min(56%, 32vh); } .mx-you { left: 36%; top: 19%; } .mx-him { left: 61%; top: 56%; } .mx-king { width: 58%; }
+  .mx-vs { left: 24%; top: 44%; }
+}
