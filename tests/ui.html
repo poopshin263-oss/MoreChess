@@ -241,6 +241,15 @@ async function nine() {
   t('Back from setting up leaves the board alone', (() => { tab('setup'); press(S + '[data-a=normal]'); back(); return [$(S + '.stage').classList.contains('editing'), shown(sb())]; })(), [false, '4k3/8/8/8/4R3/8/8/6K1']);
   tab('setup'); press(S + '[data-a=normal]'); const rights = () => [...W.document.querySelectorAll(S + '[data-castle]')].map(n => (n.checked ? 'x' : '-') + (n.disabled ? '!' : '')).join(' '), r0 = rights(); tool(0); click('h1', sb()); const r1 = rights(); $(S + '[data-castle=q]').click(); t('Castling can be allowed or not, where it is possible', [r0, r1, rights()], ['x x x x', '-! x x x', '-! x x -']);
   press(S + '[data-a=analyze]'); await nap(60); t('...and is part of the position', (G('Analysis.peek()').fen || '').split(' ')[2], 'Qk');
+  // Your side, when a position is played out against a bot
+  { const pick = (n, v) => { const x = $(S + `[name=${n}][value=${v}]`); x.checked = true; x.dispatchEvent(new W.Event('change', { bubbles: true })); }, mine = () => [...W.document.querySelectorAll(S + '[name^=playas]')].filter(n => n.checked).map(n => n.value).join('');
+    tab('setup'); press(S + '[data-a=normal]'); const auto = mine(); turn(8); const auto2 = mine(); pick('playas2', 'w');
+    t('You choose your side for playing a position out, and until you do it is the side to move', [auto, auto2, mine()], ['ww', 'bb', 'ww']);
+    press(S + '[data-a=playpos]'); await nap(anim ? 800 : 200); G('Match.close()'); await nap(60);
+    t('...Play this position plays it out with that side, here White with Black to move first', [G('App.page'), peek().phase, peek().human, peek().game.start], ['play', 'game', 0, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1']);
+    G("App.go('analysis')"); await nap(anim ? 700 : 100); press(S + '[data-a=clear]'); await nap(60); pick('playas', 'b'); press(S + '[data-a=versus]'); await nap(anim ? 800 : 200); G('Match.close()'); await nap(60);
+    t('...and Play from here too, here Black from the start', [G('App.page'), peek().phase, peek().human, peek().game.start === G('CC.START')], ['play', 'game', 8, true]);
+    G("App.go('analysis')"); await nap(anim ? 700 : 100); }
 
   // Stockfish
   const up1 = await until(() => G('Stock.state') === 'ready', 15000); t('Stockfish is ready', [up1, G('Stock.name')], [true, 'Stockfish 18']);

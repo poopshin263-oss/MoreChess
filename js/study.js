@@ -101,11 +101,12 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
   function settle(animate) {
     board.set(setup.b, {}, animate !== undefined ? animate : true);
     const bad = amiss(), box = $('.amiss', el), go1 = $('[data-a=analyze]', el);
-    box.textContent = bad || `${setup.turn ? 'Black' : 'White'} moves first.`; box.classList.toggle('bad', !!bad); go1.disabled = !!bad;
+    box.textContent = bad || `${setup.turn ? 'Black' : 'White'} moves first.`; box.classList.toggle('bad', !!bad); go1.disabled = !!bad; $('[data-a=playpos]', el).disabled = !!bad;
     for (const n of $$('[data-tool]', el)) n.setAttribute('aria-pressed', String(setup.tool) === n.dataset.tool);
     for (const n of $$('[data-castle]', el)) { const ok = mayCastle(n.dataset.castle); n.disabled = !ok; n.checked = ok && setup.castle[n.dataset.castle]; }
     for (const n of $$('[name=studyturn]', el)) n.checked = +n.value === setup.turn;
     const seg = $('.turnseg', el); if (seg.offsetWidth) Motion.place(seg, true);
+    sides();
   }
   function enter() {
     const c = game.pos, rights = c.fen().split(' ')[2];
@@ -138,7 +139,7 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
     board.set(game.pos.b, { last: r ? [r.from, r.to] : null, check: r && r.check ? game.pos.kings[game.pos.turn >> 3] : null }, animate);
     if (st.over) Ends.play(board, st, !heard); else Ends.clear(board);
     if (heard && r) board.hear(r, st); else if (r && game.moves.length === was + 1) board.hear(r);
-    mark(heard || game.moves.length === was + 1); moves(); think(); keep();
+    mark(heard || game.moves.length === was + 1); moves(); think(); keep(); sides();
   }
   function go(n) { if (setup) return; if (n && n !== at) { board.select(null); board.closePromo(); at = n; arrive(false); } }
 
@@ -328,6 +329,12 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
 
   /* ---------- actions ---------- */
   const colourToMove = () => game.pos.turn ? 'b' : 'w';
+  // The side you take when you play the position against a bot. Until you choose one, it is the side whose turn it is.
+  let playAs = null;
+  const seat = () => playAs || (setup ? (setup.turn ? 'b' : 'w') : colourToMove());
+  function sides() { if (!built) return; for (const n of $$('[name^=playas]', el)) n.checked = n.value === seat(); for (const s of $$('.playseg', el)) if (s.offsetWidth) Motion.place(s, true); }
+  // Out of the box: the position is put on the board here and played out on the Play page.
+  function playFrom(fen) { const colour = seat(); App.go('play'); Play.begin({ colour, clock: 'none', start: fen === CC.START ? undefined : fen, line: [] }); }
   const act = {
     first: () => go(root), prev: () => go(at.up), next: () => go(at.kids[0]), last: () => go(tip(at)),
     flip: () => { board.flip(); el.classList.toggle('turned', board.flipped); Sound.play('castle'); },
@@ -341,7 +348,8 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
     engine: () => { engine = !engine; Store.set('engine', engine); $('[data-a=engine]', el).setAttribute('aria-checked', engine); Sound.play(engine ? 'on' : 'off'); think(); },
     tips: () => { setPref('arrowTips', !Prefs.arrowTips); Sound.play(Prefs.arrowTips ? 'off' : 'on'); },
     threats: () => { setPref('arrowThreats', !Prefs.arrowThreats); Sound.play(Prefs.arrowThreats ? 'on' : 'off'); },
-    versus: () => { if (over) { say('This game is already over. Go back a few moves first.', true); return; } const o = { colour: colourToMove(), clock: 'none', start: start === CC.START ? undefined : start, line: game.moves.map(m => m.uci) }; App.go('play'); Play.begin(o); },
+    playpos: () => { if (amiss()) return; const fen = setupFen(); setup = null; el.classList.remove('editing'); clean(fen === CC.START ? undefined : fen); arrive(false); open('moves'); playFrom(fen); },
+    versus: () => { if (over) { say('This game is already over. Go back a few moves first.', true); return; } const o = { colour: seat(), clock: 'none', start: start === CC.START ? undefined : start, line: game.moves.map(m => m.uci) }; App.go('play'); Play.begin(o); },
     pgn: b => copyText(gameAt(tip(at)).pgn({ Event: 'MoreChess analysis', Site: 'MoreChess' }, '*'), b), fen: b => copyText(game.pos.fen(), b),
     read: () => { const t = $('.paste', el), wrong = read(t.value); if (wrong) { say(wrong, true); Sound.play('wrong'); return; } t.value = ''; at = root; arrive(false); open('moves'); say('Here it is. Use the arrows to walk through it.'); Sound.play('page'); }
   };
@@ -350,6 +358,8 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
     host = h; recall();
     const ib = (k, t, i) => `<button type="button" class="ib" data-a="${k}" aria-label="${t}" data-tip="${t}">${Art.icon(i || k)}</button>`;
     // The two switches for the arrows on the board. They are the same settings as on the Settings page.
+    // White or Black against the bot, for both ways of playing a position out.
+    const side = n => `<div class="seg playseg" role="radiogroup" aria-label="Your side">${[['w', 'White'], ['b', 'Black']].map(([v, t]) => `<label><input type="radio" name="${n}" value="${v}"><span>${t}</span></label>`).join('')}</div>`;
     const sw = (k, on, pic, t) => `<button type="button" class="atog" role="switch" aria-checked="${on}" data-a="${k}">${pic}<span>${t}</span><i class="mini" aria-hidden="true"></i></button>`;
     host.innerHTML = `<div class="stage study"><h1 class="sr">Analysis</h1>
       <div class="bcol"><div class="lbar"><button type="button" class="back" data-back>${Art.icon('prev')}<span>Back</span></button><p class="where"></p></div>
@@ -363,6 +373,7 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
           <div class="moves" tabindex="0" aria-label="Moves"><div class="rows"></div></div><div class="verdict" role="status" hidden></div>
           <div class="navrow">${ib('first', 'Start')}${ib('prev', 'Previous move', 'stepb')}${ib('next', 'Next move', 'stepf')}${ib('last', 'End of the line')}<i class="sep"></i>${ib('cut', 'Remove this move and what follows', 'undo')}${ib('flip', 'Flip board')}</div>
           <button type="button" class="btn gem sweep" data-a="classify">${Rate.badge('brilliant')}<span>Classify all</span></button>
+          <div class="playas"><span>Play from here as</span>${side('playas')}</div>
           <div class="acts"><button type="button" class="act" data-a="versus">${Art.icon('run')}<span>Play from here</span></button><button type="button" class="act" data-a="setup">${Art.icon('board')}<span>Set up position</span></button><button type="button" class="act" data-a="clear">${Art.icon('plus')}<span>New board</span></button><button type="button" class="act" data-a="pgn">${Art.icon('copy')}<span>Copy PGN</span></button></div></div>
         <div data-pane="setup" class="pane" hidden><p class="amiss" role="status"></p>
           <div class="box" role="group" aria-label="Pieces">${[0, 8].map(c => [6, 5, 4, 3, 2, 1].map(p => `<button type="button" data-tool="${p | c}" aria-pressed="false" aria-label="${c ? 'Black' : 'White'} ${Art.WORDS[p]}">${Art.piece(p | c)}</button>`).join('')).join('')}</div>
@@ -370,7 +381,8 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
           <p class="small">Choose a piece and press squares, or drag it onto the board. Drag a piece off the board to remove it.</p>
           <h2>Who moves first?</h2><div class="seg turnseg">${[['0', 'White'], ['8', 'Black']].map(([v, n]) => `<label><input type="radio" name="studyturn" value="${v}"><span>${n}</span></label>`).join('')}</div>
           <h2>Castling still allowed</h2><div class="rights">${[['K', 'White short'], ['Q', 'White long'], ['k', 'Black short'], ['q', 'Black long']].map(([k, n]) => `<label><input type="checkbox" data-castle="${k}"><span>${n}</span></label>`).join('')}</div>
-          <button type="button" class="btn big" data-a="analyze">Analyze this position</button>
+          <h2>You play</h2>${side('playas2')}
+          <button type="button" class="btn big" data-a="analyze">Analyze this position</button><button type="button" class="btn big light playbtn" data-a="playpos">${Art.icon('run')}Play this position</button>
           <div class="two"><button type="button" class="btn light" data-a="normal">Starting position</button><button type="button" class="btn light" data-a="wipe">Empty board</button><button type="button" class="btn light wide" data-a="flip">${Art.icon('flip')}Flip board</button></div></div>
         <div data-pane="lines" class="pane" hidden><label class="field"><span class="sr">Find an opening</span><input type="search" class="findbox" placeholder="Find an opening or a gambit" autocomplete="off" spellcheck="false"></label>
           <div class="seg">${[['all', 'All'], ['gambit', 'Gambits'], ['w', 'White'], ['b', 'Black']].map(([v, n]) => `<label><input type="radio" name="studyonly" value="${v}"${v === only ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>
@@ -393,7 +405,7 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
       else if (d.lesson) { App.go('openings'); Openings.start(d.lesson, 'learn'); }
       else if (d.game) { const g = Store.get('games', [])[+d.game]; if (g) load({ start: g.start, moves: g.moves, flip: !!g.human }); }
     });
-    el.addEventListener('change', e => { if (e.target.name === 'studytab') open(e.target.value); else if (e.target.name === 'studyonly') { only = e.target.value; library(); } else if (e.target.name === 'studyturn') { setup.turn = +e.target.value; settle(); } else if (e.target.dataset.castle) { setup.castle[e.target.dataset.castle] = e.target.checked; settle(); } });
+    el.addEventListener('change', e => { if (e.target.name === 'studytab') open(e.target.value); else if (e.target.name === 'studyonly') { only = e.target.value; library(); } else if (e.target.name === 'studyturn') { setup.turn = +e.target.value; settle(); } else if (/^playas/.test(e.target.name)) { playAs = e.target.value; sides(); Sound.play('tap'); } else if (e.target.dataset.castle) { setup.castle[e.target.dataset.castle] = e.target.checked; settle(); } });
     $('.box', el).addEventListener('pointerdown', e => { const b = e.target.closest('[data-tool]'); if (b && e.isPrimary && e.button === 0) { b.releasePointerCapture && b.hasPointerCapture && b.hasPointerCapture(e.pointerId) && b.releasePointerCapture(e.pointerId); carry(e, b); } });
     $('.findbox', el).addEventListener('input', e => { find = e.target.value; library(); });
     addEventListener('keydown', e => {

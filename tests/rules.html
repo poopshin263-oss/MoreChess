@@ -146,6 +146,21 @@ function run(deep) {
   { const c = new CC.Chess('r5k1/p4ppp/1Q6/8/8/8/5PPP/3R2K1 w - - 0 1'); t('He sees a back-rank mate coming after a check', E.shot(c) >= 5000, true); }
   { const c = new CC.Chess('2r3k1/5ppp/2p5/8/8/8/2Q2PPP/4R1K1 w - - 0 1'); t('...and a queen that takes a pawn, because taking her back allows Re8 mate', E.shot(c) > 0, true); }
   t('...and no shot at all in the starting position', E.shot(new CC.Chess()), 0);  window.E = E;
+  // Version 14: the Symmetrical English, queen trades, the queen at home, and a3, h3, a6 and h6 only against a bishop.
+  t('Against 1. c4 Shin answers 1... c5, the Symmetrical English', [knows('shin', 'c4'), ...['Nc3', 'Nf3', 'g3', 'e4', 'd4', 'e3', 'b3', 'd3'].map(m => knows('shin', 'c4 c5 ' + m).length > 0)], [['c5'], true, true, true, true, true, true, true, true]);
+  const pos = line => { const c = new CC.Chess(); for (const s of line.split(' ').filter(Boolean)) c.make(c.fromSan(s)); return c; }, may = (c, san) => c.fromSan(san);
+  { const c = pos('e4 e5 Qh5 Qh4 Nf3'), x = new CC.Chess('4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1'), y = new CC.Chess('3rk3/8/8/3q4/8/8/8/3QK3 w - - 0 1'), z = pos('d4 d5 c4 c6 Qb3 Qb6'), o = pos('d4 d5 c4 c6 Qb3');
+    t('Taking her queen when nothing can take back wins it, so it is no trade, and nor are other moves', [E.trades(x, may(x, 'Qxd5')), E.trades(c, may(c, 'Qxf2+')), E.trades(c, may(c, 'Qe7')), E.trades(pos('e4 e5 Nf3'), may(pos('e4 e5 Nf3'), 'Nc6'))], [false, false, false, false]);
+    t('...but Qxd5 with a rook behind her queen is a trade', E.trades(y, may(y, 'Qxd5')), true);
+    t('...and so are Qxb6 when axb6 takes back, and Qb6 where Qxb6 axb6 can follow', [E.trades(z, may(z, 'Qxb6')), E.trades(o, may(o, 'Qb6'))], [true, true]);
+    t('...while Qc2 steps out of it', E.trades(z, may(z, 'Qc2')), false); }  t('Shin minds a queen trade', E.MINDS.shin.queens >= 100, true);
+  { const c = pos('e4 e5');
+    t('He does not like his queen out early: Qh5 and Qf3 at move 2 against Nf3', [E.artist(c, may(c, 'Qh5')) < 0, E.artist(c, may(c, 'Qf3')) < 0, E.artist(c, may(c, 'Nf3')) > 0], [true, true, true]); }
+  { const a = pos('e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 Nc3'), b = pos('e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 Nc3 d6'), s = new CC.Chess(), q = pos('e4 e5 Nf3 Nf6 d3 Nc6 Be2 d5 exd5 Nxd5 O-O Be6 Re1 Bd6');
+    t('h6 against Bg5, pinning the knight on f6 to the queen, and h3 against Bg4: those he likes', [E.wing(a, may(a, 'h6')), E.wing(b, may(b, 'h3'))], [1, 1]);
+    t('...but h3, a3, h6 or a6 with no such bishop around he does not', [E.wing(s, may(s, 'h3')), E.wing(s, may(s, 'a3')), E.wing(a, may(a, 'a6'))], [-1, -1, -1]);
+    t('A bishop that could give check from b4 counts, one with no king behind it does not, and one already pinning counts too', [E.pinner(new CC.Chess('4k3/8/3b4/8/8/8/8/4K3 w - - 0 1'), CC.square('b4')), E.pinner(new CC.Chess('4k3/8/3b4/8/8/8/8/6K1 w - - 0 1'), CC.square('b4')), E.pinner(new CC.Chess('4k3/8/8/8/6b1/5N2/8/3QK3 w - - 0 1'), CC.square('g4'))], [true, false, true]);
+    t('...and a move that is no a3, h3, a6 or h6 is neither', [E.wing(s, may(s, 'e4')), E.wing(s, may(s, 'h4'))], [0, 0]); }
   document.getElementById('sum').textContent = `${pass} passed, ${fail} failed`;
   return { pass, fail, fails };
 }

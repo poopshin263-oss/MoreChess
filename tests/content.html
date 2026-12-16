@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>MoreChess content tests</title>
 <style>body{font:15px/1.5 system-ui;margin:24px}li.bad{color:#c0143c;font-weight:700}li.ok{color:#167a4a}</style></head>
 <body><h1>MoreChess content tests</h1><p id="sum">Running…</p><ol id="out"></ol>
-<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script src="../js/talk.js"></script><script src="../js/sound.js"></script><script src="../js/rate.js"></script>
+<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script src="../js/talk.js"></script><script src="../js/bots.js"></script><script src="../js/sound.js"></script><script src="../js/rate.js"></script>
 <script>
 const E = EngineCore(CC), out = document.getElementById('out'), fails = [];
 let pass = 0;
@@ -50,6 +50,11 @@ async function run() {
     t(`${o.name}: ${v.name}`, !bad && v.own.length >= 4, bad || v.own.length + ' moves of its own');
   }
   t('Every variation has its own name', new Set(VARIATIONS.map(v => v.id)).size === VARIATIONS.length, VARIATIONS.length + ' variations');
+// The bots' own openings carry their name: "Shin plays this" and the like. Only a bot that exists can be named.
+{ const fan = l => l.filter(o => o.fan).map(o => o.fan + ' ' + o.id).sort().join(', ');
+  t('Shin plays the Caro-Kann, the Danish, the Fried Liver, the Grünfeld and the Vienna', fan(OPENINGS.filter(o => o.fan === 'Shin')), 'Shin caro-kann, Shin danish, Shin fried-liver, Shin grunfeld, Shin vienna');
+  t('...and the Botvinnik-Carls Defense, the Symmetrical English and the Vienna Gambit Accepted', fan(VARIATIONS), 'Shin caro-kann/botvinnik-carls-defense, Shin english/symmetrical-variation, Shin vienna/vienna-gambit-accepted');
+  t('Every fan is one of the bots', [...OPENINGS, ...VARIATIONS].filter(o => o.fan && !Object.values(BOTS).some(b => b.name === o.fan)).map(o => o.id), []); }
   // Names: every line can be played and no position has two names.
   { const twice = new Set(), seen = new Map(); let broken = ''; for (const [n, l] of OPENING_NAMES) { const g = new CC.Game(); for (const s of l.split(' ')) if (!g.playSan(s)) { broken = n + ' at ' + s; break; } const k = g.keys.at(-1); if (seen.has(k) && seen.get(k) !== n) twice.add(n + ' = ' + seen.get(k)); seen.set(k, n); }
     t('Every named opening is legal', !broken, broken || OPENING_NAMES.length + ' names'); t('No position has two names', !twice.size, [...twice].join()); t('The live indicator knows more than 350 openings', OPENING_INDEX.map.size > 350, String(OPENING_INDEX.map.size)); }

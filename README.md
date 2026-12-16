@@ -33,6 +33,8 @@ The test pages are in `tests/`. With the server running, open one in a browser a
 | `tests/ui.html` | The whole interface (takes about ten minutes) |
 | `tests/vrate.html` | That the films and the move ratings agree |
 
+`tests/shin.html` is not a pass-or-fail test but a measuring tool: Shin as he is now and as he was in version 12 (`tests/engine-v12.js`) play the same games, and it counts his gifts, Brilliant moves, mistakes, queen trades and more. Its `judge()` loads Stockfish 10 from jsDelivr.
+
 ## Layout
 
 - `index.html`: the page

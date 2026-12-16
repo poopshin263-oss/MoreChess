@@ -20,7 +20,7 @@ const BOTS = {
     name: 'Shin', elo: 1450, hello: 'Let’s make it pretty.', wave: 'nod', hi: 'wave',
     about: 'He is happy, calm and a little shy, until the pieces come out. Then he gives them away, one after another, and every one of them is poisoned. Take with care: most of his gifts lead straight to your king.',
     stats: [['Attack', 10], ['Punishing blunders', 8], ['Endgames', 6], ['Looking ahead', 7]],
-    style: [['With White', '1. e4, then the Fried Liver Attack, the Danish Gambit or the Vienna Gambit'], ['With Black', 'The Caro-Kann, with 3... c5 against the Advance, and the Grünfeld against 1. d4']],
+    style: [['With White', '1. e4, then the Fried Liver Attack, the Danish Gambit or the Vienna Gambit'], ['With Black', 'The Caro-Kann, with 3... c5 against the Advance, the Grünfeld against 1. d4 and the Symmetrical English against 1. c4']],
     lines: SHIN_LINES
   }
 };

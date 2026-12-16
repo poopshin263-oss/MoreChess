@@ -148,7 +148,7 @@ const OPENINGS = [
       ['Nd2', 'This knight goes to d2 so that the c-pawn stays supported and f3 is free for the other one.'], ['e6', 'Black opens the bishop’s diagonal.'],
       ['Ngf3', 'Both knights are out and e5 is under control.'], ['Bd6', 'Black offers to trade bishops.'],
       ['Bg3', 'Step back and let Black decide. If they capture, your rook gets an open file.']] },
-  { id: 'caro-kann', name: 'Caro-Kann Defense', side: 'b', level: 'Rock solid',
+  { id: 'caro-kann', name: 'Caro-Kann Defense', side: 'b', level: 'Rock solid', fan: 'Shin',
     idea: 'Support d5 with a pawn and let your light-squared bishop out first.',
     line: [
       ['e4', 'White takes the center.'], ['c6', 'Prepare d5. If White captures, you can take back with a pawn.'],
@@ -164,7 +164,7 @@ const OPENINGS = [
       ['Nc3', 'White develops.'], ['Bg7', 'This bishop will be the star of your whole game.'], ['e4', 'White takes the full center. That is part of the plan.'], ['d6', 'Stop e5 and prepare your own push.'],
       ['Nf3', 'White develops.'], ['O-O', 'King safe first.'], ['Be2', 'White prepares to castle.'],
       ['e5', 'Strike! If White captures twice, your pieces come alive. If not, the fight is on.']] },
-  { id: 'fried-liver', name: 'Fried Liver Attack', side: 'w', level: 'The famous trick',
+  { id: 'fried-liver', name: 'Fried Liver Attack', side: 'w', level: 'The famous trick', fan: 'Shin',
     idea: 'Aim two pieces at f7 and punish the natural-looking reply.',
     line: [
       ['e4', 'Take the center.'], ['e5', 'Black does too.'], ['Nf3', 'Attack the pawn on e5.'], ['Nc6', 'Black defends it.'],
@@ -174,7 +174,7 @@ const OPENINGS = [
       ['Nxf7', 'The Fried Liver! The knight forks the queen and the rook, so the king has to take it.', 'great'], ['Kxf7', 'The king steps out of his house.'],
       ['Qf3+', 'Check, and a second attack on the knight on d5.'], ['Ke6', 'The only way to keep the knight, but the king stands in the middle of the board.'],
       ['Nc3', 'Bring in one more piece against d5. Black is a knight up and in a lot of trouble.']] },
-  { id: 'vienna', name: 'Vienna Game', side: 'w', level: 'Sneaky and strong',
+  { id: 'vienna', name: 'Vienna Game', side: 'w', level: 'Sneaky and strong', fan: 'Shin',
     idea: 'Develop the queenside knight first, so the f-pawn can join the attack.',
     line: [
       ['e4', 'Take the center.'], ['e5', 'Black matches you.'], ['Nc3', 'The Vienna. This knight guards e4 and leaves the f-pawn free to move.'], ['Nf6', 'Black develops.'],
@@ -227,7 +227,7 @@ const OPENINGS = [
       ['Be3', 'White develops and prepares Qd2.'], ['Bg7', 'The dragon wakes up.'],
       ['f3', 'White makes e4 solid and keeps your knight out of g4.'], ['O-O', 'Castle. Your king hides behind the dragon.'],
       ['Qd2', 'White wants to castle long and attack.'], ['Nc6', 'Develop and look at d4. Your play comes on the c-file.']] },
-  { id: 'grunfeld', name: 'Grünfeld Defense', side: 'b', level: 'Sharp and modern',
+  { id: 'grunfeld', name: 'Grünfeld Defense', side: 'b', level: 'Sharp and modern', fan: 'Shin',
     idea: 'Let White build a huge center, then make it a target.',
     line: [
       ['d4', 'White takes the center.'], ['Nf6', 'Stop e4 for now.'], ['c4', 'White takes more space.'], ['g6', 'Make room for your bishop.'],
@@ -238,7 +238,7 @@ const OPENINGS = [
       ['Nf3', 'White supports the center.'], ['c5', 'Attack it at once. Every piece you have will aim at d4.'],
       ['Be3', 'White defends.'], ['Qa5', 'A pin: the pawn on c3 stands in front of the king.'],
       ['Qd2', 'White unpins.'], ['O-O', 'Castle. White has the center, and you have a clear target.']] },
-  { id: 'danish', name: 'Danish Gambit', side: 'w', level: 'For attackers', gambit: true,
+  { id: 'danish', name: 'Danish Gambit', side: 'w', level: 'For attackers', gambit: true, fan: 'Shin',
     idea: 'Give two pawns and get two bishops that cut the board in half.',
     line: [
       ['e4', 'Take the center.'], ['e5', 'Black matches you.'], ['d4', 'Open the center at once, before any knight moves.'], ['exd4', 'Black takes.'],

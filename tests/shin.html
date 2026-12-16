@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoreChess: how Shin plays</title>
+<style>body{font:15px/1.5 system-ui;margin:24px}td,th{padding:3px 12px;text-align:right}</style></head>
+<body><h1>How Shin plays</h1><p id="sum">In the console: await play(24), await judge(), await rate(), then style().</p><table id="out"></table>
+<script src="../js/chess.js"></script><script src="../js/engine.js"></script><script src="../js/art.js"></script><script src="../js/sound.js"></script><script src="../js/talk.js"></script><script src="../js/data.js"></script><script src="../js/lines.js"></script><script src="../js/names.js"></script><script src="../js/motion.js"></script><script src="../js/pokpong.js"></script><script src="../js/rate.js"></script><script src="../js/board.js"></script><script src="../js/core.js"></script><script src="../js/stock.js"></script><script src="../js/classify.js"></script>
+<script>
+/* Shin as he is now ('shin') and as he was when he first came, in version 12 ('v12', from engine-v12.js), play the same opponents with the same dice. play()
+   keeps every game, judge() lets Stockfish 10 go over every move, and style() counts, per game, what makes Shin Shin:
+     gifts      pieces he gives away                     sound      gifts that cost him next to nothing: the brilliant ones
+     unsound    gifts that cost him a good part of the game  brilliant, great   what the site's own review (Classify) calls his gifts, after rate()
+     mistakes, blunders   every move of his that throws away a good part of the chance to win (gifts too)
+     trades     queen trades he starts or allows          early      queen moves in the first eight moves that take nothing
+     wing       a3, h3, a6 and h6, and how many of them stop a bishop that could pin a knight or give check (`wing ok`)
+   Results land in window.games and window.style. */
+const body = `
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const about = g => { const last = g.moves[g.moves.length - 1], seen = new Map(); for (const k of g.keys) seen.set(k, (seen.get(k) || 0) + 1); return { seen, last: last ? last.to : -1 }; };
+  const FOES = {
+    casual: (c, r) => { const l = N.analyse(c, r() < 0.25 ? 1 : 2); l.forEach(x => x.s += r() * 90); l.sort((a, b) => b.s - a.s); return r() < 0.07 ? l[Math.floor(r() * Math.min(12, l.length))].m : l[0].m; },
+    depth2: (c, r) => { const l = N.analyse(c, 2); l.forEach(x => x.s += r() * 30); l.sort((a, b) => b.s - a.s); return l[0].m; },
+    depth3: (c, r) => { const l = N.analyse(c, 3); l.forEach(x => x.s += r() * 30); l.sort((a, b) => b.s - a.s); return l[0].m; }
+  };
+  onmessage = e => {
+    const { who, foe, seed, start } = e.data, E = who === 'v12' ? T : N, r = rng(seed), g = new CC.Game(start), side = seed % 2 ? 8 : 0, mine = [];
+    let st;
+    while (!(st = g.status()).over && g.moves.length < 240) {
+      const c = g.pos;
+      if (c.turn !== side) { g.play(FOES[foe](c, r, g)); continue; }
+      const p = E.finish(E.shin(c, r, about(g)));
+      mine.push({ i: g.moves.length, offer: !!p.offer, how: p.how });
+      g.play(p.m);
+    }
+    postMessage({ who, foe, seed, side, start, score: st.winner === side ? 1 : st.winner === 0 || st.winner === 8 ? 0 : 0.5, end: st.reason || 'stopped', uci: g.moves.map(m => m.uci), mine });
+  };`;
+const $id = i => document.getElementById(i), cut = s => s.slice(0, s.indexOf('/* Runs the engine in a worker')), lanes = () => Math.max(2, Math.min(10, navigator.hardwareConcurrency - 3));
+const table = (id, rows) => { $id(id).innerHTML = '<tr><th></th>' + Object.keys(Object.values(rows)[0]).map(k => `<th>${k}</th>`).join('') + '</tr>' + Object.entries(rows).map(([k, r]) => `<tr><td>${k}</td>${Object.values(r).map(v => `<td>${v}</td>`).join('')}</tr>`).join(''); return rows; };
+async function play(games, foes, whos) {
+  const [chess, now, then] = await Promise.all(['../js/chess.js', '../js/engine.js', 'engine-v12.js'].map(u => fetch(u, { cache: 'no-store' }).then(r => r.text())));
+  const old = cut(then);
+  const src = chess + ';' + cut(now) + ';const N=EngineCore(CC);const T=(' + old.slice(old.indexOf('function EngineCore')).replace('function EngineCore', 'function').trim() + ')(CC);' + body;
+  const url = URL.createObjectURL(new Blob([src])), jobs = [], all = [];
+  for (const foe of foes || ['casual']) for (let i = 0; i < games; i++) for (const who of whos || ['shin', 'v12']) jobs.push({ who, foe, seed: 2000 + i });
+  const total = jobs.length;
+  await Promise.all(Array.from({ length: lanes() }, () => new Promise((done, no) => {
+    const w = new Worker(url), next = () => { const j = jobs.shift(); j ? w.postMessage(j) : (w.terminate(), done()); };
+    w.onmessage = e => { all.push(e.data); $id('sum').textContent = `played ${all.length} of ${total}`; next(); };
+    w.onerror = e => { $id('sum').textContent = e.message; no(e); };
+    next();
+  })));
+  return (window.games = all).length;
+}
+const chance = s => 100 / (1 + Math.exp(-0.00368 * s));
+async function judge(list, nodes) {
+  list = (list || window.games).filter(o => !o.loss); nodes = nodes || 60000;
+  const total = list.length, src = await fetch('https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js').then(r => r.text()), url = URL.createObjectURL(new Blob([src]));
+  let done = 0;
+  await Promise.all(Array.from({ length: Math.min(lanes(), total) }, async () => {
+    const w = new Worker(url); let tell = null, s = 0;
+    w.onmessage = e => { const t = String(e.data), m = /score (cp|mate) (-?\d+)/.exec(t); if (m) s = m[1] === 'cp' ? Math.max(-1000, Math.min(1000, +m[2])) : +m[2] > 0 ? 1000 : -1000; if (/^bestmove/.test(t)) tell(s); };
+    w.postMessage('uci');
+    for (let o; (o = list.shift());) {
+      const at = [];
+      for (let i = 0; i <= o.uci.length; i++) at.push(await new Promise(r => { tell = r; s = i === o.uci.length && /mate/.test(o.end) ? -1000 : 0; w.postMessage(`position ${o.start ? 'fen ' + o.start : 'startpos'}${i ? ' moves ' + o.uci.slice(0, i).join(' ') : ''}`); w.postMessage('go nodes ' + nodes); }));
+      o.loss = o.uci.map((u, i) => { const best = at[i], got = -at[i + 1]; return { best, cp: Math.max(0, best - got), drop: Math.max(0, chance(best) - chance(got)) }; });
+      $id('sum').textContent = `judged ${++done} of ${total}`;
+    }
+    w.terminate();
+  }));
+  return total;
+}
+// The square a wing pawn guards against a bishop: g4 and b4 for White's h3 and a3, g5 and b5 for Black's h6 and a6.
+const WING = { h2h3: 'g4', a2a3: 'b4', h7h6: 'g5', a7a6: 'b5' };
+// The same question Shin asks (pinner() in engine.js): could a bishop of the other side stand on `sq` next move, or stand there already, and would it pin a
+// knight there or give check?
+const E = EngineCore(CC), pinner = (c, sq) => E.pinner(c, CC.square(sq));
+/* What the site's review says about each gift of his, with Stockfish as on the Analysis page. */
+async function rate(list) {
+  const todo = (list || window.games).filter(o => !o.rated && o.mine.some(x => x.offer));
+  let done = 0;
+  if (!await Stock.best()) throw new Error('Stockfish did not load');
+  for (const o of todo) {
+    const g = new CC.Game(o.start); for (const u of o.uci) g.playUci(u);
+    o.rated = {};
+    for (const x of o.mine) if (x.offer) { const r = await Classify.one(g, x.i, { rank: 0 }); o.rated[x.i] = r ? r.kind : null; }
+    $id('sum').textContent = `rated ${++done} of ${todo.length}`;
+  }
+  return done;
+}
+function style(list) {
+  const rows = {};
+  for (const o of list || window.games) {
+    if (!o.loss) continue;
+    const k = `${o.who} against ${o.foe}`, r = rows[k] = rows[k] || { games: 0, points: 0, moves: 0, gifts: 0, sound: 0, unsound: 0, mistakes: 0, blunders: 0, brilliant: 0, great: 0, trades: 0, early: 0, wing: 0, 'wing ok': 0 };
+    r.games++; r.points += o.score;
+    const g = new CC.Game(o.start), mine = new Map(o.mine.map(x => [x.i, x]));
+    for (let i = 0; i < o.uci.length; i++) {
+      const c = g.pos, u = o.uci[i], from = CC.square(u.slice(0, 2)), to = CC.square(u.slice(2, 4)), piece = c.b[from] & 7, took = c.b[to] & 7, me = mine.get(i);
+      if (me) {
+        const l = o.loss[i], open = Math.abs(l.best) < 900;
+        r.moves++;
+        if (open && l.drop >= 20) r.blunders++; else if (open && l.drop >= 10) r.mistakes++;
+        if (me.offer && open) { r.gifts++; if (l.drop < 5) r.sound++; else if (l.drop >= 10) r.unsound++; }
+        if (o.rated && (o.rated[i] === 'brilliant' || o.rated[i] === 'great')) r[o.rated[i]]++;
+        // Queens: he takes hers with his, or leaves his where hers can take it and be taken back.
+        const queens = [...CC.SQUARES].filter(s => (c.b[s] & 7) === 5).length === 2;
+        if (queens && piece === 5 && took === 5) r.trades++;
+        else if (queens && i + 1 < o.uci.length) { const v = o.uci[i + 1], t2 = CC.square(v.slice(2, 4)); g.playUci(u); const d = g.pos; const hit = (d.b[CC.square(v.slice(0, 2))] & 7) === 5 && (d.b[t2] & 7) === 5; g.undo(); if (hit) r.trades++; }
+        if (piece === 5 && !took && i < 16) r.early++;
+        if (WING[u] && piece === 1) { r.wing++; if (pinner(c, WING[u])) r['wing ok']++; }
+      }
+      g.playUci(u);
+    }
+  }
+  for (const r of Object.values(rows)) { const n = r.games; r.points = (r.points / n * 100).toFixed(0) + '%'; for (const x of ['moves', 'gifts', 'sound', 'unsound', 'brilliant', 'great', 'mistakes', 'blunders', 'trades', 'early', 'wing', 'wing ok']) r[x] = (r[x] / n).toFixed(2); }
+  return window.style = table('out', rows);
+}
+</script></body></html>

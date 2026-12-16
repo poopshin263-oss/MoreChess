@@ -98,7 +98,7 @@ exd5: White trades first. / cxd5: Take back. / c4: The Panov: White attacks d5. 
 f3: Brave, and a little drafty around the king. / dxe4: Take. / fxe4: White takes back. / e5: Strike at once! Taking this pawn is dangerous because of a check on h4. / Nf3: White develops instead. / Bg4: Pin the knight. The pawn on d4 is getting wobbly.
 # caro-kann|2||Two Knights Attack|White develops both knights first.
 Nc3: No pawn on d4 yet. / d5: Your move is the same. / Nf3: Two knights out. / Bg4: Pin this one. Careful: Bf5 runs into trouble here. / h3: White asks the question. / Bxf3: Trade. / Qxf3: White takes back. / e6: Solid as ever, and your good pieces are still on the board.
-# caro-kann|4|g|Botvinnik-Carls Defense|White pushes past, and you hit back at once with a second pawn.
+# caro-kann|4|g|Botvinnik-Carls Defense|White pushes past, and you hit back at once with a second pawn.|Shin
 e5: White takes space. / c5: Attack the bottom of the chain right away, and give a pawn for a moment. / dxc5: White takes it. / e6: Open the way for your bishop. / Nf3: White develops. / Bxc5: There is your pawn again, and your bishop stands better than in any other line.
 
 # kings-indian|12||Mar del Plata|The great race: White attacks on one side, you storm the king on the other.
@@ -119,7 +119,7 @@ Bc5: Madness! Black lets you have f7. / Bxf7+: Take with the bishop, not with th
 # fried-liver|9||Fritz Variation|Black jumps into the center with the knight. Answer with a pawn.
 Nd4: The knight looks at c2 and f3. / c3: Ask it to leave. / b5: Black attacks your bishop in return. / Bf1: Strange but strong: here nothing can chase it. / Nxd5: Black takes the pawn. / Ne4: Your knight steps into the middle, and the one on d4 has to move. You stand better.
 
-# vienna|5|g|Vienna Gambit Accepted|If Black takes on f4, the knight has to run all the way home.
+# vienna|5|g|Vienna Gambit Accepted|If Black takes on f4, the knight has to run all the way home.|Shin
 exf4: The natural capture, and a mistake.: mistake / e5: Kick the knight. It has no good square! / Ng8: So it goes back to where it came from. / Nf3: Develop and stop the check on h4. / d6: Black attacks your pawn. / d4: Support it. / dxe5: Black takes. / Qe2: A strong move. The pawn on e5 is pinned, and you win it back with a big lead.
 # vienna|4|g|Frankenstein-Dracula|The wildest name in chess, and the position keeps the promise.
 Bc4: Leave e4 hanging. / Nxe4: Black takes it. / Qh5: Threaten mate on f7! / Nd6: The only good defense. It also attacks your bishop. / Bb3: Step back. / Nc6: Black develops. / Nb5: Attack the knight that guards f7. / g6: Black chases the queen. / Qf3: Mate on f7 is still a threat. / f5: Black blocks. / Qd5: And again! / Qe7: The only move. / Nxc7+: Fork the king and the rook. / Kd8: The king steps away. / Nxa8: You are a rook up, Black has a fierce attack. Nobody knows who is happier.
@@ -139,7 +139,7 @@ g5: Black protects the pawn. / Bc4: Develop and ignore what is coming. / g4: Bla
 # kings-gambit|4||Bishop’s Gambit|Let Black give check on h4. Your king does not mind.
 Bc4: Develop the bishop first. / Nf6: Black attacks e4. / Nc3: Protect it. / c6: Black wants d5. / Bb3: Step back before it comes. / d5: There it is. / exd5: Take. / cxd5: Black takes back. / d4: Now you attack f4, and your pieces come out easily.
 
-# english|1||Symmetrical Variation|Black copies you. Two dragons look at each other.
+# english|1||Symmetrical Variation|Black copies you. Two dragons look at each other.|Shin
 c5: The same pawn on the other side. / Nc3: Take aim at d5. / Nc6: Black takes aim at d4. / g3: Make room for the bishop. / g6: Copied again. / Bg2: Out it comes. / Bg7: Of course. / Nf3: Develop and look at d4. / Nf6: Black does the same. / O-O: You castle first. Being one move ahead is all you need.
 # english|7||Four Knights with Bb4|Black attacks your knight. Let them have it.
 Bb4: The bishop wants to trade itself for the knight. / Bg2: Keep developing. / O-O: Black castles. / O-O: So do you. / e4: Black chases your knight. / Ng5: Go forward and attack the pawn. / Bxc3: Black trades. / bxc3: Take towards the center. / Re8: Black protects e4. / f3: And you take it apart. You have two bishops and an open f-file soon.
@@ -219,11 +219,11 @@ Nf3: White goes home with the knight and gives the pawn back.: mistake / Nxe4: T
 # stafford|10||When White knows it|A careful White keeps the pawn. Here is how to make it hard.
 Be2: White develops and stops the tricks. / h5: Prepare a knight on g4 that nobody can chase away. / c3: White wants d4. / Ng4: Attack f2 twice. / d4: White blocks the bishop’s way. / Qh4: The queen joins in, and mate on f2 is a threat. / g3: White has to weaken the king. / Qf6: Keep looking at f2. Honestly, White is much better here. Save this opening for quick games with friends.
 `.trim().split('\n# ').map(block => {
-  const [head, body] = block.replace(/^# /, '').split('\n'), [id, at, g, name, idea] = head.split('|').map(x => x.trim()), main = OPENINGS.find(o => o.id === id);
+  const [head, body] = block.replace(/^# /, '').split('\n'), [id, at, g, name, idea, fan] = head.split('|').map(x => x.trim()), main = OPENINGS.find(o => o.id === id);
   if (!main) throw new Error('No opening called ' + id);
   // A move may carry a rating after its text: "a3: text: blunder".
   const own = body.trim().split(' / ').map(t => { const i = t.indexOf(': '), rest = t.slice(i + 2), r = /^(.*): (mistake|blunder|great)$/.exec(rest); return r ? [t.slice(0, i), r[1], r[2]] : [t.slice(0, i), rest]; });
-  return { id: id + '/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), parent: id, at: +at, gambit: g === 'g', name, idea, side: main.side, level: main.level, own, line: main.line.slice(0, +at).concat(own) };
+  return { id: id + '/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), parent: id, at: +at, gambit: g === 'g', name, idea, fan: fan || null, side: main.side, level: main.level, own, line: main.line.slice(0, +at).concat(own) };
 });
 // An opening or a variation by its id, and the variations of an opening in the order in which they leave the main line.
 const opening = id => OPENINGS.find(o => o.id === id) || VARIATIONS.find(v => v.id === id);

@@ -696,7 +696,8 @@ function EngineCore(C) {
       ['b', 2, 'c4 e5 Nc3 Nf6'], ['b', 2, 'Nf3 d5 d4 Nf6'], ['b', 2, 'Nf3 d5 c4 e6'], ['b', 2, 'Nf3 d5 e3 Nf6'], ['b', 2, 'g3 d5 Bg2 Nf6'], ['b', 2, 'b3 e5 Bb2 Nc6'], ['b', 2, 'f4 d5'], ['b', 2, 'Nc3 d5'], ['b', 1, 'e3 d5'], ['b', 1, 'd3 d5'], ['b', 1, 'c3 d5'], ['b', 1, 'a3 d5'], ['b', 1, 'h3 d5'], ['b', 1, 'b4 e5'], ['b', 1, 'g4 d5']
     ],
     /* Shin. With White 1. e4, then one of three: the Italian Game into the Fried Liver Attack, the Danish Gambit or the Vienna Gambit. With Black the
-       Caro-Kann, with 3... c5 against the Advance Variation (the Botvinnik-Carls Defense), and the Grünfeld against everything else. */
+       Caro-Kann, with 3... c5 against the Advance Variation (the Botvinnik-Carls Defense), the Symmetrical English against 1. c4 and the Grünfeld against
+       everything else. */
     shin: [
       ['w', 3, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Nb4 a3'], ['w', 1, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Kg8 Bxd5+ Qxd5 Qxd5+'],
       ['w', 1, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke8 Bxd5'], ['w', 1, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6 Be2 h6 Nf3 e4 Ne5'],
@@ -728,7 +729,11 @@ function EngineCore(C) {
       ['b', 1, 'd4 Nf6 c4 g6 e3 Bg7 Nc3 d5'], ['b', 2, 'd4 Nf6 Nf3 g6 c4 Bg7 Nc3 d5'], ['b', 2, 'd4 Nf6 Nf3 g6 g3 Bg7 Bg2 O-O O-O d5'], ['b', 2, 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d5'],
       ['b', 1, 'd4 Nf6 Bf4 g6 Nc3 d5 e3 Bg7'], ['b', 1, 'd4 Nf6 Bg5 Ne4 Bf4 c5 f3 Qa5+ c3 Nf6'], ['b', 1, 'd4 Nf6 Nc3 d5 Bf4 g6 e3 Bg7'], ['b', 1, 'd4 Nf6 e3 g6 c4 Bg7 Nc3 d5'],
       ['b', 1, 'd4 Nf6 c3 g6 Bf4 Bg7 e3 O-O Nf3 d5'], ['b', 1, 'd4 Nf6 g3 g6 Bg2 Bg7 Nf3 O-O'],
-      ['b', 2, 'c4 Nf6 Nc3 g6 d4 d5'], ['b', 2, 'c4 Nf6 Nc3 d5 cxd5 Nxd5 g3 g6 Bg2 Nb6'], ['b', 1, 'c4 Nf6 g3 g6 Bg2 Bg7 Nc3 d5'], ['b', 1, 'c4 Nf6 Nf3 g6 Nc3 d5'],
+      ['b', 4, 'c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 Nf3 Nf6 O-O O-O d3 d6'], ['b', 2, 'c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 e3 e6 Nge2 Nge7'], ['b', 2, 'c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 a3 a6 Rb1 Rb8'],
+      ['b', 2, 'c4 c5 Nc3 Nc6 Nf3 Nf6 g3 g6 Bg2 Bg7 O-O O-O'], ['b', 1, 'c4 c5 Nc3 Nc6 e4 g6 g3 Bg7 Bg2 d6 Nge2 e5'], ['b', 1, 'c4 c5 Nc3 Nc6 e3 Nf6 Nf3 g6 d4 cxd4 exd4 d5'],
+      ['b', 3, 'c4 c5 Nf3 Nc6 Nc3 g6 g3 Bg7 Bg2 Nf6 O-O O-O'], ['b', 2, 'c4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Nc2 d6'], ['b', 1, 'c4 c5 Nf3 Nc6 g3 g6 Bg2 Bg7 O-O e5'],
+      ['b', 2, 'c4 c5 g3 g6 Bg2 Bg7 Nc3 Nc6 Nf3 Nf6 O-O O-O'], ['b', 1, 'c4 c5 g3 g6 Bg2 Bg7 Nf3 Nc6 O-O Nf6'], ['b', 1, 'c4 c5 e4 Nc6 Nc3 g6 g3 Bg7 Bg2 d6'],
+      ['b', 1, 'c4 c5 d4 cxd4 Nf3 Nc6 Nxd4 g6'], ['b', 1, 'c4 c5 e3 Nf6 Nc3 Nc6 Nf3 g6'], ['b', 1, 'c4 c5 b3 Nc6 Bb2 e5'], ['b', 1, 'c4 c5 d3 Nc6 Nc3 g6'],
       ['b', 2, 'Nf3 Nf6 c4 g6 Nc3 d5'], ['b', 2, 'Nf3 Nf6 g3 g6 Bg2 Bg7 O-O O-O d4 d5'], ['b', 1, 'Nf3 Nf6 d4 g6 c4 Bg7'],
       ['b', 1, 'g3 d5 Bg2 Nf6'], ['b', 1, 'b3 e5 Bb2 Nc6'], ['b', 1, 'f4 d5 Nf3 g6'], ['b', 1, 'Nc3 c6 e4 d5'], ['b', 1, 'e3 Nf6'], ['b', 1, 'd3 d5'], ['b', 1, 'c3 d5'], ['b', 1, 'a3 g6'], ['b', 1, 'h3 d5'], ['b', 1, 'b4 e5'], ['b', 1, 'g4 d5']
     ]
@@ -824,8 +829,49 @@ function EngineCore(C) {
   }
 
   /* Things Shin simply likes doing: everything that points at the other king. Pieces that come closer to it, the soft squares beside it (f7, h7, e6 and g6 from
-     White's side), a bishop on the diagonal to f7, a rook lifted to the third row, pawns that storm, and checks. */
+     White's side), a bishop on the diagonal to f7, a rook lifted to the third row, pawns that storm, and checks. And what he does not like: his queen out
+     before the little pieces, and a3, h3, a6 or h6 with no bishop to keep away. */
   const SOFT = [[0x65, 0x67, 0x54, 0x56], [0x15, 0x17, 0x24, 0x26]];
+  // His knights and bishops still on b1, g1, c1 and f1 (b8, g8, c8 and f8 for Black).
+  const HOME = [[0x01, 0x06, 0x02, 0x05], [0x71, 0x76, 0x72, 0x75]];
+  const home = (c, us) => HOME[us >> 3].filter((s, i) => c.b[s] === ((i < 2 ? 2 : 3) | us)).length;
+  /* Can a bishop of the other side stand on `at` next move (or stand there already), and would it pin a knight there, to the queen, king or a rook, or give
+     check? From the side to move. */
+  const SLANT = [15, 17, -15, -17];
+  function pinner(c, at) {
+    const us = c.turn, B = 3 | (us ^ 8), b = c.b;
+    if (b[at] !== B && !SLANT.some(d => { for (let s = at + d; !(s & 0x88); s += d) if (b[s]) return b[s] === B; return false; })) return false;
+    return SLANT.some(d => {
+      let knight = false;
+      for (let s = at + d; !(s & 0x88); s += d) {
+        if (!b[s]) continue;
+        if (!knight) { if (b[s] === (6 | us)) return true; if (b[s] !== (2 | us)) return false; knight = true; continue; }
+        return b[s] === (5 | us) || b[s] === (6 | us) || b[s] === (4 | us);
+      }
+      return false;
+    });
+  }
+  // a3, h3, a6 and h6 from their first square, by where they start, and the square each one keeps a bishop from: b4, g4, b5 and g5.
+  const WING = { 0x10: 0x31, 0x17: 0x36, 0x60: 0x41, 0x67: 0x46 };
+  // 1 for such a move against a bishop that is ready, -1 for one without a reason, 0 for any other move.
+  function wing(c, m) {
+    const f = m & 127, t = m >> 7 & 127, us = c.turn, s = WING[f];
+    if (s === undefined || c.b[f] !== (1 | us) || (us ? f < 0x60 : f > 0x17) || t !== f + (us ? -16 : 16)) return 0;
+    return pinner(c, s) ? 1 : -1;
+  }
+  /* Does `m` trade the queens, or leave his where hers can take it and be taken back? Her queen taken with no way to take back is no trade: that is a
+     queen won. */
+  function trades(c, m) {
+    const us = c.turn, f = m & 127, t = m >> 7 & 127;
+    let mine = -1, hers = -1;
+    for (const s of C.SQUARES) { const p = c.b[s]; if (p === (5 | us)) mine = s; else if (p === (5 | (us ^ 8))) hers = s; }
+    if (mine < 0 || hers < 0 || (t === hers && f !== mine)) return false;
+    c.make(m);
+    const at = f === mine ? t : mine, yes = t === hers ? c.legal().some(r => (r >> 7 & 127) === t)
+      : c.legal().some(x => { if ((x & 127) !== hers || (x >> 7 & 127) !== at) return false; c.make(x); const back = c.legal().some(r => (r >> 7 & 127) === at); c.undo(); return back; });
+    c.undo();
+    return yes;
+  }
   function artist(c, m) {
     const us = c.turn, f = m & 127, t = m >> 7 & 127, fl = m >> 17, type = c.b[f] & 7, sq = C.name(t), n = c.full, foe = c.kings[(us ^ 8) >> 3];
     const dist = s => far(s, foe), rank = us ? 7 - (t >> 4) : t >> 4, from = us ? 7 - (f >> 4) : f >> 4;
@@ -839,6 +885,10 @@ function EngineCore(C) {
       if (type === 1 && (us ? ['e5', 'd5'] : ['e4', 'd4']).includes(sq) && (f & 7) > 2 && (f & 7) < 5) v += 26;
     }
     if (fl & 24) v += n < 12 ? 30 : 8;
+    // His queen stays at home until the little pieces are out.
+    if (type === 5 && n <= 10 && !c.b[t]) v -= 50 + 14 * home(c, us);
+    // a3, h3, a6 and h6 against a bishop that would pin a knight or give check from the square they guard. Without one they are wasted time, until late.
+    const w = wing(c, m); if (w > 0) v += 40; else if (w < 0 && n <= 30) v -= 45;
     if (type === 4 && (rank === 2 || rank === 3) && from === 0) v += 26;
     if (type === 1 && n > 8 && Math.abs((t & 7) - (foe & 7)) <= 1 && rank >= 3) v += 18;
     if (type === 5 && dist(t) <= 2 && n > 6) v += 18;
@@ -859,7 +909,8 @@ function EngineCore(C) {
      worse than the best move it may be (`room`) and how much he likes it (`love`). He only gives a piece where taking it is poison: with check, or close to
      the other king. Anywhere else it would simply be lost. `counter` is how often he first asks whether the other side could give something back and
      turn the attack round.
-     `book` is how much worse than the best a move from his habits may look before he leaves them (130 if not said), `smother` how likely he is to look
+     `queens` is how much he minds a queen trade: a move that trades them, or lets them be traded, has to be worth that much more to him (less when he is well
+     ahead). `book` is how much worse than the best a move from his habits may look before he leaves them (130 if not said), `smother` how likely he is to look
      two, three, four and five moves ahead for a smothered mate, each only if he looked one move less, and `sense` how likely he is to notice, before he moves, a shot the other side would have:
      a check or a capture that is poison to answer. */
   const MINDS = {
@@ -872,8 +923,8 @@ function EngineCore(C) {
       moods: { focused: { eye: 0.94, greed: 0.96, net: 0.86, whim: 28, likes: 1 }, playful: { eye: 0.87, greed: 0.92, net: 0.68, whim: 42, likes: 1.2 }, dreamy: { eye: 0.76, greed: 0.85, net: 0.48, whim: 58, likes: 1.3 }, rushed: { eye: 0.7, greed: 0.82, net: 0.42, whim: 84, likes: 1.6 } }
     },
     shin: {
-      taste: artist, share: [0.62, 0.92], mate: 0.98, reach: [0.86, 0.9, 0.95], depth: [4, 5], care: 16, gifts: { see: 0.85, knight: 0.7, room: 170, love: 90, counter: 0.55 },
-      book: 320, smother: [0.94, 0.72, 0.34, 0.1], sense: 0.8,
+      taste: artist, share: [0.62, 0.92], mate: 0.98, reach: [0.86, 0.9, 0.95], depth: [4, 5], care: 16, gifts: { see: 0.92, knight: 0.7, room: 170, love: 110, counter: 0.3 },
+      queens: 120, book: 320, smother: [0.94, 0.72, 0.34, 0.1], sense: 0.8,
       moods: { focused: { eye: 0.97, greed: 0.98, net: 0.93, whim: 18, likes: 0.9 }, playful: { eye: 0.94, greed: 0.96, net: 0.84, whim: 28, likes: 1.1 }, dreamy: { eye: 0.88, greed: 0.92, net: 0.7, whim: 40, likes: 1.2 } }
     }
   };
@@ -924,11 +975,12 @@ function EngineCore(C) {
     return worst;
   }
   // After a gift: can the other side give something back and come out of it better? `s` is what the gift is worth to the giver, `d` how deep he looks.
+  // Only a real counter-sacrifice counts: a plain check is no reason to keep the gift.
   function returned(c, s, d) {
     for (const x of c.legal()) {
       const back = given(c, x) >= 110;
       c.make(x);
-      if (back || c.inCheck()) {
+      if (back) {
         stopped = false; deadline = now() + 60;
         const v = search(c, d, -MATE * 2, MATE * 2, 2), cut = stopped;
         stopped = false;
@@ -981,7 +1033,7 @@ function EngineCore(C) {
       c.undo();
       return s;
     }
-    const mine = army(c, us), theirs = army(c, us ^ 8);
+    const mine = army(c, us), theirs = army(c, us ^ 8), swap = (I.queens || 0) * (base > 300 ? 0.4 : 1);
     if (c.full < 14) {
       let best = -1e9; const worth = new Map();
       for (const m of legal) { const s = look(m, true); worth.set(m, s); best = Math.max(best, s); }
@@ -1003,23 +1055,26 @@ function EngineCore(C) {
       list.sort((a, b) => b.s - a.s);
       return { m: list[0].m, how };
     };
-    /* A gift: a move that offers a piece where taking it is poison, with check or close to the other king. Gives how much it offers, 0 for no gift, and
-       -1 for one he does not see. */
-    const poison = m => {
+    /* A gift: a move that offers a piece where taking it is poison, with check or close to the other king, or anywhere at all when his own reckoning says it is as
+       good as the best move (sound). Gives how much it offers, 0 for no gift, and -1 for one he does not see. */
+    const poison = (m, sound) => {
       const G = I.gifts; if (!G) return 0;
       const v = offer(c, m); if (!v) return 0;
       c.make(m); const check = c.inCheck(); c.undo();
-      if (!check && far(m >> 7 & 127, c.kings[(us ^ 8) >> 3]) > 3) return 0;
+      if (!check && !sound && far(m >> 7 & 127, c.kings[(us ^ 8) >> 3]) > 3) return 0;
       return notice(1 << 22 | m & 16383, (c.b[m & 127] & 7) === 2 ? G.knight : G.see) ? v : -1;
     };
     // Few pieces, clear lines: this is where they are at their sharpest.
     if (!hasty && rnd() < I.reach[mine + theirs <= 1400 ? 2 : mine + theirs <= 2700 ? 1 : 0]) {
       const all = yield* rank(c, I.depth[mine + theirs <= 1400 ? 1 : 0], o.ms || 450, 450), alone = !theirs && mine >= 500, king = us ? 8 >> 3 : 0;
       // A sacrifice he does not see is not there for him. What he does see he measures against the best of the rest.
-      for (const l of all) l.g = poison(l.m);
+      const best = Math.max(...all.map(l => l.s));
+      for (const l of all) l.g = poison(l.m, l.s >= best - 30);
       // Before he gives something away he sometimes asks whether it can be given back, and leaves the gift where it can.
       if (I.gifts) for (const l of all) if (l.g > 0 && rnd() < I.gifts.counter) { c.make(l.m); if (returned(c, l.s, 2)) l.g = -1; c.undo(); }
-      const lines = all.some(l => l.g >= 0) ? all.filter(l => l.g >= 0) : all, top = lines[0].s, list = [];
+      // He wants the queens on the board.
+      if (I.queens) for (const l of all) if (trades(c, l.m)) l.s -= swap;
+      const lines = all.some(l => l.g >= 0) ? all.filter(l => l.g >= 0) : all, top = Math.max(...lines.map(l => l.s)), list = [];
       for (const l of lines) {
         if (l.s < top - (l.g > 0 ? I.gifts.room : 60)) continue;
         let s = (l.s - top) * (l.g > 0 ? 0.55 : 0.8) + I.taste(c, l.m) * (alone ? 0.2 : 0.7) + (l.g > 0 ? I.gifts.love : 0) + gauss(rnd) * (alone ? 6 : I.care);
@@ -1033,7 +1088,7 @@ function EngineCore(C) {
       return decide(list, 'sharp');
     }
     const list = [];
-    for (const m of legal) { list.push({ m, s: look(m, false) + I.taste(c, m) * M.likes + gauss(rnd) * M.whim }); yield; }
+    for (const m of legal) { list.push({ m, s: look(m, false) + I.taste(c, m) * M.likes + gauss(rnd) * M.whim - (I.queens && trades(c, m) ? swap : 0) }); yield; }
     return decide(list, how);
   }
   // What he is about to do, for the one who speaks for him: does this move offer a piece (`offer`), and how does he think he stands (`s`)?
@@ -1044,7 +1099,7 @@ function EngineCore(C) {
   }
   const pokpong = (c, rnd, o) => play1('pokpong', c, rnd, o), hobbes = (c, rnd, o) => play1('hobbes', c, rnd, o), shin = (c, rnd, o) => play1('shin', c, rnd, o);
 
-  return { rush(ms) { patience = ms; }, evaluate, rank, analyse, seek, bestMove, exchange, offer, counter, smother, shot, facts, brilliant, great, lever, bulk, NONE, weigh, assess, grade, chance, pokpong, hobbes, shin, finish, HABITS, MINDS, memory, book, MATE, VAL };
+  return { rush(ms) { patience = ms; }, evaluate, rank, analyse, seek, bestMove, exchange, offer, counter, smother, shot, trades, wing, pinner, artist, facts, brilliant, great, lever, bulk, NONE, weigh, assess, grade, chance, pokpong, hobbes, shin, finish, HABITS, MINDS, memory, book, MATE, VAL };
 }
 
 /* Runs the engine in a worker, or on the page itself where workers are not allowed. */
