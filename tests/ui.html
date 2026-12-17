@@ -54,7 +54,7 @@ async function seven() {
   const keys = [...W.document.querySelectorAll('#nav a')], size = n => n.getBoundingClientRect();
   t('Every page has a button of its own in the menu', [keys.map(a => a.innerText.trim()), new Set(keys.map(a => a.querySelector('svg').innerHTML)).size, keys.every(a => size(a).height >= 44 && size(a).width >= 44)], [['Home', 'Play', 'Bots: Play', 'How to Play', 'Puzzles', 'Openings', 'Analysis', 'Settings'], 8, true]);
   press('#nav a[data-nav=puzzles]'); await nap(500); settle(); await nap(60); t('The white card lies under the page that is open', [Math.abs(size($('#nav .pill')).top - size($('#nav a[data-nav=puzzles]')).top) < 2, W.getComputedStyle($('#nav a[aria-current]')).color !== W.getComputedStyle($('#nav a[data-nav=play]')).color], [true, true]);
-  t('Pokpong keeps every old mood and act and has new ones', [['idle', 'think', 'joy', 'smirk', 'pout', 'wow', 'sad', 'cheer', 'proud', 'shy', 'star', 'focus', 'sleepy', 'giggle', 'silly'].filter(m => !G('Pok.MOODS').includes(m)), ['tilt', 'brows', 'ruffle', 'thumbs', 'goof', 'dance', 'peek', 'sway', 'tap', 'perk', 'smirk', 'wave', 'nod', 'shake', 'wink', 'hum', 'toss', 'stretch', 'peace', 'scratch', 'yawn', 'bounce'].filter(a => !G('Pok.ACTS').includes(a))], [[], []]);
+  t('The bots keep every mood, and only the calm acts are left', [['idle', 'think', 'joy', 'smirk', 'pout', 'wow', 'sad', 'cheer', 'proud', 'shy', 'star', 'focus', 'sleepy', 'giggle', 'silly'].filter(m => !G('Pok.MOODS').includes(m)), G('Pok.ACTS').slice().sort()], [[], ['brows', 'glasses', 'nod', 'peek', 'perk', 'scan', 'scratch', 'shake', 'smirk', 'tilt', 'wave', 'wink']]);
   G("App.go('play')"); await nap(100); begin('e2e4 d7d5 b1c3', 'w'); click('c3'); click('e4'); t('A premove by clicks may take back on a square of your own', peek().queue, ['c3e4']); await reply('d5e4'); await nap(250); t('...and it does', peek().moves.slice(-2), ['dxe4', 'Nxe4']);
   // What the rest of a game says about a mark
   const J = (R, i) => G('Classify').stands(W.JSON.parse(JSON.stringify(R)), i), q = (s, p, kind) => ({ s, p, kind: kind || null, depth: 8 });
@@ -157,6 +157,9 @@ async function fifteen() {
   t('Picking another bot draws him into the picture and into his seat', [[...W.document.querySelectorAll(S + '.ah-man b')].map(n => n.textContent), $(S + '.who[data-c="0"] .id b').textContent, G("Store.get('arena').w")], [['Pokpong', 'Shin'], 'Pokpong', 'pokpong']);
   t('Every clock can be chosen, and how fast they move, Automatic first', [W.document.querySelectorAll(S + 'input[name=aclock]').length === G('CLOCKS.length'), [...W.document.querySelectorAll(S + 'input[name=speed]')].map(n => n.value)], [true, ['auto', '0.5', '1', '2', '3', '5']]);
   t('Each bot shows his rating', [...W.document.querySelectorAll(S + '.who .elo .en')].map(n => n.textContent).sort(), ['1450', '420']);
+  t('On the picture their names sit below their faces, never over them', [...W.document.querySelectorAll(S + '.ah-man')].map(m => { const f = m.querySelector('.fig').getBoundingClientRect(), q = m.querySelector('p').getBoundingClientRect(); return q.top >= f.top + f.height * 0.8; }), [true, true]);
+  { const f = $(S + '.ah-man [data-m]'), r = f.getBoundingClientRect(); for (let i = 0; i < 4; i++) { W.dispatchEvent(new W.PointerEvent('pointermove', { clientX: r.left - 400, clientY: r.top + 10, pointerType: 'mouse' })); await nap(120); }
+    const rig = G('Pok.peek')(f); t('The bots do not follow the pointer', !rig || rig.look[0] > -5, true); }
   // A match with voice lines
   pickA('speed', '0.5'); pickA('aclock', '1'); press(S + '[data-a=start]'); await nap(700);
   t('Start begins the match and the picture makes way', [A().phase, A().seats, $(S + '.acover').hidden, $(S + '.gamebox').hidden], ['game', { 0: 'pokpong', 8: 'shin' }, true, false]);
@@ -178,6 +181,7 @@ async function fifteen() {
   for (const u of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await aplay(u);
   t('A checkmate ends it', [A().phase, A().result && A().result.title, A().result && A().result.by], ['over', 'Shin won', 'by checkmate']);
   t('The winner says so', G('BOTS.shin.lines.botMates').includes($(S + '.who[data-c="8"] .bubble').textContent), true);
+  await until(() => W.document.querySelector(S + '.moves .rb[data-rate=blunder]'), 20000); t('Their moves get marks too, without asking: 2. g4 is a blunder', [...W.document.querySelectorAll(S + '.moves .rb')].map(n => n.dataset.rate).includes('blunder'), true);
   await until(() => !$(S + '.result').hidden, 6000);
   t('The card counts who has won how often', [...W.document.querySelectorAll(S + '.rcard dl div')].map(n => n.innerText.replace(/\s+/g, ' ').trim()), ['Pokpong 0', 'Draws 0', 'Shin 1']);
   press(S + '.rcard [data-a=rematch]'); await nap(200); t('Rematch swaps the colors', [A().phase, A().seats], ['game', { 0: 'shin', 8: 'pokpong' }]);
@@ -192,16 +196,16 @@ async function fifteen() {
 async function ten() {
   const page = async (p, ms) => { G(`App.go('${p}')`); await nap(ms || (anim ? 700 : 120)); }, font = n => W.getComputedStyle(n).fontFamily;
   // Two opponents
-  await load('#play'); t('Three opponents can be chosen, each with an Elo badge', [...W.document.querySelectorAll('#v-play .duel label')].map(n => n.innerText.replace(/\s+/g, ' ').trim()), ['Pokpong ELO 420', 'Hobbes ELO 700', 'Shin ELO 1450']);
+  await load('#play'); t('Three opponents can be chosen, each with an Elo badge', [...W.document.querySelectorAll('#v-play .duel label')].map(n => n.innerText.replace(/\s+/g, ' ').trim()), ['Pokpong 420 Elo', 'Hobbes 700 Elo', 'Shin 1450 Elo']);
   t('Pokpong is the first choice and still rated 420', [G('Play.rival'), G('BOTS.pokpong.elo'), G('BOTS.hobbes.elo'), G('BOTS.shin.elo')], ['pokpong', 420, 700, 1450]);
   const lines = who => Object.values(G('BOTS')[who].lines).flat();
-  t('Hobbes says his own lines, in full sentences', [...new Set(lines('hobbes'))].sort(), ['Can I sac? Hehe.', 'Hehe. Nowhere to run, nowhere to hide.', 'It’s okay. A small price to pay… for your arrogance.', 'The board is quiet… just as I designed.', 'Checkmate. GG :)', 'Hi. I like chess :)', 'Chess edits are good. Have you seen them?', 'Oh… what was that? GG.', 'Wait… what was that?', 'Ooh, the London. It’s a good opening :)', 'I like chess. A lot.', 'Chess edits are really good.'].sort());
+  t('Hobbes says his own lines, in full sentences', [...new Set(lines('hobbes'))].sort(), ['Can I sac? Hehe.', 'Free piece. Go on, take it.', 'Hehe. Nowhere to run, nowhere to hide.', 'Calculated. Mostly.', 'It’s okay. A small price to pay… for your arrogance.', 'All part of the plan. Probably.', 'The board is quiet… just as I designed.', 'Checkmate. GG :)', 'And that’s mate. Nowhere left to go.', 'Hi. I like chess :)', 'Chess edits are good. Have you seen them?', 'Okay. Let’s go.', 'Oh… what was that? GG.', 'Okay. I respect that. GG.', 'Wait… what was that?', 'Hm. Didn’t see that one coming.', 'Ooh, the London. It’s a good opening :)', 'The London! Finally, some good chess.', 'I like chess. A lot.', 'Chess edits are really good.', 'One more game after this? Just one.'].sort());
   t('Pokpong and Hobbes speak in whole, tidy sentences', [...lines('pokpong'), ...lines('hobbes')].filter(l => !/^[A-Z]/.test(l) || !/[.!?)…]$/.test(l) || /!!|  |\bis suck\b/.test(l)), []);
   t('Pokpong keeps his own', [lines('pokpong').length >= 14, lines('pokpong').some(l => lines('hobbes').includes(l))], [true, false]);
   t('Shin has lines of his own, warm and quiet', [lines('shin').length >= 20, lines('shin').some(l => lines('pokpong').includes(l) || lines('hobbes').includes(l)), lines('shin').some(l => /!!|[A-Z]{4}/.test(l))], [true, false, false]);
   G("Play.choose('hobbes')"); await nap(60); begin('', 'w'); await nap(200); t('Hobbes sits down at the board', [peek().foe, /Hobbes/.test($('#v-play').innerText), /700/.test($('#v-play').innerText), /Pokpong/.test($('#v-play .pbar, #v-play .bcol').innerText)], ['hobbes', true, true, false]);
   drag('d2', 'd4'); await reply('d7d5'); drag('c1', 'f4'); await reply('g8f6'); t('He answers on the board', peek().moves, ['d4', 'd5', 'Bf4', 'Nf6']);
-  await nap(5200); drag('e2', 'e3'); await reply('e7e6'); await nap(200); t('...and likes a London', peek().used.includes('Ooh, the London. It’s a good opening :)'), true);
+  await nap(5200); drag('e2', 'e3'); await reply('e7e6'); await nap(200); t('...and likes a London', G('BOTS.hobbes.lines.london').some(l => peek().used.includes(l)), true);
   await load('#play', true); await nap(200); t('A saved game remembers who was playing', [peek().foe, peek().moves.length], ['hobbes', 6]);
   // The Hobbes Gambit is locked until Hobbes is beaten once
   t('Before Hobbes is beaten, his gambit is locked', [!!G("Rewards.lock('scandinavian/hobbes-gambit')"), !!G("Rewards.lock('scandinavian/hobbes-gambit-declined')"), G("Rewards.lock('scandinavian/icelandic-gambit')")], [true, true, null]);

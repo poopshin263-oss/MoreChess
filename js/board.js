@@ -248,16 +248,16 @@ class Board {
   }
   // The whole board gives a little. It would move a piece in the hand away from the pointer, so it waits for empty hands.
   bump(wait) { if (!this.drag) Motion.run(this.root, [{ transform: 'none' }, { transform: 'scale(1.009)' }, { transform: 'none' }], { duration: 170, delay: wait || 0 }, true); }
-  /* Check. The king's square turns red (`.chk`), its outline opens twice like a ring on water, and the king gives one short shiver. All of it lies on the floor, under
-     the pieces, and it is over in half a second; after that only the square is left, breathing slowly until the check is over. */
+  /* Check. The king's square turns red (`.chk`), one soft ring opens from it like a ring on water, and the king rises a little and settles again. Nothing shakes.
+     All of it lies on the floor, under the pieces, and it is over in half a second; after that only the square is left, breathing slowly until the check is over. */
   alarm(s, wait) {
     const [x, y] = this.xy(s), late = wait || 0, n = document.createElement('i');
     n.className = 'alert'; n.dataset.kind = 'check'; n.style.cssText = `left:${x * 12.5}%;top:${y * 12.5}%`; n.innerHTML = '<b></b><b></b>';
     this.fxEl.append(n);
-    n.querySelectorAll('b').forEach((w, i) => Motion.run(w, [{ transform: 'scale(1)', opacity: 0.9 }, { transform: `scale(${i ? 1.5 : 1.95})`, opacity: 0 }], { duration: i ? 460 : 540, delay: late + 40 + i * 130, fill: 'both', easing: 'cubic-bezier(.15,.7,.3,1)' }, true));
+    n.querySelectorAll('b').forEach((w, i) => Motion.run(w, [{ transform: 'scale(1)', opacity: i ? 0 : 0.75 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 560, delay: late + 40, fill: 'both', easing: 'cubic-bezier(.2,.7,.3,1)' }, true));
     setTimeout(() => n.remove(), 800 + late);
     const e = this.els.get(s);
-    if (e) this.act(e.el, [['none', 0], ['translateX(-4%) rotate(-3deg)', 0.2], ['translateX(4%) rotate(3deg)', 0.45], ['translateX(-2%) rotate(-1.5deg)', 0.7], ['none', 1]].map(([transform, offset]) => ({ transform, offset })), { duration: 300, delay: late + 60 });
+    if (e) this.act(e.el, [{ transform: 'none' }, { transform: 'translateY(-5%) scale(1.04)', offset: 0.4 }, { transform: 'none' }], { duration: 360, delay: late + 60, easing: 'cubic-bezier(.3,.6,.35,1)' });
   }
   // A piece in the air passes in front of the others.
   raise(el, ms) { el.classList.add('pc-moving'); setTimeout(() => el.classList.remove('pc-moving'), ms); }

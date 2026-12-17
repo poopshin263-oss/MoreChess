@@ -137,9 +137,9 @@
 @media (hover: hover) { .evcard .evlines button:hover { background: var(--tint2); color: var(--ink); } }
 /* The arrow switches: a small picture, the words and a little switch of their own. */
 .atogs { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line); }
-.atog { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 34px; padding: 3px 7px 3px 9px; border: 0; border-radius: 11px; background: transparent; color: var(--soft); font: 600 14px/1.2 var(--head); text-align: left; transition: background-color .18s, color .18s, transform .34s var(--spring); }
+.atog { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 34px; padding: 3px 7px 3px 11px; border: 0; border-radius: 11px; background: transparent; color: var(--soft); font: 600 14px/1.2 var(--head); text-align: left; transition: background-color .18s, color .18s, transform .34s var(--spring); }
 /* The two arrow switches have tiles in the violet of every icon button: an arrow for the suggestion, a warning sign for threats. */
-.atico { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: #fff; background: linear-gradient(150deg, var(--main-h), var(--main-d)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 3px 8px -5px var(--main); } .atog .atico svg { flex: none; width: 16px; height: 16px; } .atog span { min-width: 0; text-wrap: balance; }
+.atog span { min-width: 0; text-wrap: balance; }
 .atog .mini { position: relative; flex: none; width: 28px; height: 16px; margin-left: auto; border-radius: 99px; background: var(--off); transition: background-color .18s; }
 .atog .mini::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .26s var(--soft-spring); }
 .atog[aria-checked=true] { background: color-mix(in srgb, var(--main) 14%, var(--card)); color: var(--accent); } .atog[aria-checked=true] .mini { background: var(--main); } .atog[aria-checked=true] .mini::after { transform: translateX(12px); }

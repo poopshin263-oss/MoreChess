@@ -15,8 +15,8 @@ const Match = (() => {
   // Any of `n`, but not the same one twice running.
   const bag = (n, last) => last < 0 || n < 2 ? Math.floor(Math.random() * n) : (last + 1 + Math.floor(Math.random() * (n - 1))) % n;
 
-  // Everything on the screen jumps when something heavy lands.
-  function quake(size, delay) { go(one('.mx-all'), [0, -1, 0.7, -0.45, 0.25, 0].map((k, i) => ({ transform: `translate(${(i % 2 ? 0.4 : -0.3) * k * size}px,${k * size}px)` })), 320, delay, 'linear', { fill: 'none' }); }
+  // Everything on the screen gives a little when something heavy lands: one soft dip, no rattle.
+  function quake(size, delay) { go(one('.mx-all'), [{ transform: 'none' }, { transform: `translateY(${size}px)`, offset: 0.3 }, { transform: 'none' }], 360, delay, 'cubic-bezier(.3,.6,.35,1)', { fill: 'none' }); }
   function burst(x, y, n, tones, delay, far) {
     for (let i = 0; i < n; i++) {
       const b = document.createElement('i'), a = (i + Math.random() * 0.6) / n * 6.283, d = far * (0.6 + Math.random() * 0.7), s = 8 + Math.random() * 14;
@@ -64,7 +64,7 @@ const Match = (() => {
       face('think', ACT - 120); face('wow', ACT + 230);
       go(n, [{ left: '54%', top: '-150%', transform: 'translate(-50%,-50%) rotate(-30deg)', easing: 'cubic-bezier(.5,0,.95,.6)' }, { left: '54%', top: '2%', transform: 'translate(-50%,-50%)', offset: 0.36, easing: 'cubic-bezier(.2,.7,.5,1)' }, { left: '96%', top: '-38%', transform: 'translate(-50%,-50%) rotate(150deg)', offset: 0.6, easing: 'cubic-bezier(.5,0,.9,.6)' }, { left: '128%', top: '86%', transform: 'translate(-50%,-50%) rotate(350deg)', offset: 0.88 }, { left: '128%', top: '86%', transform: 'translate(-50%,-50%) rotate(360deg)' }], 1550, T - 558, 'linear');
       go(man, [{ transform: 'none' }, { transform: 'scale(1.16,.7)', easing: POP }, { transform: 'none' }], 520, T, EASE, { fill: 'none' });
-      at(T, () => { if (!el) return; quake(12); Sound.play('capture'); Pok.mood(man, 'sad'); burst('50%', '50%', 0, [], 0, 0); });
+      at(T, () => { if (!el) return; quake(3); Sound.play('capture'); Pok.mood(man, 'sad'); burst('50%', '50%', 0, [], 0, 0); });
       for (let i = 0; i < 4; i++) {
         const s = document.createElement('i'), f = [];
         s.className = 'mx-dizzy'; one('.mx-pok').append(s);
@@ -158,7 +158,7 @@ const Match = (() => {
 
     // The halves meet.
     go(L, [{ transform: side(-1) }, { transform: 'none' }], IN, 0, SLAM); go(R, [{ transform: side(1) }, { transform: 'none' }], IN, 0, SLAM);
-    quake(14, IN); Sound.play('page'); at(IN, () => Sound.play('move'));
+    quake(3, IN); Sound.play('page'); at(IN, () => Sound.play('move'));
     // The players drop in: long on the way down, flat when they land, and they ring like springs.
     const dropIn = (n, delay) => go(n, [{ transform: 'translateY(-190%) scale(.9,1.2)', opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'translateY(0) scale(.94,1.1)', offset: 0.42, easing: EASE }, { transform: 'scale(1.2,.74)', offset: 0.52, easing: EASE }, { transform: 'translateY(-11%) scale(.95,1.07)', offset: 0.7, easing: 'ease-in' }, { transform: 'scale(1.07,.93)', offset: 0.86, easing: 'ease-out' }, { transform: 'none' }], 640, delay, 'linear');
     dropIn(you, IN - 40); dropIn(man, IN + 90);
@@ -166,7 +166,7 @@ const Match = (() => {
     plates.forEach((p, i) => go(p, [{ transform: `translateX(${i ? 130 : -130}%) skewX(${i ? -14 : 14}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 520, IN + 300 + i * 90, Motion.SOFT));
     // VS.
     go(vs, [{ transform: 'translate(-50%,-50%) scale(4.2) rotate(-24deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(3) rotate(-18deg)', opacity: 1, offset: 0.3 }, { transform: 'translate(-50%,-50%) scale(.8) rotate(5deg)', offset: 0.75 }, { transform: 'translate(-50%,-50%) scale(1.12) rotate(-3deg)', offset: 0.87 }, { transform: 'translate(-50%,-50%)' }], 380, HIT - 285, 'cubic-bezier(.4,0,.8,.6)');
-    quake(22, HIT); at(HIT, () => el && Sound.play('clash')); burst('50%', '50%', 22, sun, HIT, Math.min(innerWidth, innerHeight) * 0.42);
+    quake(5, HIT); at(HIT, () => el && Sound.play('clash')); burst('50%', '50%', 22, sun, HIT, Math.min(innerWidth, innerHeight) * 0.42);
     go(one('.mx-vs i'), [{ transform: 'scale(.6)', opacity: 0.9 }, { transform: 'scale(3.4)', opacity: 0 }], 520, HIT);
     Motion.run(one('.mx-vs b'), [{ transform: 'none' }, { transform: 'scale(1.09) rotate(-2deg)' }, { transform: 'none' }], { duration: 620, iterations: Infinity, easing: 'ease-in-out', delay: HIT + 200 });
     // The king hops about while he waits.

@@ -208,8 +208,11 @@ const Motion = (() => {
 
   /* ---------- cards on springs ---------- */
   /* A card leans towards the pointer, sinks when it is pressed and swings back when it is let go. Each of its four values (two tilts,
-     height, size) is a weight on a spring, stepped frame by frame, so it keeps its speed when its target changes half-way. */
-  const STIFF = 240, DAMP = 15, REST = [0, 0, 0, 1];
+     height, size) is a weight on a spring, stepped frame by frame, so it keeps its speed when its target changes half-way. The springs are damped enough
+     that nothing wobbles.
+     Which card is under the pointer is decided by its place in the list, which keeps still, and not by the card itself: a card that has risen would
+     otherwise slip out from under the pointer, fall back, come under it again, and shake. The card under the pointer carries the class `hot`. */
+  const STIFF = 240, DAMP = 24, REST = [0, 0, 0, 1];
   function tilt(root, sel) {
     const cards = new Map();
     let raf = 0, then = 0, hot = null;
@@ -229,20 +232,22 @@ const Motion = (() => {
       }
       if (busy) raf = requestAnimationFrame(step);
     }
-    const leave = () => { if (hot) aim(hot, REST); hot = null; };
+    const leave = () => { if (hot) { aim(hot, REST); hot.classList.remove('hot'); } hot = null; };
+    const over = (n, e) => { const r = n.parentNode.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom; };
     root.addEventListener('pointermove', e => {
       if (!on() || e.pointerType !== 'mouse') return;
-      const n = e.target.closest(sel);
+      let n = e.target.closest(sel);
+      if (!n && hot && hot.isConnected && over(hot, e)) n = hot;
       if (n !== hot) leave();
       if (!n) return;
-      hot = n;
+      hot = n; n.classList.add('hot');
       // Measured from the list item, which keeps still while the card itself moves.
       const r = n.parentNode.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-      aim(n, [py * -13, px * 15, -9, e.buttons ? 0.95 : 1.03]);
+      aim(n, [py * -9, px * 10, -6, e.buttons ? 0.96 : 1.02]);
     });
     root.addEventListener('pointerleave', leave);
     root.addEventListener('pointerdown', e => { const n = on() && !e.button && e.target.closest(sel); if (n) aim(n, [of(n).to[0], of(n).to[1], -1, 0.93]); });
-    const up = () => { for (const [n, s] of cards) if (s.to[3] < 1) aim(n, n === hot ? [s.to[0], s.to[1], -9, 1.03] : REST, 1.2); };
+    const up = () => { for (const [n, s] of cards) if (s.to[3] < 1) aim(n, n === hot ? [s.to[0], s.to[1], -6, 1.02] : REST, 0.8); };
     for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, up);
   }
 

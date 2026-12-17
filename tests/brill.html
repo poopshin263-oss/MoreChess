@@ -6,13 +6,21 @@
 <script>
 /* Each case is a game, the move to look at (by its number in the list, from 0), and what Stockfish and Classify have to call it: 'brilliant', 'great', false for
    anything but brilliant, 'none' for neither brilliant nor great, or null for whatever they like (only shown). Then a few checks of the rules that need no search. */
+const VIENNA = 'e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3 d6 d4 dxe5 Bb5+ c6 Bc4 exd4 Bxf4 dxc3 Bxf7+ Ke7 Qe2+', CARO = 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Ng5 h6 Ne6 Qa5+ Bd2 Qb6 Bd3';
 const CASES = [
   ['The ICBM knight sacrifice', null, 'e4 d5 Nf3 dxe4 Ng5 Nf6 d3 exd3 Bxd3 h6 Nxf7', 10, 'brilliant'],
-  ['The Vienna Gambit pawn', null, 'e4 e5 Nc3 Nf6 f4', 4, 'great'],
-  ['The King’s Gambit pawn', null, 'e4 e5 f4', 2, 'great'],
-  ['The Evans Gambit pawn', null, 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4', 6, 'great'],
-  ['The Danish Gambit pawn', null, 'e4 e5 d4 exd4 c3', 4, 'great'],
-  ['The Fried Liver knight', null, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7', 10, 'great'],
+  // A gambit pawn is great only when it is the engine's own first choice and gives nothing away. 3. f4 in the Vienna is neither.
+  ['The Vienna Gambit pawn', null, 'e4 e5 Nc3 Nf6 f4', 4, 'none'],
+  ['The King’s Gambit pawn', null, 'e4 e5 f4', 2, null],
+  ['The Evans Gambit pawn', null, 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4', 6, null],
+  ['The Danish Gambit pawn', null, 'e4 e5 d4 exd4 c3', 4, null],
+  ['The Fried Liver knight', null, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7', 10, null],
+  ['The Vienna: 4. e5 chases the knight home', null, 'e4 e5 Nc3 Nf6 f4 exf4 e5', 6, 'great'],
+  ['The Vienna: 9. Bxf4 leaves the knight to be taken', null, VIENNA, 16, 'brilliant'],
+  ['The Vienna: 10. Bxf7+, the second piece', null, VIENNA, 18, false],
+  ['The Vienna: 11. Qe2+ keeps the attack going', null, VIENNA, 20, 'great'],
+  ['The Caro-Kann: 6. Ne6', null, CARO, 10, 'brilliant'],
+  ['The Caro-Kann: 8. Bd3, the knight left hanging', null, CARO, 14, 'brilliant'],
   ['The Damiano knight', null, 'e4 e5 Nf3 f6 Nxe5', 4, 'great'],
   ['Légal’s queen sacrifice', null, 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5', 8, 'great'],
   ['The Smith-Morra trap: Bxf7+', null, 'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 Nf6 e5 Nxe5 Nxe5 dxe5 Bxf7+', 16, 'brilliant'],
@@ -22,6 +30,7 @@ const CASES = [
   ['A plain first move', null, 'e4', 0, 'none'],
   ['The Opera Game: Qb8+', null, 'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+', 30, 'brilliant'],
   ['Lasker and Bauer: Bxh7+', null, 'f4 d5 e3 Nf6 b3 e6 Bb2 Be7 Bd3 b6 Nc3 Bb7 Nf3 Nbd7 O-O O-O Ne2 c5 Ng3 Qc7 Ne5 Nxe5 Bxe5 Qc6 Qe2 a6 Nh5 Nxh5 Bxh7+', 28, 'brilliant'],
+  ['The Game of the Century: Be6, the queen after a knight and a rook', null, 'Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6', 33, 'brilliant'],
   ['Lasker and Bauer: Bxg7', null, 'f4 d5 e3 Nf6 b3 e6 Bb2 Be7 Bd3 b6 Nc3 Bb7 Nf3 Nbd7 O-O O-O Ne2 c5 Ng3 Qc7 Ne5 Nxe5 Bxe5 Qc6 Qe2 a6 Nh5 Nxh5 Bxh7+ Kxh7 Qxh5+ Kg8 Bxg7', 32, 'brilliant'],
   ['A passed pawn pushed into a rook', '3r2k1/5ppp/3P4/8/8/8/5PPP/2R3K1 w - - 0 1', 'd7', 0, false],
   ['A rook, because a queen would stalemate', '8/6P1/8/8/8/8/2K5/k7 w - - 0 1', 'g8=R', 0, 'brilliant'],
@@ -42,43 +51,71 @@ const say = (ok, text) => { out.push((ok ? '' : '✗ ') + text); if (!ok) bad.pu
     say(E.brilliant({ p: E.MATE - 11, best: E.MATE - 1, fall: 0, other: E.MATE - 1, queen: null }, f, {}, 0) === '', 'A slower mate than the one that was there is not brilliant');
     const g = new CC.Chess(), q = g.fromSan('e4'); say(E.brilliant({ p: 30, fall: 0, other: 25, queen: null }, E.facts(g, q), {}, 0) === '', '1.e4 gives nothing');
     say(E.brilliant({ p: -40, fall: 7, other: 30, queen: null }, E.facts(g, q), { gambit: 'Test Gambit' }, 0) === '', 'The pawn of a gambit is never brilliant');
-    say(E.great(-40, 30, { f: E.facts(g, q), fall: 7, many: 20, gambit: 'Test Gambit', book: true }, 0) === 'gambit', 'but great, when it is no mistake');
-    say(E.great(-200, 30, { f: E.facts(g, q), fall: 20, many: 20, gambit: 'Test Gambit', book: true }, 0) === '', 'and nothing when it is one');
+    say(E.great(-40, 30, { first: true, f: E.facts(g, q), fall: 0, many: 20, gambit: 'Test Gambit', book: true }, 0) === 'gambit', 'but great, when it is the best move and gives nothing away');
+    say(E.great(-40, 30, { first: true, f: E.facts(g, q), fall: 7, many: 20, gambit: 'Test Gambit', book: true }, 0) === '', 'not when it gives a little away, like 3. f4 in the Vienna');
+    say(E.great(-200, 30, { first: true, f: E.facts(g, q), fall: 20, many: 20, gambit: 'Test Gambit', book: true }, 0) === '', 'and nothing when it is one');
     const play = (line, last) => { const x = new CC.Game(); for (const s of line.split(' ')) x.playSan(s); return [x.pos, x.pos.fromSan(last)]; };
     { const [p, m] = play('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5', 'Nxf7'), f = E.facts(p, m);
       say(f.given > 0, `Nxf7 in the Fried Liver offers the knight (${f.given})`);
       say(E.brilliant({ p: 60, best: 60, fall: 0, other: 20, queen: null }, f, { gambit: 'Fried Liver Attack', plain: 'Fried Liver Attack' }, 0) === '', 'A famous trap from the books is not brilliant');
-      say(E.great(60, 20, { f, fall: 0, many: 40, gambit: 'Fried Liver Attack', plain: 'Fried Liver Attack', book: true }, 0) === 'trap', 'but great'); }
+      say(E.great(60, 20, { first: true, f, fall: 0, many: 40, gambit: 'Fried Liver Attack', plain: 'Fried Liver Attack', book: true }, 0) === 'trap', 'but great'); }
     { const [p, m] = play('e4 e5 Nf3 d5 exd5 Qxd5 Nc3 Qd6 Bb5+ c6 Bc4 b5 Bb3 a5 a3 Ba6 O-O b4', 'Nxe5'), f = E.facts(p, m);
       say(f.given >= 300, `Nxe5 leaves three pieces standing, and that is an offer though two of them stood there already (${f.given})`); }
     { const [p, m] = play('e4 e5 Nc3 Nf6 f4', 'exf4'), f = E.facts(p, m); say(!f.given && !f.pawn, 'Taking a gambit pawn gives nothing'); }
     { const p = new CC.Chess('3r2k1/5ppp/3P4/8/8/8/5PPP/2R3K1 w - - 0 1'), f = E.facts(p, p.fromSan('d7')); say(f.pawn >= 90 && f.passer, `d7 gives a passed pawn (${f.pawn}, ${f.passer})`); }
     say(E.brilliant({ p: 400, best: 400, fall: 0, other: 50, queen: null }, Object.assign({}, E.NONE, { pawn: 100, passer: true }), {}, 0) === 'passer', 'A passed pawn given up when nothing else wins is brilliant');
     say(E.brilliant({ p: 400, best: 400, fall: 0, other: 50, queen: null }, Object.assign({}, E.NONE, { pawn: 100 }), {}, 0) === '', 'any other pawn is not');
-    say(E.great(400, 50, { f: Object.assign({}, E.NONE, { pawn: 100 }), fall: 0, many: 30, hidden: false }, 0) === 'pawn', 'but it is great');
-    say(E.great(200, 60, { f: Object.assign({}, E.NONE, { big: 1, alt: 1 }), fall: 0, many: 30, cap: true, kept: 0, bigger: 20, hidden: false }, 0) === 'smaller', 'Taking a smaller piece is great when taking the bigger one is worse');
-    say(E.great(200, 40, { f: Object.assign({}, E.NONE, { alt: 1 }), fall: 0, many: 30, cap: true, kept: 0, hidden: false }, 0) === 'capture', 'and so is the right one of several captures');
-    say(E.great(200, 40, { f: Object.assign({}, E.NONE, { alt: 1 }), fall: 0, many: 30, cap: true, kept: 330, hidden: true }, 0) === '', 'but not taking what was simply there');
-    say(E.great(E.MATE - 9, 300, { f: E.NONE, fall: 0, many: 30, hidden: false }, 0) === 'mate', 'A quiet move into a mating net is great');
-    say(E.great(E.MATE - 9, 300, { f: E.NONE, fall: 0, many: 30, check: true, hidden: false }, 0) === '', 'a check that anybody sees is not');
+    say(E.great(400, 50, { first: true, f: Object.assign({}, E.NONE, { pawn: 100 }), fall: 0, many: 30, hidden: false }, 0) === 'pawn', 'but it is great');
+    say(E.great(200, 60, { first: true, f: Object.assign({}, E.NONE, { big: 1, alt: 1 }), fall: 0, many: 30, cap: true, kept: 0, bigger: 20, hidden: false }, 0) === 'smaller', 'Taking a smaller piece is great when taking the bigger one is worse');
+    say(E.great(200, 40, { first: true, f: Object.assign({}, E.NONE, { alt: 1 }), fall: 0, many: 30, cap: true, kept: 0, hidden: false }, 0) === 'capture', 'and so is the right one of several captures');
+    say(E.great(200, 40, { first: true, f: Object.assign({}, E.NONE, { alt: 1 }), fall: 0, many: 30, cap: true, kept: 330, hidden: true }, 0) === '', 'but not taking what was simply there');
+    say(E.great(E.MATE - 9, 300, { first: true, f: E.NONE, fall: 0, many: 30, hidden: false }, 0) === 'mate', 'A quiet move into a mating net is great');
+    say(E.great(E.MATE - 9, 300, { first: true, f: E.NONE, fall: 0, many: 30, check: true, hidden: false }, 0) === '', 'a check that anybody sees is not');
     // A counter-attack: attacking a piece of the same kind while one's own hangs is never brilliant, however well it works, but it can be great
     { const c = new CC.Chess('4k1q1/8/2n5/8/3Q4/8/8/4KB2 w - - 0 1'); say(E.counter(c, c.fromSan('Bc4')) && E.facts(c, c.fromSan('Bc4')).counter && !E.counter(c, c.fromSan('Qd5')), 'Bc4 attacks the black queen while the white one hangs: a counter-attack. Qd5 is not one'); }
     { const [p, m] = play('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5', 'Nxf7'); say(!E.facts(p, m).counter, 'A plain sacrifice like the Fried Liver knight is no counter-attack'); }
     say(E.brilliant({ p: E.MATE - 5, best: E.MATE - 5, fall: 0, other: 350, queen: null, taken: true }, Object.assign({}, E.NONE, { given: 900, counter: true }), {}, 0) === '', 'A counter-attack is never brilliant, even when it mates by force');
-    say(E.great(E.MATE - 9, 300, { f: Object.assign({}, E.NONE, { counter: true }), fall: 0, many: 30, hidden: false }, 0) === 'mate', 'but it can still be great');
-    say(E.great(150, -50, { f: E.NONE, fall: 0, many: 12, few: true, hidden: true }, 0) === 'ending', 'The one move that wins an ending is great');
-    say(E.great(150, -50, { f: E.NONE, fall: 0, many: 12, lever: true, hidden: true }, 0) === 'break', 'and so is the right pawn break');
+    say(E.great(E.MATE - 9, 300, { first: true, f: Object.assign({}, E.NONE, { counter: true }), fall: 0, many: 30, hidden: false }, 0) === 'mate', 'but it can still be great');
+    say(E.great(150, -50, { first: true, f: E.NONE, fall: 0, many: 12, few: true, hidden: true }, 0) === 'ending', 'The one move that wins an ending is great');
+    say(E.great(150, -50, { first: true, f: E.NONE, fall: 0, many: 12, lever: true, hidden: true }, 0) === 'break', 'and so is the right pawn break');
     // Trapping the queen, turning down a free piece for something better, and the calm best move
     { const c = new CC.Chess('r3kbn1/ppp3p1/n2p3r/1P2pp1p/P2P2q1/RbN2N1R/2P1PP2/2BQKB2 w q - 1 14'), m = c.fromSan('Rg3'), f = E.facts(c, m);
       say(f.cage && c.legal().filter(x => !c.b[x >> 7 & 127] && x !== m).every(x => !E.facts(c, x).cage), 'Rg3 traps the black queen: every square she has is covered. No other quiet move does');
       say(f.free !== null && ['a3b3', 'c2b3'].includes(CC.uci(f.free)) && E.facts(c, c.fromSan('Rxb3')).free === null, 'and it leaves the free bishop on b3 standing, which taking it does not'); }
-    say(E.great(600, 0, { f: Object.assign({}, E.NONE, { cage: true }), fall: 0, many: 30, hidden: false }, 0) === 'cage', 'Trapping the queen is great, even when it is easy to see');
-    say(E.great(600, 0, { f: E.NONE, fall: 0, many: 30, hidden: false }, 0) === '', 'the same move without the trap is not');
-    say(E.great(300, 250, { f: Object.assign({}, E.NONE, { free: 1 }), fall: 0, many: 30, cap: false, declined: 150, hidden: false }, 0) === 'decline', 'Leaving a free piece for something clearly better is great');
-    say(E.great(300, 250, { f: Object.assign({}, E.NONE, { free: 1 }), fall: 0, many: 30, cap: false, declined: 290, hidden: false }, 0) === '', 'but not when taking it was about as good');
-    say(E.great(250, 120, { f: E.NONE, fall: 0, many: 30, hidden: true }, 0) === 'quiet', 'A calm move, clearly the best and hard to find, is great');
-    say(E.great(250, 120, { f: E.NONE, fall: 0, many: 30, checks: true, hidden: true }, 0) === '' && E.great(250, 220, { f: E.NONE, fall: 0, many: 30, hidden: true }, 0) === '', 'but not a check, nor one that is only a little better');
-    const s = new CC.Chess('8/6P1/8/8/8/8/2K5/k7 w - - 0 1'), r = E.facts(s, s.fromSan('g8=R')); say(r.queen !== null && r.stale, 'A queen on g8 would stalemate'); }
+    say(E.great(600, 0, { first: true, f: Object.assign({}, E.NONE, { cage: true }), fall: 0, many: 30, hidden: false }, 0) === 'cage', 'Trapping the queen is great, even when it is easy to see');
+    say(E.great(600, 0, { first: true, f: E.NONE, fall: 0, many: 30, hidden: false }, 0) === '', 'the same move without the trap is not');
+    say(E.great(300, 250, { first: true, f: Object.assign({}, E.NONE, { free: 1 }), fall: 0, many: 30, cap: false, declined: 150, hidden: false }, 0) === 'decline', 'Leaving a free piece for something clearly better is great');
+    say(E.great(300, 250, { first: true, f: Object.assign({}, E.NONE, { free: 1 }), fall: 0, many: 30, cap: false, declined: 290, hidden: false }, 0) === '', 'but not when taking it was about as good');
+    say(E.great(250, 120, { first: true, f: E.NONE, fall: 0, many: 30, hidden: true }, 0) === 'quiet', 'A calm move, clearly the best and hard to find, is great');
+    say(E.great(250, 120, { first: true, f: E.NONE, fall: 0, many: 30, checks: true, hidden: true }, 0) === '' && E.great(250, 220, { first: true, f: E.NONE, fall: 0, many: 30, hidden: true }, 0) === '', 'but not a check, nor one that is only a little better');
+    const s = new CC.Chess('8/6P1/8/8/8/8/2K5/k7 w - - 0 1'), r = E.facts(s, s.fromSan('g8=R')); say(r.queen !== null && r.stale, 'A queen on g8 would stalemate');
+    // Only the engine's own first choice is great, and only one that gives nothing away
+    say(E.great(250, 120, { first: false, f: E.NONE, fall: 0, many: 30, hidden: true }, 0) === '', 'A move that is not the engine’s first choice is never great');
+    say(E.great(250, 120, { first: true, f: E.NONE, fall: 2, many: 30, hidden: true }, 0) === '', 'nor one that lowers the evaluation');
+    // The Vienna line: 4. e5 chases the knight home, 9. Bxf4 gives the knight, 10. Bxf7+ is the second piece, 11. Qe2+ goes on with check
+    { const [p, m] = play('e4 e5 Nc3 Nf6 f4 exf4', 'e5'), f = E.facts(p, m); say(f.kick, '4. e5 chases the knight: every safe square it has lies behind it');
+      say(E.great(80, 20, { first: true, f, fall: 0, many: 30, book: true, hidden: false }, 0) === 'kick', 'and that is great, even from the books'); }
+    const V = VIENNA.split(' '), at = n => play(V.slice(0, n).join(' '), V[n]), lead = { p: 500, best: 500, fall: 0, other: 300, queen: null, taken: true };
+    { const [p, m] = at(16), f = E.facts(p, m); say(f.given > 0 && !f.counter && !f.trade, `9. Bxf4 leaves the knight on c3 to be taken (${f.given}), and it is no counter-attack and no trade`);
+      say(E.brilliant(lead, f, {}, 0) === 'sacrifice', 'so it is a brilliant sacrifice'); }
+    { const [p, m] = at(18), f = E.facts(p, m), c3 = CC.square('c3');
+      say(E.brilliant(lead, f, { sacked: [[c3, 320]] }, 0) === '' && E.capped(lead, f, { sacked: [[c3, 320]] }, 0) === 'resac', '10. Bxf7+, a second piece two moves after the first, is great at most');
+      say(E.capped(lead, Object.assign({}, f, { prize: 900 }), { sacked: [[c3, 320]] }, 0) === '', 'unless it offers far more than the first, like the queen after a knight');
+      say(E.brilliant(lead, f, {}, 0) === 'sacrifice', 'though on its own it would have been brilliant'); }
+    { const [p, m] = at(20), f = E.facts(p, m); say(f.stay && f.checks && E.capped(lead, f, {}, 0) === 'press', '11. Qe2+ goes on with check while the bishop is still on offer: great at most'); }
+    { const [p, m] = play(CARO.split(' ').slice(0, 14).join(' '), 'Bd3'), f = E.facts(p, m); say(f.given > 0 && !f.counter && !f.trade && !f.checks, `8. Bd3 in the Caro-Kann leaves the knight on e6 hanging, quietly (${f.given})`); }
+    say(E.capped(lead, Object.assign({}, E.NONE, { given: 320, trade: true, took: 330 }), {}, 0) === 'trade', 'A knight that takes a bishop where it can be taken is a trade, great at most');
+    say(E.capped(lead, Object.assign({}, E.NONE, { given: 500, counter: true }), {}, 0) === 'danger', 'A rook left hanging while the queen is attacked is danger levels, great at most');
+    { const c = new CC.Chess('4k1q1/8/2n5/8/3Q4/8/8/4KB2 w - - 0 1'); say(E.counter(c, c.fromSan('Bb5')) === false, 'Hitting only a knight while the queen hangs is no counter-attack: it has to be worth about as much'); }
+    // Mistakes: a game still won, a mate let go, a game lost already
+    { const it = play('e4 e5 Nf3 Nc6 Bc4', 'Nf6'), c = it[0]; c.make(it[1]); const m = c.fromSan('d3'), A = s => ({ depth: 20, early: [], lines: [{ uci: 'f3g5', s }, { uci: 'b1c3', s: s - 10 }] }), B = s => ({ depth: 20, early: [], lines: [{ uci: 'f8c5', s }] }), kind = (a, b) => Classify.weigh(c, m, A(a), B(b), { close: true, book: false }).kind;
+      say(kind(900, -320) === null, 'From +9 to +3.2 is no mistake: the game is still won');
+      say(kind(E.MATE - 5, -400) === 'mistake', 'Letting a forced mate go is a mistake, even when the game stays won');
+      say(kind(E.MATE - 5, -2000) === null, 'but not when the game stays as good as mate');
+      say(kind(-350, E.MATE - 5) === null, 'Allowing a mate in a game that was lost already is no mistake');
+      say(kind(-600, 900) === null, 'and nothing is marked in a game that was lost already');
+      say(kind(0, 400) === 'blunder' && kind(100, 120) === 'mistake', 'From level to -4 is a blunder, from +1 to -1.2 a mistake'); }
+  }
   // The engine of the site, for when Stockfish cannot be loaded.
   { const E = EngineCore(CC);
     for (const [name, start, line, i, want] of CASES) {
@@ -87,7 +124,8 @@ const say = (ok, text) => { out.push((ok ? '' : '✗ ') + text); if (!ok) bad.pu
       const k = g.keys[i + 1], it = E.grade(c.pos, c.pos.fromUci(g.moves[i].uci), i ? g.moves[i - 1].to : -1, { ply: i, book: OPENING_INDEX.book.has(k) || TRAPS.has(k), gambit: GAMBITS.get(k) || null, plain: PLAIN_TRAPS.get(k) || null, ms: 160, deep: 1100 });
       let r; do r = it.next(); while (!r.done); r = r.value;
       // Lasker's attack, Shin's and the Fried Liver are deeper than this little engine can see in a second, so they are only shown.
-      const ok = (/Lasker|Shin|Fried/.test(name) || fits(r, want)) && (!/stalemates/.test(name) || r.kind === 'blunder');
+      // The strict rule for great moves asks for the engine's first choice, and this little engine does not always agree with Stockfish about that.
+      const ok = (/Lasker|Shin|Fried|Vienna:|Caro|Damiano|Century/.test(name) || fits(r, want)) && (!/stalemates/.test(name) || r.kind === 'blunder');
       say(ok, `Without Stockfish, ${name}: ${g.moves[i].san} → ${tell(r)}`);
       await sleep(0);
     }

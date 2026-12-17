@@ -49,11 +49,15 @@ const Classify = (() => {
     // A mate needs no mark. A stalemate is judged like any other move: it may throw a win away, or save a lost game.
     if (many < 2 || mate) return out;
     out.drawn = ended;
-    const fall = chance(out.s) - chance(p), other = rest ? rest.s : null, gap = other === null ? 0 : chance(p) - chance(other), won = chance(p) >= 80;
-    if (chance(out.s) < 14) return out;                                   // lost for good already
-    if (fall >= 8 && (fall < 40 || !o.close)) out.maybe = fall >= 14 || !o.book;
-    if (fall >= 20 || (fall >= (won ? 15 : 12) && !o.book)) {
-      out.missed = top.s > MATE - 200; out.allows = p < 200 - MATE;
+    const fall = chance(out.s) - chance(p), other = rest ? rest.s : null, gap = other === null ? 0 : chance(p) - chance(other), won = chance(p) >= 75;
+    const allows = p < 200 - MATE, missed = top.s > MATE - 200 && p < MATE - 200;
+    // Lost for good already: no marks. Allowing a mate there is no news either, when the game was all but lost anyway.
+    if (chance(out.s) < (allows ? 25 : 14)) return out;
+    if ((fall >= 8 || (missed && fall >= 6)) && (fall < 40 || !o.close)) out.maybe = fall >= 14 || !o.book || missed;
+    if (fall >= 20 || (fall >= 12 && !o.book) || (missed && fall >= 6)) {
+      out.missed = missed; out.allows = allows;
+      // Still clearly winning, or still mating: no mark. Letting a forced mate go is one, a mistake at most while the game stays won.
+      if (won && !missed) return out;
       // What it costs: the piece the best answer wins, or the one the better move would have won.
       const r = out.reply && (c.make(m), c.fromUci(out.reply));
       if (r !== null) { const t = CC.to(r), w = c.b[t] & 7; c.make(r); if (w > 1 && VAL[w] - exchange(c, t) >= 200) out.lost = w; c.undo(); c.undo(); }
@@ -68,13 +72,15 @@ const Classify = (() => {
     const ease = o.close ? 0 : 1, recapture = !!cap && to === o.prevTo;
     // What a line not among the ones Stockfish looked at is worth: at most what the weakest of them is worth.
     const worth = x => { const q = A.lines.find(l => l.uci === CC.uci(x)); return q ? q.s : A.lines.length >= 3 ? A.lines[A.lines.length - 1].s : null; };
+    let held = '';
     if (!recapture) {
       // What a queen would have been worth in place of a smaller piece: nothing if she stalemates.
       const queen = f.queen === null ? null : f.stale ? 0 : worth(f.queen);
       // Whether the best answer takes what was offered, for a move that also threatens mate in one.
       let taken = false;
       if (f.given && f.threat && out.reply) { c.make(m); const r = c.fromUci(out.reply); if (r !== null) { const t = c.b[CC.to(r)] & 7; taken = t > 1 && t < 6; } c.undo(); }
-      const why = E.brilliant({ p, best: out.s, fall, other, queen, taken }, f, o, ease);
+      const v = { p, best: out.s, fall, other, queen, taken }, why = E.brilliant(v, f, o, ease);
+      held = E.capped(v, f, o, ease);
       if (why) {
         if (!o.close) { out.maybe = true; return out; }
         return Object.assign(out, { kind: 'brilliant', why, gambit: why === 'gambit' ? o.gambit : null, under: why === 'under' ? CC.promo(m) : 0, stale: why === 'under' && f.stale });
@@ -89,7 +95,9 @@ const Classify = (() => {
     const s = { f, fall, many, check: c.inCheck(), cap: !!cap, kept, recapture, fled: hung >= 200 && p < MATE - 200 && p - other < hung + 150, few: E.bulk(c) <= 1800, lever: E.lever(c, m),
       book: o.book, gambit: o.gambit, plain: o.plain, hidden: found >= 5, bigger: cap && f.big !== null ? worth(f.big) : null,
       // What taking the piece that was left standing is worth, and whether the move gives check.
-      declined: !cap && f.free ? worth(f.free) : null, checks: (c.make(m), c.inCheck() ? (c.undo(), true) : (c.undo(), false)) };
+      declined: !cap && f.free ? worth(f.free) : null, checks: f.checks,
+      // Only the engine's own first choice can be great. A first look only says where to look again.
+      first: top.uci === u || p >= top.s || (!o.close && fall < 3), capped: held };
     const why = E.great(p, other, s, ease);
     if (why) {
       if (!o.close) out.maybe = true;
@@ -121,12 +129,24 @@ const Classify = (() => {
     let book = false, slip = null;
     for (let n = 0; n <= i; n++) { const k = game.keys[n + 1]; book = OPENING_INDEX.book.has(k) || TRAPS.has(k); slip = OPENING_INDEX.slips.get(k) || null; }
     const k = game.keys[i + 1], was = OPENING_INDEX.slips.get(game.keys[i]), move = game.moves[i];
-    return { book, slip, answer: was && was.answer && move && move.uci === was.answer ? was : null, gambit: GAMBITS.get(k) || null, plain: PLAIN_TRAPS.get(k) || null };
+    return { book, slip, answer: was && was.answer && move && move.uci === was.answer ? was : null, gambit: GAMBITS.get(k) || null, plain: PLAIN_TRAPS.get(k) || null, sacked: sacks(game, i) };
+  }
+  // Where the player left a piece to be taken in their last three moves: a sacrifice soon after one of those is a second one, see sac() in engine.js.
+  function sacks(game, i) {
+    const out = [], g = new CC.Game(game.start);
+    for (let j = 0; j < i; j++) {
+      const u = game.moves[j].uci;
+      const s = j >= i - 6 && (i - j) % 2 === 0 ? E.bait(g.pos, g.pos.fromUci(u), 110) : -1;
+      g.playUci(u);
+      // The square of what was offered, and what it is worth.
+      if (s >= 0) out.push([s, VAL[g.pos.b[s] & 7]]);
+    }
+    return out;
   }
   // The books have the last word on a famous slip, and on what should have been played. `best` is drawn as an arrow, so it is never the slip itself.
   // They also know the answer that punishes it (`a`): finding that is great, a checkmate too, and a book move too.
   function famous(game, i, r, s, a) {
-    if (a && r && !bad(r.kind)) return Object.assign({}, r, { kind: 'great', why: 'answer', famous: true, slip: a.slip, mates: r.p > MATE - 200, best: game.moves[i].uci, bestSan: null });
+    if (a && r && !bad(r.kind) && drop(r) < 1) return Object.assign({}, r, { kind: 'great', why: 'answer', famous: true, slip: a.slip, mates: r.p > MATE - 200, best: game.moves[i].uci, bestSan: null });
     if (!s || !r || r.kind === 'blunder') return r;
     const move = san => { const c = new CC.Game(game.start); for (const m of game.moves.slice(0, i)) c.playUci(m.uci); const m = c.pos.fromSan(san); return m === null ? null : CC.uci(m); };
     return Object.assign({}, r, { kind: s.kind, famous: true, ...(s.better ? { bestSan: s.better, best: move(s.better) } : r.best === game.moves[i].uci ? { bestSan: null, best: null } : {}) });
@@ -148,13 +168,13 @@ const Classify = (() => {
   }
   function old(game, alive, hear) {
     const moves = game.moves.map(m => m.uci);
-    return Brain.many('grade', moves.map((u, i) => { const { book, gambit, plain } = about(game, i); return { start: game.start, moves: moves.slice(0, i + 1), ply: i, book, gambit, plain, ms: Brain.threaded ? 160 : 90, deep: Brain.threaded ? 1100 : 900 }; }), hear, alive);
+    return Brain.many('grade', moves.map((u, i) => { const { book, gambit, plain, sacked } = about(game, i); return { start: game.start, moves: moves.slice(0, i + 1), ply: i, book, gambit, plain, sacked, ms: Brain.threaded ? 160 : 90, deep: Brain.threaded ? 1100 : 900 }; }), hear, alive);
   }
   // The last move of a game that is still going on, for the marks on the board.
   async function last(game, alive) {
     const i = game.moves.length - 1, a = about(game, i);
     if (i < 0) return null;
-    if (!await Stock.load()) { const r = await Brain.ask('grade', { start: game.start, moves: game.moves.map(m => m.uci), ply: i, book: a.book, gambit: a.gambit, plain: a.plain, ms: 90, deep: 400 }); return alive() ? famous(game, i, r, a.slip, a.answer) : null; }
+    if (!await Stock.load()) { const r = await Brain.ask('grade', { start: game.start, moves: game.moves.map(m => m.uci), ply: i, book: a.book, gambit: a.gambit, plain: a.plain, sacked: a.sacked, ms: 90, deep: 400 }); return alive() ? famous(game, i, r, a.slip, a.answer) : null; }
     const g = { start: game.start, moves: game.moves.slice(), keys: game.keys.slice() }, r = await one(g, i, { rank: 2, quick: 50000, long: 240000, alive, ctx: a });
     return r && alive() ? famous(g, i, r, a.slip, a.answer) : null;
   }
@@ -184,7 +204,14 @@ const Classify = (() => {
       ending: wins ? 'The one move that wins this ending.' : 'The one move that holds this ending.',
       cage: 'The queen is trapped. Wherever she goes, she is lost.',
       decline: r.free ? `The ${Art.WORDS[r.free]} could be taken, but this is even better.` : 'A free piece could be taken, but this is even better.',
-      quiet: 'A quiet move, and clearly the strongest one. Not easy to find.'
+      quiet: 'A quiet move, and clearly the strongest one. Not easy to find.',
+      kick: 'It chases a piece back: every safe square it has lies behind it.',
+      lift: 'A rook lift. The rook swings up to join the attack.',
+      retreat: 'Back to the one right square. Every other one was worse.',
+      resac: 'Another piece thrown in, and the attack rolls on.',
+      press: 'The attack goes on with check, and the piece is still on offer.',
+      trade: 'A piece for a piece, at exactly the right moment.',
+      danger: 'A piece is left hanging, but the threat is bigger. Danger levels!'
     })[r.why] || (r.mates ? 'This starts a checkmate that cannot be stopped.' : wins ? 'The one move that wins here.' : 'The one move that holds everything together.');
     else {
       text = r.famous ? 'Every opening book warns about this move.' : r.drawn ? 'That is stalemate, so the game ends in a draw.' : r.allows ? 'This allows a checkmate that cannot be stopped.' : r.missed ? 'There was a forced checkmate here.' : r.lost && r.replySan ? `Now ${r.replySan} wins the ${Art.WORDS[r.lost]}.` : r.best && r.won ? `A ${Art.WORDS[r.won]} could be won here.` : 'It gives away a good part of the position.';

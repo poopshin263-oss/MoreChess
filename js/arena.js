@@ -125,7 +125,7 @@ const Arena = (() => {
     game = new CC.Game(); view = null; result = null; phase = 'game'; london = false; heat = [];
     talks = { 0: new PokTalk(null, null, BOTS[seats[0]].lines), 8: new PokTalk(null, null, BOTS[seats[8]].lines) };
     plans = {}; scratched = {};
-    if (Prefs.marks === 'live') Stock.load();
+    if (Prefs.marks !== 'off') Stock.load();
     hideResult(); hush(); board.rate(null); board.setArrows([]); board.flip(false);
     render(false);
     const c0 = $('.acover', el);
@@ -209,9 +209,10 @@ const Arena = (() => {
     if (still && Math.random() < 0.25) speak(k, 'quiet', 'joy'); else if (Math.random() < 0.05) speak(k, 'anytime', 'joy');
   }
 
-  /* ---------- Classify on Board, live ---------- */
+  /* ---------- Classify on Board, live ----------
+     Every move they make gets its mark on the board as soon as Stockfish has looked at it, unless marks are turned off altogether in Settings. */
   function spark() {
-    if (Prefs.marks !== 'live' || choice.speed === '0.5') return;
+    if (Prefs.marks === 'off') return;
     const i = game.moves.length - 1, rec = game.moves[i], id = gameId, g = { start: game.start, moves: game.moves.slice(), keys: game.keys.slice() }, same = () => id === gameId && game.moves[i] === rec;
     Classify.last(g, same).then(r => {
       if (!r || !same() || !r.kind) return;
@@ -372,14 +373,14 @@ const Arena = (() => {
         ${seat('top')}<div class="bhost"><div class="acover"></div><div class="result" hidden></div></div>${seat('low')}
       </div>
       <aside class="panel">
-        <div class="setup"><div class="ahead"><h2>Bots: Play</h2><p>Pick any two bots and watch them play each other. They talk as they go.</p></div>
-          <fieldset><legend>${Art.piece(6)}White</legend>${cards('w')}</fieldset>
-          <fieldset><legend>${Art.piece(14)}Black</legend>${cards('b')}</fieldset>
+        <div class="setup"><div class="ahead"><h2>Bots: Play</h2><p>Pick two bots, sit back and watch them play.</p></div>
+          <fieldset><legend><i class="dot w"></i>White</legend>${cards('w')}</fieldset>
+          <fieldset><legend><i class="dot b"></i>Black</legend>${cards('b')}</fieldset>
           <fieldset><legend>Clock</legend><div class="seg clocks">${CLOCKS.map(c => `<label><input type="radio" name="aclock" value="${c[0]}"${choice.clock === c[0] ? ' checked' : ''}><span>${c[1]}</span></label>`).join('')}</div></fieldset>
           <fieldset><legend>Seconds per move</legend><div class="seg speeds">${SPEEDS.map(([k, n]) => `<label><input type="radio" name="speed" value="${k}"${choice.speed === k ? ' checked' : ''} aria-label="${k === 'auto' ? 'Automatic' : k + ' seconds'}"><span>${n}</span></label>`).join('')}</div>
             <p class="small speedtip"></p></fieldset>
           <label class="row"><span><b>Voice lines</b><small>They chat while they play</small></span><input type="checkbox" role="switch" id="arena-talk"${choice.talk ? ' checked' : ''}></label>
-          <button type="button" class="btn big" data-a="start">${Art.icon('play')}Start the match</button></div>
+          <button type="button" class="btn big go" data-a="start">Start the match</button></div>
         <div class="gamebox" hidden><p class="opname"></p><div class="moves" tabindex="0" aria-label="Moves"><i class="mpill"></i><div class="rows"></div></div><p class="status" role="status"></p><div class="navrow">${nav}<button type="button" class="ib" data-a="flip" aria-label="Flip board" data-tip="Flip board">${Art.icon('flip')}</button></div>
           <div class="ingame"><div class="two"><button type="button" class="btn light" data-a="pause"></button><button type="button" class="btn light" data-a="stop">${Art.icon('close')}Stop</button></div></div>
           <div class="after" hidden><div class="two"><button type="button" class="btn" data-a="rematch">${Art.icon('retry')}Rematch</button><button type="button" class="btn light" data-a="new">${Art.icon('plus')}New match</button><button type="button" class="btn light" data-a="analyze">${Art.icon('lens')}Analyze</button><button type="button" class="btn light" data-a="pgn">${Art.icon('copy')}Copy PGN</button></div></div></div>
@@ -408,7 +409,7 @@ const Arena = (() => {
       const k = Board.navKey(e, board);
       if (k) { e.preventDefault(); act[k](); }
     });
-    addEventListener('prefs', e => { if ((e.detail === 'marks' || e.detail === 'all') && Prefs.marks !== 'live') board.rate(null); });
+    addEventListener('prefs', e => { if ((e.detail === 'marks' || e.detail === 'all') && Prefs.marks === 'off') board.rate(null); });
     setInterval(tick, 100);
     toSetup();
   }

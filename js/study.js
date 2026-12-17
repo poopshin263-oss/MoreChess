@@ -11,9 +11,6 @@ const Analysis = (() => {
   const path = n => { const p = []; for (; n.up; n = n.up) p.unshift(n); return p; };
   const gameAt = n => { const g = new CC.Game(start); for (const k of path(n)) g.playUci(k.uci); return g; };
   const tip = n => { while (n.kids.length) n = n.kids[0]; return n; };
-  // The little pictures of the two arrow switches, each on a tile: a suggestion arrow like the ones on the board, and a warning sign for threats.
-  const TIP = '<i class="atico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 14 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M10.5 6.5h7v7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></i>';
-const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.27 4.7 3.4 16.6a2 2 0 0 0 1.73 3h13.74a2 2 0 0 0 1.73-3L13.73 4.7a2 2 0 0 0-3.46 0z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.6v3.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1.35" fill="currentColor"/></svg></i>';
   const main = n => { for (; n.up; n = n.up) if (n.up.kids[0] !== n) return false; return true; };
   function clean(fen) { start = fen || CC.START; nodes = new Map(); ids = 0; root = at = fresh(null, null); game = new CC.Game(start); over = false; sweeping = 0; }
   // A move by its name, however it was written: e2e4, e4, e2-e4, or Ncb4 where Nb4 would have been enough.
@@ -357,10 +354,10 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
   function build(h) {
     host = h; recall();
     const ib = (k, t, i) => `<button type="button" class="ib" data-a="${k}" aria-label="${t}" data-tip="${t}">${Art.icon(i || k)}</button>`;
-    // The two switches for the arrows on the board. They are the same settings as on the Settings page.
     // White or Black against the bot, for both ways of playing a position out.
     const side = n => `<div class="seg playseg" role="radiogroup" aria-label="Your side">${[['w', 'White'], ['b', 'Black']].map(([v, t]) => `<label><input type="radio" name="${n}" value="${v}"><span>${t}</span></label>`).join('')}</div>`;
-    const sw = (k, on, pic, t) => `<button type="button" class="atog" role="switch" aria-checked="${on}" data-a="${k}">${pic}<span>${t}</span><i class="mini" aria-hidden="true"></i></button>`;
+    // The two switches for the arrows on the board, the same settings as on the Settings page: plain words and a switch, nothing more.
+    const sw = (k, on, t) => `<button type="button" class="atog" role="switch" aria-checked="${on}" data-a="${k}"><span>${t}</span><i class="mini" aria-hidden="true"></i></button>`;
     host.innerHTML = `<div class="stage study"><h1 class="sr">Analysis</h1>
       <div class="bcol"><div class="lbar"><button type="button" class="back" data-back>${Art.icon('prev')}<span>Back</span></button><p class="where"></p></div>
         <div class="evrow"><div class="evbar" role="img"><i></i><b></b></div><div class="bhost"></div></div></div>
@@ -368,7 +365,7 @@ const THREAT = '<i class="atico threat"><svg viewBox="0 0 24 24" aria-hidden="tr
         <div class="seg tabs">${[['moves', 'Moves'], ['lines', 'Openings'], ['load', 'Load'], ['setup', 'Set up']].map(([v, n]) => `<label><input type="radio" name="studytab" value="${v}"${v === tab ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>
         <p class="note" role="status" hidden></p>
         <div data-pane="moves" class="pane"><section class="evcard" aria-label="Engine"><div class="evhead"><span class="evname"></span><button type="button" class="tog" role="switch" aria-checked="${engine}" aria-label="Stockfish" data-a="engine"></button></div><div class="evlines"></div>
-          <div class="atogs" role="group" aria-label="Arrows on the board">${sw('tips', !Prefs.arrowTips, TIP, 'Hide suggestion arrow')}${sw('threats', Prefs.arrowThreats, THREAT, 'Show threat arrows')}</div></section>
+          <div class="atogs" role="group" aria-label="Arrows on the board">${sw('tips', !Prefs.arrowTips, 'Hide suggestion arrow')}${sw('threats', Prefs.arrowThreats, 'Show threat arrows')}</div></section>
           <div class="nextbook" hidden></div>
           <div class="moves" tabindex="0" aria-label="Moves"><div class="rows"></div></div><div class="verdict" role="status" hidden></div>
           <div class="navrow">${ib('first', 'Start')}${ib('prev', 'Previous move', 'stepb')}${ib('next', 'Next move', 'stepf')}${ib('last', 'End of the line')}<i class="sep"></i>${ib('cut', 'Remove this move and what follows', 'undo')}${ib('flip', 'Flip board')}</div>

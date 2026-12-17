@@ -251,8 +251,8 @@ const Art = (() => {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>', moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', auto: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6M12 16v4"/>',
     pause: '<path d="M9 6v12M15 6v12"/>', lens: '<circle class="du" cx="10.500" cy="10.500" r="6.500"/><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.300 15.300 20 20"/>', branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 5-12 2-12 7"/>', shrink: '<path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4"/>', full: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>', run: '<path class="fl" d="M8.500 6v12l9.500-6z"/>', map: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14"/>', crown: '<path d="M4 18.500h16M4.500 15.500L3.500 7.500l4.700 3.700L12 5l3.800 6.200 4.700-3.700-1 8z"/>', layers: '<path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>'
   };
-  // A bot's rating, the same small tag everywhere.
-  const elo = n => `<span class="elo"><i class="et">Elo</i><span class="en">${n}</span></span>`;
+  // A bot's rating, the same everywhere and as plain as it gets: the number, and the word after it in small grey letters.
+  const elo = n => `<span class="elo"><span class="en">${n}</span><i class="et">Elo</i></span>`;
   const icon = (n, cls) => `<svg class="ico ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
   /* The signs of the menu: every page has a piece of its own, and it is the same one everywhere on the site. Home is a house and Settings a wheel. The
      cuts (`.cut`) take the colour of whatever lies behind the sign. */
