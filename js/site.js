@@ -218,7 +218,7 @@ const Home = (() => {
       if (r) { Play.choose(r.dataset.rival); App.go('play'); }
     });
     // Come near and he gives you the look.
-    for (const n of $$('.stand')) { const f = $('.fig', n); n.addEventListener('pointerenter', () => Pok.smirk(f)); n.addEventListener('pointerleave', () => Pok.mood(f, 'idle')); }
+    for (const n of $$('.stand')) { const f = $('.fig', n); n.addEventListener('pointerenter', () => { Pok.mood(f, 'cheer'); Pok.pulse(f, 'nod'); }); n.addEventListener('pointerleave', () => Pok.mood(f, 'idle')); }
     addEventListener('rival', chosen);
     chosen();
   }
@@ -241,8 +241,29 @@ const Home = (() => {
 })();
 
 const App = (() => {
-  const PAGES = { home: ['Home', Home], play: ['Play', Play], bots: ['Bots: Play', Arena, 'Bots'], howto: ['How to Play', Howto, 'Learn'], puzzles: ['Puzzles', Puzzles], openings: ['Openings', Openings], analysis: ['Analysis', Analysis], preferences: ['Settings', Settings] };
+  const PAGES = { home: ['Home', Home], play: ['Play a bot', Play], bots: ['Bots: Play', Arena], howto: ['How to Play', Howto], puzzles: ['Puzzles', Puzzles], openings: ['Openings', Openings], analysis: ['Analysis', Analysis], preferences: ['Settings', Settings] };
   const ORDER = Object.keys(PAGES);
+  /* The menu is three lines, Play, Learn and Tools, with the pages of each under it; the name at the top is the way home. Wide, it shows every page by
+     name. Thin, only the three lines are left, and each opens its pages beside it. ☰ switches between the two and the choice is kept. On a phone the menu
+     is a drawer that ☰ opens. */
+  const GROUPS = [['play', 'Play', 'play', ['play', 'bots']], ['learn', 'Learn', 'howto', ['howto', 'puzzles', 'openings']], ['tools', 'Tools', 'analysis', ['analysis', 'preferences']]];
+  const root = document.documentElement, phone = matchMedia('(max-width: 620px)'), small = matchMedia('(max-width: 1180px)');
+  const thin = () => !phone.matches && root.dataset.rail === 'thin';
+  const pick = () => { const a = $('#nav a[aria-current]'); if (!a) return null; const g = a.closest('.nset'); return thin() || g.classList.contains('shut') ? g.querySelector('.nhead') : a; };
+  function sync() {
+    const b = $('[data-burger]'), open = phone.matches ? root.classList.contains('drawer') : !thin();
+    b.setAttribute('aria-expanded', open);
+    b.setAttribute('aria-label', phone.matches ? (open ? 'Close the menu' : 'Open the menu') : open ? 'Make the menu thin' : 'Make the menu wide');
+    for (const g of $$('#nav .nset')) g.querySelector('.nhead').setAttribute('aria-expanded', thin() ? g.classList.contains('open') : !g.classList.contains('shut'));
+    Motion.place($('#nav'), false);
+  }
+  function fold() { for (const g of $$('#nav .nset.open')) g.classList.remove('open'); }
+  function drawer(open) {
+    if (open === root.classList.contains('drawer')) return;
+    root.classList.toggle('drawer', open); fold(); sync();
+    if (open) { const a = $('#nav a[aria-current]') || $('#nav a'); setTimeout(() => a.focus({ preventScroll: true }), 30); }
+  }
+  function rail(v, keep) { root.dataset.rail = v; if (keep) Store.set('rail', v); fold(); sync(); }
   let now = null, trail = [];
 
   function show(name, returning) {
@@ -276,19 +297,27 @@ const App = (() => {
   function start() {
     document.body.insertAdjacentHTML('afterbegin', Art.defs() + Acts.defs() + Pok.defs());
     $$('[data-logo]').forEach(n => { n.innerHTML = Art.logo; });
-    $('#nav').innerHTML = Object.entries(PAGES).map(([k, [n, , brief]]) => `<a href="#${k}" data-nav="${k}"${brief ? ` class="named" aria-label="${n}"` : ''}>${Art.menu(k)}<span>${n}</span>${brief ? `<span class="brief">${brief}</span>` : ''}</a>`).join('');
-    $('.geared').innerHTML = Art.icon('gear');
+    $('#nav').innerHTML = GROUPS.map(([g, name, icon, list]) => `<div class="nset" data-g="${g}"><button type="button" class="nhead" aria-controls="ng-${g}" aria-expanded="true">${Art.menu(icon)}<span>${name}</span></button><div class="nlist" id="ng-${g}" role="group" aria-label="${name}">${list.map(k => `<a href="#${k}" data-nav="${k}">${Art.menu(k)}<span>${PAGES[k][0]}</span></a>`).join('')}</div></div>`).join('');
     $$('[data-i]').forEach(n => { if (n.matches('i')) n.innerHTML = Art.icon(n.dataset.i); });
     Home.build(); Play.build($('#v-play')); Arena.build($('#v-bots')); Puzzles.build($('#v-puzzles')); Openings.build($('#v-openings')); Howto.build($('#v-howto')); Analysis.build($('#v-analysis')); Settings.build($('#v-preferences'));
     applyPrefs();
     Motion.start(); Pok.start();
-    Motion.pill($('#nav'), () => $('#nav a[aria-current]'));
+    Motion.pill($('#nav'), pick);
     document.addEventListener('click', e => {
-      const m = e.target.closest('[data-mute]'), b = e.target.closest('[data-back]'), g = e.target.closest('[data-go],[data-nav]');
+      const m = e.target.closest('[data-mute]'), b = e.target.closest('[data-back]'), g = e.target.closest('[data-go],[data-nav]'), menu = e.target.closest('[data-burger]'), line = e.target.closest('#nav .nhead');
       if (m) { setPref('sound', !Prefs.sound); if (Prefs.sound) Sound.play('on'); Settings.sync(); }
       if (b) back();
-      if (g) { e.preventDefault(); go(g.dataset.go || g.dataset.nav); }
+      if (menu) { if (phone.matches) drawer(!root.classList.contains('drawer')); else rail(thin() ? 'wide' : 'thin', true); }
+      if (line) { const box = line.parentNode; if (thin()) { const was = box.classList.contains('open'); fold(); box.classList.toggle('open', !was); } else box.classList.toggle('shut'); sync(); }
+      if (!e.target.closest('#nav')) fold();
+      if (e.target.closest('[data-scrim]')) drawer(false);
+      if (g) { e.preventDefault(); fold(); drawer(false); go(g.dataset.go || g.dataset.nav); }
     });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && (root.classList.contains('drawer') || $('#nav .nset.open'))) { const was = root.classList.contains('drawer'); drawer(false); fold(); sync(); if (was) $('[data-burger]').focus(); } });
+    phone.addEventListener('change', () => { drawer(false); sync(); });
+    // Until a choice is made, the menu is thin on a smaller screen.
+    small.addEventListener('change', () => { if (!Store.get('rail', null)) rail(small.matches ? 'thin' : 'wide'); });
+    sync();
     addEventListener('hashchange', () => show(location.hash.slice(1) || 'home'));
     show(location.hash.slice(1) || 'home');
     Motion.raise($('#v-' + now));

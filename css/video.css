@@ -16,7 +16,12 @@
 .vd-beam line { stroke: var(--tone); stroke-linecap: round; } .vd-beam .b1 { stroke-width: 32; opacity: .34; } .vd-beam .b2 { stroke: #fff; stroke-width: 8; stroke-dasharray: 22 26; opacity: .95; } .vd-beam circle { fill: none; stroke: var(--tone); stroke-width: 9; }
 /* A piece that acts, see acts.js: its two drawings lie behind and before it, in the same box. */
 .vd-pc > i, .vd-actor { position: relative; } .vd-actor { display: block; transform-origin: 50% 92%; }
-.vd-stamp { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font: 800 var(--fit)/1 var(--head); letter-spacing: .012em; color: #fff; opacity: 0; } .vd-stamp span { paint-order: stroke; -webkit-text-stroke: .18em #2b1152; filter: drop-shadow(0 .1em .12em rgba(20, 0, 50, .35)); color: #fff; padding: .1em .2em; }
+/* A stamp: big round letters, white with a deep plum edge and a violet step under them, as if cut out of card. */
+.vd-stamp { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font: 800 var(--fit)/1 var(--head); letter-spacing: .02em; color: #fff; opacity: 0; pointer-events: none; }
+.vd-stamp span { grid-area: 1 / 1; padding: .1em .2em; white-space: nowrap; filter: drop-shadow(0 .07em 0 #6a44d4) drop-shadow(0 .14em .1em rgba(30, 10, 60, .3)); }
+.vd-stamp i { display: inline-block; font-style: normal; paint-order: stroke; -webkit-text-stroke: .15em #2b1152; color: #fff; transform-origin: 50% 80%; will-change: transform; }
+.vd-stamp i.sp { width: .3em; }
+.vd-ring { grid-area: 1 / 1; position: absolute; left: 50%; top: 50%; width: 1.9em; aspect-ratio: 1; border-radius: 50%; border: .07em solid #fff; box-shadow: 0 0 0 .05em rgba(106, 68, 212, .5), inset 0 0 0 .05em rgba(106, 68, 212, .5); opacity: 0; text-decoration: none; }
 .vd-rewind { position: absolute; left: 30%; top: 40%; width: 40%; height: 20%; } .vd-rewind svg { display: block; width: 100%; height: 100%; fill: #fff; filter: drop-shadow(0 .6cqw 1.2cqw rgba(20, 0, 50, .55)); }
 
 /* ---------- beside the board ---------- */

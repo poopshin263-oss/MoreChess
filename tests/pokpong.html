@@ -31,11 +31,11 @@ if (Q.has('check')) {
 } else if (Q.has('one')) Q.get('one').split(',').forEach(m => Pok.pose(cell(m, w || 420), m, null, ms));
 else if (Q.has('act')) {
   const [name, from = 'idle'] = Q.get('act').split(','), long = Pok.DO[name][0], times = Q.has('t') ? Q.get('t').split(',').map(Number) : Array.from({ length: 13 }, (_, i) => Math.round(long * i / 11));
-  for (const t of times) Pok.pose(cell(from, w || 190, t + ' ms'), name === 'smirk' ? 'smirk' : from, name, t);
+  for (const t of times) Pok.pose(cell(from, w || 190, t + ' ms'), from, name, t);
 } else if (Q.has('acts')) for (const a of Pok.ACTS) for (const u of [0.3, 0.5, 0.7]) Pok.pose(cell('idle', w || 150, a + ' ' + u), 'idle', a, Pok.DO[a][0] * u);
 else if (Q.has('blink')) {
   // The way a real blink goes: the lids close and the line they make bends a little down.
-  for (const m of (Q.get('blink') || 'idle,joy,wow,smirk,think,pout').split(',')) for (let i = 0; i <= 5; i++) { const n = cell(m, w || 150, m + ' ' + i), r = Pok.peek(n), P = { ...Pok.SETS[WHO][m] }, u = i / 5; for (const k of ['l', 'r']) { const o = P['o' + k]; P['o' + k] = o * (1 - u); P['s' + k] += (-0.25 - P['s' + k]) * u * Math.min(1, o * 2); } const d = Pok.shapes(P, WHO); r.open.l.setAttribute('d', d.eyel); r.open.r.setAttribute('d', d.eyer); r.glint.l.setAttribute('transform', d.gll); r.glint.r.setAttribute('transform', d.glr); }
+  for (const m of (Q.get('blink') || 'idle,joy,wow,cheer,think,pout').split(',')) for (let i = 0; i <= 5; i++) { const n = cell(m, w || 150, m + ' ' + i), r = Pok.peek(n), P = { ...Pok.SETS[WHO][m] }, u = i / 5; for (const k of ['l', 'r']) { const o = P['o' + k]; P['o' + k] = o * (1 - u); P['s' + k] += (-0.25 - P['s' + k]) * u * Math.min(1, o * 2); } const d = Pok.shapes(P, WHO); r.open.l.setAttribute('d', d.eyel); r.open.r.setAttribute('d', d.eyer); r.glint.l.setAttribute('transform', d.gll); r.glint.r.setAttribute('transform', d.glr); }
 } else {
   for (const m of Pok.MOODS) Pok.pose(cell(m, w || 150), m, null, ms);
   B.innerHTML = Pok.MOODS.map(m => `<div class="who bot" style="width:148px"><div class="face" style="width:56px;padding:0;border-radius:14px" data-m="${m}" data-who="${WHO}">${Pok.svg(m, WHO)}</div><b>${m}</b></div>`).join('');

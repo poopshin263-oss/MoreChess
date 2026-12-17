@@ -54,8 +54,16 @@ const Art = (() => {
         `<symbol id="lt${t}" viewBox="0 0 100 100"><ellipse cx="51" cy="89" rx="38" ry="6" fill="url(#pool)"/><circle cx="50" cy="50" r="40" class="po"/><circle cx="50" cy="50" r="40" class="pf"/><circle cx="50" cy="50" r="40" fill="url(#orb)" class="ph"/><circle cx="50" cy="50" r="32.500" class="pr"/>` +
         `<text x="50" y="68" text-anchor="middle" class="ptext">${NAMES[t]}</text></symbol>`;
     }
-    return `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${out}${backdrops()}</svg>`;
+    return `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${out}${backdrops()}${INK}</svg>`;
   }
+
+  /* The hand of the illustrator. The story pictures and the picture of Bots: Play are drawn as if by hand: `ink` lets every line and edge wander a
+     little, the way a pen never runs quite straight; `wash` lays a colour on like watercolour, with soft, uneven edges that dry a little darker;
+     `hatch` is pencil shading, a few quick strokes on a slant. A fine grain of paper lies over all of it (in the style sheet). */
+  const INK = '<filter id="ink" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+    '<filter id="wash" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="3" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="20" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="1" result="s"/><feGaussianBlur in="d" stdDeviation="5" result="w"/><feComposite in="s" in2="w" operator="arithmetic" k2="1.45" k3="-.5"/></filter>' +
+    '<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 1.5h7M0 5h7" stroke="#2a1838" stroke-width=".9" stroke-opacity=".55" stroke-linecap="round"/></pattern>' +
+    '<pattern id="hatch2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(52)"><path d="M0 2.5h5" stroke="#2a1838" stroke-width=".7" stroke-opacity=".4"/></pattern>';
 
   const ref = (p, letters) => `href="#${letters ? 'lt' : 'pc'}${p & 7}"`;
   const piece = (p, letters) => `<svg class="pc-art ${p & 8 ? 'blk' : 'wht'}" viewBox="0 0 100 100" aria-hidden="true"><use ${ref(p, letters)}/></svg>`;
@@ -76,27 +84,33 @@ const Art = (() => {
     { sky: ['#12352f', '#2f6a55', '#8fb98a', '#e3efc0'], haze: '#d5e6b2', floor: ['#dfe6bb', '#456b4c'], sun: '#fbffd8', white: '#fbfbe8', black: '#263a33', deep: '#12251f', lean: -0.55 },
     { sky: ['#2f6f9e', '#69a9cc', '#b9dbe4', '#f6ecd2'], haze: '#e8ecdf', floor: ['#f0e6d0', '#7b8c98'], sun: '#fff8e0', white: '#fffaf0', black: '#33424f', deep: '#1b2832', lean: 0.65 },
     { sky: ['#0d141f', '#1f2f40', '#3f5868', '#7d98a0'], haze: '#6f8b95', floor: ['#8fa4ab', '#2b3c49'], sun: '#d9f0ff', white: '#dfeaf0', black: '#1a242e', deep: '#080e15', lean: -0.3 },
-    { sky: ['#070a1c', '#141b3d', '#33406e', '#c98a3e'], haze: '#d99a45', floor: ['#c7a468', '#232a4a'], sun: '#ffd98a', white: '#f3e6cf', black: '#1a1d35', deep: '#05060f', lean: 0.25 }
+    { sky: ['#070a1c', '#141b3d', '#33406e', '#c98a3e'], haze: '#d99a45', floor: ['#c7a468', '#232a4a'], sun: '#ffd98a', white: '#f3e6cf', black: '#1a1d35', deep: '#05060f', lean: 0.25 },
+    // The frozen lake: a cold, clear morning, all blue and silver.
+    { sky: ['#27305e', '#5a72b0', '#a6c0e4', '#eaf2fa'], haze: '#dce8f5', floor: ['#eef4fb', '#7c90b4'], sun: '#ffffff', white: '#f8fbff', black: '#2a3452', deep: '#131a32', lean: -0.4 },
+    // Home again: a warm late afternoon over the violet castle.
+    { sky: ['#3a296c', '#7b5cb6', '#e3a6bf', '#ffe2ae'], haze: '#ffd8ae', floor: ['#fbe8d0', '#7a5aa8'], sun: '#fff1c2', white: '#fff7ea', black: '#3a2a55', deep: '#21173a', lean: 0.4 }
   ];
   const tint = m => `--wf:${m.white};--ws:${m.white};--wd:.6;--wk:.3;--wl:${m.deep};--wc:${m.black};--bf:${m.black};--bs:${m.deep};--bd:.72;--bk:.45;--bl:${m.haze};--bc:${m.deep};--pw:1;--gr:transparent`;
   const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+  // The pen line round a hill, a tree or a wall: thin, dark and not quite even.
+  const PEN = 'stroke="#2a1838" stroke-opacity=".42" stroke-width="1.15" stroke-linejoin="round"';
   // Far scenery, once for the whole page. Each is 640 x 260 with the horizon at 128.
   function backdrops() {
     const grad = (i, m) => `<linearGradient id="sky${i}" x2="0" y2="1">${stops([[0, m.sky[0], 1], [0.22, m.sky[1], 1], [0.42, m.sky[2], 1], [0.5, m.sky[3], 1], [1, m.sky[3], 1]])}</linearGradient><radialGradient id="sun${i}">${stops([[0, m.sun, 1], [0.12, m.sun, 0.85], [0.4, m.haze, 0.35], [1, m.haze, 0]])}</radialGradient><linearGradient id="fog${i}" x2="0" y2="1">${stops([[0, m.haze, 0], [0.45, m.haze, 0.9], [1, m.haze, 0]])}</linearGradient><linearGradient id="far${i}" x2="0" y2="1">${stops([[0, m.haze, 1], [0.3, m.haze, 0.3], [0.62, m.haze, 0], [0.72, m.deep, 0], [1, m.deep, 0.6]])}</linearGradient>`;
-    const hills = (y, amp, seed, fill, o) => { const r = rnd(seed); let d = `M-20 ${y}`; for (let x = -20; x < 660; x += 40) d += `Q${x + 20} ${(y - amp * r()).toFixed(1)} ${x + 40} ${(y - amp * r() * 0.7).toFixed(1)}`; return `<path d="${d}V140H-20z" fill="${fill}" opacity="${o}"/>`; };
-    const peaks = (y, amp, seed, fill, o) => { const r = rnd(seed); let d = `M-20 ${y}`; for (let x = -20; x < 660;) { const w = 34 + r() * 46; d += `L${(x + w * 0.5).toFixed(1)} ${(y - amp * (0.5 + r() * 0.5)).toFixed(1)}L${(x + w * 0.72).toFixed(1)} ${(y - amp * (0.3 + r() * 0.2)).toFixed(1)}L${(x + w).toFixed(1)} ${(y - amp * r() * 0.3).toFixed(1)}`; x += w; } return `<path d="${d}V140H-20z" fill="${fill}" opacity="${o}"/>`; };
+    const hills = (y, amp, seed, fill, o) => { const r = rnd(seed); let d = `M-20 ${y}`; for (let x = -20; x < 660; x += 40) d += `Q${x + 20} ${(y - amp * r()).toFixed(1)} ${x + 40} ${(y - amp * r() * 0.7).toFixed(1)}`; return `<path d="${d}V140H-20z" fill="${fill}" opacity="${o}" ${PEN}/>`; };
+    const peaks = (y, amp, seed, fill, o) => { const r = rnd(seed); let d = `M-20 ${y}`; for (let x = -20; x < 660;) { const w = 34 + r() * 46; d += `L${(x + w * 0.5).toFixed(1)} ${(y - amp * (0.5 + r() * 0.5)).toFixed(1)}L${(x + w * 0.72).toFixed(1)} ${(y - amp * (0.3 + r() * 0.2)).toFixed(1)}L${(x + w).toFixed(1)} ${(y - amp * r() * 0.3).toFixed(1)}`; x += w; } return `<path d="${d}V140H-20z" fill="${fill}" opacity="${o}" ${PEN}/>`; };
     const tower = (x, y, w, h) => `M${x} ${y}v${-h}h${w * 0.2}v${w * 0.16}h${w * 0.2}v${-w * 0.16}h${w * 0.2}v${w * 0.16}h${w * 0.2}v${-w * 0.16}h${w * 0.2}v${h}z`;
     const spire = (x, y, w, h) => `M${x} ${y}v${-h}l${w / 2} ${-w * 1.3}l${w / 2} ${w * 1.3}v${h}z`;
     const keep = (x, y, k) => [tower(x, y, 26 * k, 46 * k), tower(x + 40 * k, y, 34 * k, 74 * k), spire(x + 80 * k, y, 18 * k, 78 * k), tower(x + 106 * k, y, 24 * k, 52 * k), spire(x + 24 * k, y, 12 * k, 56 * k), `M${x} ${y}v${-26 * k}h${132 * k}v${26 * k}z`].join('');
     const lights = (list, fill) => list.map(([x, y]) => `<path d="M${x} ${y}v-4a1.600 1.600 0 0 1 3.200 0v4z" fill="${fill}"/>`).join('');
-    const trunks = (n, seed, w, fill, o) => { const r = rnd(seed); return Array.from({ length: n }, (_, i) => { const x = (i + r()) / n * 660 - 10, k = w * (0.7 + r() * 0.7); return `<path d="M${(x - k / 2).toFixed(1)} 138Q${x.toFixed(1)} 60 ${(x - k * 0.3).toFixed(1)}-4h${(k * 0.7).toFixed(1)}Q${(x + k * 0.2).toFixed(1)} 70 ${(x + k * 0.7).toFixed(1)} 138z" fill="${fill}" opacity="${o}"/>`; }).join(''); };
+    const trunks = (n, seed, w, fill, o) => { const r = rnd(seed); return Array.from({ length: n }, (_, i) => { const x = (i + r()) / n * 660 - 10, k = w * (0.7 + r() * 0.7); return `<path d="M${(x - k / 2).toFixed(1)} 138Q${x.toFixed(1)} 60 ${(x - k * 0.3).toFixed(1)}-4h${(k * 0.7).toFixed(1)}Q${(x + k * 0.2).toFixed(1)} 70 ${(x + k * 0.7).toFixed(1)} 138z" fill="${fill}" opacity="${o}" ${PEN}/>`; }).join(''); };
     const leaves = (seed, fill, o) => { const r = rnd(seed); return Array.from({ length: 26 }, () => `<ellipse cx="${(r() * 660 - 10).toFixed(0)}" cy="${(r() * 26 - 10).toFixed(0)}" rx="${(26 + r() * 34).toFixed(0)}" ry="${(12 + r() * 14).toFixed(0)}" fill="${fill}" opacity="${o}"/>`).join(''); };
     const cloud = (seed, y, fill, o) => { const r = rnd(seed); return Array.from({ length: 22 }, () => `<ellipse cx="${(r() * 680 - 20).toFixed(0)}" cy="${(y + r() * 22).toFixed(0)}" rx="${(40 + r() * 60).toFixed(0)}" ry="${(10 + r() * 16).toFixed(0)}" fill="${fill}" opacity="${o}"/>`).join(''); };
     const r = rnd(77), stars = Array.from({ length: 60 }, () => `<circle cx="${(r() * 640).toFixed(0)}" cy="${(r() * 88).toFixed(0)}" r="${(0.5 + r() * 0.9).toFixed(1)}" opacity="${(0.35 + r() * 0.6).toFixed(2)}"/>`).join('');
     const far = [
       // A castle that has not woken up yet, in the first light
-      `${cloud(5, 30, '#c77f8c', 0.14)}<ellipse cx="430" cy="118" rx="250" ry="110" fill="url(#sun0)"/><circle cx="430" cy="112" r="20" fill="#fff6dc"/>${hills(122, 34, 9, '#d98f82', 0.6)}<path d="${keep(388, 130, 0.82)}" fill="#b56f78" opacity=".82"/>${lights([[436, 88], [448, 102], [462, 76]], '#fff0bd')}${hills(134, 22, 31, '#a5616f', 0.75)}<path d="${keep(96, 136, 1.05)}" fill="#7a4560" opacity=".9"/>${lights([[112, 108], [152, 92], [166, 78], [192, 70]], '#ffd98a')}`,
+      `${cloud(5, 30, '#c77f8c', 0.14)}<ellipse cx="430" cy="118" rx="250" ry="110" fill="url(#sun0)"/><circle cx="430" cy="112" r="20" fill="#fff6dc"/>${hills(122, 34, 9, '#d98f82', 0.6)}<path d="${keep(388, 130, 0.82)}" fill="#b56f78" opacity=".82" ${PEN}/>${lights([[436, 88], [448, 102], [462, 76]], '#fff0bd')}${hills(134, 22, 31, '#a5616f', 0.75)}<path d="${keep(96, 136, 1.05)}" fill="#7a4560" opacity=".9"/>${lights([[112, 108], [152, 92], [166, 78], [192, 70]], '#ffd98a')}`,
       // A wood with the sun somewhere behind it
       `<ellipse cx="330" cy="96" rx="260" ry="130" fill="url(#sun1)"/>${trunks(24, 3, 7, '#a9c99a', 0.65)}${trunks(16, 8, 12, '#6f9f7c', 0.8)}${leaves(4, '#3f7a5c', 0.5)}${trunks(9, 21, 22, '#2c5a48', 0.95)}${leaves(12, '#1b4437', 0.75)}`,
       // Arches across a gorge
@@ -104,7 +118,17 @@ const Art = (() => {
       // Lightning over a pass
       `${cloud(7, 4, '#2b3d4e', 0.55)}<ellipse cx="440" cy="66" rx="210" ry="110" fill="url(#sun3)" class="flash"/><path d="M452 22l-20 40h15l-14 34 34-46h-16l17-28z" fill="#f4fbff" class="flash"/>${cloud(13, 0, '#16212d', 0.5)}${peaks(130, 104, 23, '#41586a', 0.9)}${peaks(136, 74, 6, '#263746', 0.96)}`,
       // Night, and the gold of the last rank
-      `<g fill="#fff">${stars}</g><circle cx="536" cy="46" r="21" fill="#fdf1d4"/><circle cx="529" cy="41" r="4.500" fill="#e2d0a8"/><circle cx="543" cy="53" r="3" fill="#e2d0a8"/><circle cx="541" cy="38" r="2" fill="#e2d0a8"/>${peaks(126, 58, 11, '#1a2148', 0.9)}<ellipse cx="320" cy="130" rx="330" ry="70" fill="url(#sun4)"/><path d="${[40, 122, 204, 286].map(x => tower(x - 10, 136, 22, 62) + tower(640 - x - 12, 136, 22, 62)).join('')}" fill="#171a38"/><path d="M-10 136v-30h660v30z" fill="#1d2145"/>${lights([[46, 96], [128, 96], [210, 96], [292, 96], [344, 96], [426, 96], [508, 96], [590, 96]], '#ffcf6b')}`
+      `<g fill="#fff">${stars}</g><circle cx="536" cy="46" r="21" fill="#fdf1d4"/><circle cx="529" cy="41" r="4.500" fill="#e2d0a8"/><circle cx="543" cy="53" r="3" fill="#e2d0a8"/><circle cx="541" cy="38" r="2" fill="#e2d0a8"/>${peaks(126, 58, 11, '#1a2148', 0.9)}<ellipse cx="320" cy="130" rx="330" ry="70" fill="url(#sun4)"/><path d="${[40, 122, 204, 286].map(x => tower(x - 10, 136, 22, 62) + tower(640 - x - 12, 136, 22, 62)).join('')}" fill="#171a38"/><path d="M-10 136v-30h660v30z" fill="#1d2145"/>${lights([[46, 96], [128, 96], [210, 96], [292, 96], [344, 96], [426, 96], [508, 96], [590, 96]], '#ffcf6b')}`,
+      // A frozen lake under snowy mountains, with dark little pines along the far shore and light lying on the ice
+      `<ellipse cx="250" cy="90" rx="260" ry="120" fill="url(#sun5)"/>${cloud(21, 18, '#ffffff', 0.22)}${peaks(118, 92, 41, '#c3d3ec', 0.9)}${peaks(124, 64, 17, '#93a9cf', 0.92)}` +
+        `<path d="${Array.from({ length: 9 }, (_, i) => { const x = 18 + i * 34 + (i % 3) * 7; return `M${x} 107l-6 14h3l-5 9h16l-5-9h3z`; }).join('')}" fill="#3d4f74" ${PEN}/>` +
+        `<path d="${Array.from({ length: 7 }, (_, i) => { const x = 400 + i * 36 + (i % 2) * 9; return `M${x} 110l-5 12h3l-4 8h13l-4-8h3z`; }).join('')}" fill="#4a5c82" ${PEN}/>` +
+        `<path d="M-10 128h660v14H-10z" fill="#dfeaf7"/><path d="M40 133h120M210 131h90M360 134h150M540 132h70" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`,
+      // Home: the violet castle on its hill in the warm light of the afternoon, flags out, every window lit
+      `<ellipse cx="320" cy="104" rx="280" ry="126" fill="url(#sun6)"/>${cloud(27, 24, '#fff4e0', 0.2)}${hills(126, 30, 13, '#c99ab8', 0.65)}` +
+        `<path d="${keep(250, 122, 1.05)}" fill="#8a6bc0" opacity=".92" ${PEN}/>${lights([[300, 78], [314, 92], [330, 70], [352, 96], [282, 100]], '#fff0bd')}` +
+        `${[[263, 74], [306, 44], [347, 42], [372, 68]].map(([x, y]) => `<path d="M${x} ${y}v-15" stroke="#3a2a55" stroke-width="1.4"/><path d="M${x} ${y - 15}l13 4-13 4z" fill="#ffcf6b" ${PEN}/>`).join('')}` +
+        `${hills(134, 20, 37, '#a0789f', 0.75)}`
     ];
     return MOOD.map((m, i) => grad(i, m) + `<symbol id="bd${i}" viewBox="0 0 640 260" preserveAspectRatio="xMidYMin slice"><path d="M0 0h640v260H0z" fill="url(#sky${i})"/>${far[i]}</symbol>`).join('') +
       `<linearGradient id="dusk" x2="0" y2="1">${stops([[0, '#06030f', 0], [0.55, '#06030f', 0], [1, '#06030f', 0.55]])}</linearGradient><radialGradient id="frame" cx=".5" cy=".42" r=".78">${stops([[0, '#06030f', 0], [0.62, '#06030f', 0], [1, '#06030f', 0.5]])}</radialGradient>`;
@@ -118,14 +142,16 @@ const Art = (() => {
     const at = (x, z) => { const p = cam(x, z); return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }, tile = (x, z, X, Z) => `M${at(x, z)}L${at(X, z)}L${at(X, Z)}L${at(x, Z)}z`;
     let d = '';
     for (let z = z0, j = 0; z < z1; z++, j++) for (let x = x0, i = 0; x < x1; x++, i++) if ((i + j + (odd ? 1 : 0)) % 2) d += tile(x, z, x + 1, z + 1);
-    return `<path d="${tile(x0, z0, x1, z1)}" fill="${m.floor[0]}"/><path d="${d}" fill="${m.floor[1]}"/>`;
+    return `<path d="${tile(x0, z0, x1, z1)}" fill="${m.floor[0]}"/><path d="${d}" fill="${m.floor[1]}" stroke="#2a1838" stroke-opacity=".2" stroke-width=".7"/>`;
   }
   // A piece on that board: the shadow it throws, then the piece. Men further away are drawn first.
   function men(cam, list, m, tall) {
     return list.slice().sort((a, b) => b[2] - a[2]).map(([p, X, Z]) => {
       const [x, y, k] = cam(X, Z), w = k * (tall || 1.3), u = w / 100, c = m.lean * u, d = 0.42 * u;
-      const cast = `<use href="#sil${p & 7}" width="100" height="100" transform="matrix(${u.toFixed(4)} 0 ${(-c).toFixed(4)} ${(-d).toFixed(4)} ${(x - 50 * u + 90 * c).toFixed(1)} ${(y + 90 * d).toFixed(1)})" fill="${m.deep}" opacity=".34"/>`;
-      return [cast, `<use href="#pc${p & 7}" class="${p & 8 ? 'blk' : 'wht'}" x="${(x - w / 2).toFixed(1)}" y="${(y - w * 0.89).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"/>`];
+      const lay = `width="100" height="100" transform="matrix(${u.toFixed(4)} 0 ${(-c).toFixed(4)} ${(-d).toFixed(4)} ${(x - 50 * u + 90 * c).toFixed(1)} ${(y + 90 * d).toFixed(1)})"`;
+      // The shadow is a light wash with pencil strokes in it; the piece has a pen line round it.
+      const cast = `<use href="#sil${p & 7}" ${lay} fill="${m.deep}" opacity=".24"/><use href="#sil${p & 7}" ${lay} fill="url(#hatch)" opacity=".7"/>`, at = `x="${(x - w / 2).toFixed(1)}" y="${(y - w * 0.89).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}"`;
+      return [cast, `<use href="#pc${p & 7}" class="${p & 8 ? 'blk' : 'wht'}" ${at}/><use href="#sil${p & 7}" ${at} fill="none" stroke="#24142f" stroke-width="2.4" stroke-opacity=".7" stroke-linejoin="round"/>`];
     }).reduce((a, [c, n]) => [a[0] + c, a[1] + n], ['', '']).join('');
   }
 
@@ -171,7 +197,7 @@ const Art = (() => {
     }
     const S = W * 1.04, shade = list => list.map(q => [q[0], q[1] + T]);
     const left = [P(0, N), P(0, 0)], right = [P(0, 0), P(N, 0)];
-    const pieces = men.sort((a, c) => c[0] - a[0]).map(([, p, [x, y]]) => `<ellipse cx="${x.toFixed(1)}" cy="${(y + 1).toFixed(1)}" rx="${(W * 0.27).toFixed(1)}" ry="${(H * 0.3).toFixed(1)}" fill="${m.deep}" opacity=".32"/><use href="#pc${p & 7}" class="${p & 8 ? 'blk' : 'wht'}" x="${(x - S / 2).toFixed(1)}" y="${(y - S * 0.88).toFixed(1)}" width="${S.toFixed(1)}" height="${S.toFixed(1)}"/>`).join('');
+    const pieces = men.sort((a, c) => c[0] - a[0]).map(([, p, [x, y]]) => `<ellipse cx="${x.toFixed(1)}" cy="${(y + 1).toFixed(1)}" rx="${(W * 0.27).toFixed(1)}" ry="${(H * 0.3).toFixed(1)}" fill="${m.deep}" opacity=".22"/><ellipse cx="${x.toFixed(1)}" cy="${(y + 1).toFixed(1)}" rx="${(W * 0.27).toFixed(1)}" ry="${(H * 0.3).toFixed(1)}" fill="url(#hatch2)"/>${['pc', 'sil'].map(k => `<use href="#${k}${p & 7}" ${k === 'pc' ? `class="${p & 8 ? 'blk' : 'wht'}"` : 'fill="none" stroke="#24142f" stroke-width="2.4" stroke-opacity=".7" stroke-linejoin="round"'} x="${(x - S / 2).toFixed(1)}" y="${(y - S * 0.88).toFixed(1)}" width="${S.toFixed(1)}" height="${S.toFixed(1)}"/>`).join('')}`).join('');
     // What the puzzle asks for.
     const g = goal || '', mate = /checkmate in (one|two|three)/i.exec(g), win = /queen/i.test(g) ? 5 : /rook/i.test(g) ? 4 : /knight/i.test(g) ? 2 : /bishop|piece/i.test(g) ? 3 : /promote/i.test(g) ? 1 : 0;
     const badge = mate ? `<text x="50" y="61" text-anchor="middle" font-family="Gabarito, Outfit, sans-serif" font-weight="800" font-size="28" fill="#5b3fd6">#${{ one: 1, two: 2, three: 3 }[mate[1].toLowerCase()]}</text>`
@@ -179,8 +205,8 @@ const Art = (() => {
     const rn = rnd(70 + i * 13), dots = Array.from({ length: 9 }, () => `<circle cx="${(rn() * 400).toFixed(0)}" cy="${(rn() * 150).toFixed(0)}" r="${(1 + rn() * 2.2).toFixed(1)}" fill="${m.sun}" opacity="${(0.25 + rn() * 0.45).toFixed(2)}"/>`).join('');
     return `<svg class="persp tile" viewBox="0 0 400 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="${tint(m)}"><rect width="400" height="350" fill="url(#sky${i})"/><circle cx="${300 - i * 40}" cy="70" r="120" fill="url(#sun${i})" opacity=".85"/>${dots}` +
       `<ellipse cx="${cx}" cy="${(B + T + 20).toFixed(1)}" rx="${(N * W * 0.44).toFixed(1)}" ry="16" fill="${m.deep}" opacity=".28"/>` +
-      `<path d="${poly([...left, ...shade(left).reverse()])}" fill="${m.black}"/><path d="${poly([...right, ...shade(right).reverse()])}" fill="${m.deep}"/>` +
-      `<path d="${poly([P(0, 0), P(N, 0), P(N, N), P(0, N)])}" fill="${m.floor[1]}"/><path d="${light}" fill="${m.floor[0]}"/><path d="${poly([P(0, 0), P(N, 0)])}" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none"/>${pieces}` +
+      `<g filter="url(#ink)"><path d="${poly([...left, ...shade(left).reverse()])}" fill="${m.black}"/><path d="${poly([...left, ...shade(left).reverse()])}" fill="url(#hatch2)"/><path d="${poly([...right, ...shade(right).reverse()])}" fill="${m.deep}"/><path d="${poly([...right, ...shade(right).reverse()])}" fill="url(#hatch)"/>` +
+      `<path d="${poly([P(0, 0), P(N, 0), P(N, N), P(0, N)])}" fill="${m.floor[1]}"/><path d="${light}" fill="${m.floor[0]}"/><path d="${poly([P(0, 0), P(N, 0)])}" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none"/><path d="${poly([P(0, 0), P(N, 0), P(N, N), P(0, N)])}" fill="none" stroke="#24142f" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round"/>${pieces}</g>` +
       `<g class="goal"><circle cx="50" cy="50" r="32" fill="#fff" opacity=".96"/><circle cx="50" cy="50" r="32" fill="none" stroke="#5b3fd6" stroke-opacity=".18" stroke-width="3.5"/>${badge}</g></svg>`;
   }
 
@@ -214,13 +240,17 @@ const Art = (() => {
     { men: [[1, -1.7, 3.3], [2, 0.75, 3.2], [14, 4, 7], [13, -4.2, 7.4], [12, -2.4, 8.6], [9, 2, 8.4], [9, 5.6, 8], [9, -0.4, 9]], over: rays(330, '#f7ffd0', 0.26) + motes(9, '#faffd6') },
     { men: [[3, 0.35, 3.1], [1, -1.55, 3.9], [10, 2.3, 5], [13, 3.75, 6.6], [14, 5.3, 8.4], [9, -3.8, 7.6], [9, -2.2, 8.4]], over: rays(190, '#fffbe6', 0.16) + motes(13, '#ffffff') },
     { men: [[5, 0.4, 3.05], [1, -1.35, 3.6], [2, 2.25, 4.1], [14, 4.3, 7], [12, 5.8, 7.6], [12, 2.8, 8.2], [11, -3.8, 7.4], [9, -2.2, 8], [9, 1.2, 8.8], [9, -5.4, 8.2]], over: `<g fill="none" stroke="#dff0fa" stroke-linecap="round">${splashes}</g>`, wet: true },
-    { men: [[1, 0.1, 2.9], [14, 2.9, 5.6], [12, 4.5, 6.6], [13, -3.2, 6.2], [12, -4.9, 7.2], [11, 1.4, 7.4], [6, -1.7, 4], [9, -1.9, 8.2], [9, 3.3, 8]], over: rays(320, '#ffd98a', 0.14) + motes(17, '#ffdf9a') }
+    { men: [[1, 0.1, 2.9], [14, 2.9, 5.6], [12, 4.5, 6.6], [13, -3.2, 6.2], [12, -4.9, 7.2], [11, 1.4, 7.4], [6, -1.7, 4], [9, -1.9, 8.2], [9, 3.3, 8]], over: rays(320, '#ffd98a', 0.14) + motes(17, '#ffdf9a') },
+    // Queen Pip crosses the ice with the crown, Sir Hop beside her; the gray guards wait on the far side.
+    { men: [[5, -0.6, 3], [2, 1.5, 3.6], [4, -2.9, 4.6], [13, 3.4, 6.8], [10, -3.6, 7.4], [12, 0.9, 8.2], [9, 5.2, 7.6], [9, -1.2, 8.8]], over: motes(33, '#ffffff') + motes(35, '#eef6ff') },
+    // Home: the little pawns come out to meet her at the castle gate.
+    { men: [[5, 0.2, 3.1], [1, -2, 3.8], [1, 2.4, 3.9], [1, -3.9, 4.6], [1, 4.2, 4.7], [6, 0.6, 6.4], [4, -2.4, 6.2], [4, 3, 6.3], [3, 1.9, 5.4], [2, -1.6, 5.3]], over: rays(320, '#fff0c4', 0.18) + motes(39, '#fff3cf') }
   ];
   const COVER = { men: [[1, -0.2, 2.45], [2, -1.95, 3.5], [4, -3.4, 4.5], [3, 1.5, 3.7], [6, 3, 4.4], [5, 4.7, 5.2], [14, 0.2, 7.6], [13, 1.5, 7.8], [12, 3.1, 8.2], [10, -1.4, 7.8], [11, -2.8, 8.2], [12, -4.4, 8.6], [9, 0.9, 6.7], [9, -0.7, 6.8], [9, 2.4, 7], [9, -2.3, 7]], over: rays(430, '#ffe9b8', 0.22) + motes(29, '#fff3cf') };
   function stage(i, s, label) {
     const m = MOOD[i], cam = camera(320, 112, 360, 0.82), w = 11;
-    return `<svg class="scene" viewBox="0 0 640 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label || ''}" style="${tint(m)}"><rect width="640" height="260" fill="${m.haze}"/><g class="deep"><use href="#bd${i}" x="-20" y="-20" width="680" height="276"/></g>` +
-      `${floor(cam, -w, w, 1.9, 13, m, i % 2)}<rect y="134" width="640" height="126" fill="url(#far${i})"/><g class="mist"><rect x="-60" y="84" width="760" height="78" fill="url(#fog${i})"/></g>${men(cam, s.men, m, 1.18)}${s.over}<rect width="640" height="260" fill="url(#dusk)" opacity=".8"/></svg>`;
+    return `<svg class="scene" viewBox="0 0 640 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label || ''}" style="${tint(m)}"><rect width="640" height="260" fill="${m.haze}"/><g class="deep"><use href="#bd${i}" x="-20" y="-20" width="680" height="276" filter="url(#ink)"/></g>` +
+      `<g filter="url(#ink)">${floor(cam, -w, w, 1.9, 13, m, i % 2)}</g><rect y="134" width="640" height="126" fill="url(#far${i})"/><g class="mist"><rect x="-60" y="84" width="760" height="78" fill="url(#fog${i})"/></g><g filter="url(#ink)">${men(cam, s.men, m, 1.18)}</g>${s.over}<rect width="640" height="260" fill="url(#dusk)" opacity=".8"/></svg>`;
   }
   const scene = (i, label) => stage(i, SCENES[i], label) + (SCENES[i].wet ? rain() : '');
   const cover = label => stage(0, COVER, label);

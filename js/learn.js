@@ -105,30 +105,30 @@ const Puzzles = (() => {
     game = new CC.Game(p.fen);
     if (board) board.destroy();
     host.innerHTML = `<div class="stage lesson"><div class="bcol"><div class="lbar"><button type="button" class="back" data-back>${Art.icon('prev')}<span>Back</span></button><span>White to move</span></div><div class="bhost"></div></div>
-      <aside class="panel"><div class="pic">${Art.scene(p.ch, c.name)}</div><div class="pad"><p class="small">Chapter ${p.ch + 1}, ${c.name}. Puzzle ${n} of 4</p><h1>${p.title}</h1><p class="tale">${p.story}</p><p class="goal">${Art.icon('flag')}${p.goal}</p><div class="feedback" role="status"></div>
+      <aside class="panel"><div class="pic drawn">${Art.scene(p.ch, c.name)}</div><div class="pad"><p class="small">Chapter ${p.ch + 1}, ${c.name}. Puzzle ${n} of 4</p><h1>${p.title}</h1><p class="tale">${p.story}</p><p class="goal">${Art.icon('flag')}${p.goal}</p><div class="feedback" role="status"></div>
       <button type="button" class="btn big" data-a="next" hidden></button><div class="two"><button type="button" class="btn light" data-a="hint">${Art.icon('hint')}Hint</button><button type="button" class="btn light" data-a="again">${Art.icon('retry')}Start over</button></div></div></aside></div>`;
     el = $('.stage', host);
     board = new Board($('.bhost', el), ctl, { label: `Puzzle board: ${p.title}` });
     show(false); buttons(); shape = null;
   }
 
-  /* ---------- the menu: a road with five stops, the scene you are standing in, and four puzzles laid out in front of it ---------- */
-  const CAST = [4, 2, 3, 5, 6];                    // the piece that stands for each chapter
+  /* ---------- the menu: a road with a stop for each chapter, the scene you are standing in, and four puzzles laid out in front of it ---------- */
+  const CAST = [4, 2, 3, 5, 6, 5, 1];              // the piece that stands for each chapter
   let ch = null, fresh = null, walked = null;      // the chapter on show, the puzzle just solved, and where Pip was last seen
   const starRow = (k, isNew) => `<span class="stars">${[1, 2, 3].map(i => Art.icon('star', i <= k ? 'on' + (isNew && i > isNew.before ? ' new' : '') : '')).join('')}</span>`;
-  // How far along the road puzzle `i` lies, in percent. The stops sit in the middle of five equal columns and the crown at the very end.
-  const along = i => i >= PUZZLES.length ? 99 : (c => 10 + c * 20 + (i - c * 4) * (c === 4 ? 2.2 : 5))(Math.floor(i / 4));
+  // How far along the road puzzle `i` lies, in percent. The stops sit in the middle of equal columns, one for each chapter, and the crown at the very end.
+  const COL = 100 / STORY.chapters.length, along = i => i >= PUZZLES.length ? 99 : (c => COL / 2 + c * COL + (i - c * 4) * (c === STORY.chapters.length - 1 ? COL * 0.11 : COL / 4))(Math.floor(i / 4));
 
   function card(i, s, n, all) {
     const p = PUZZLES[i], open = isOpen(i, s), now = i === n && !all, f = fresh && fresh.i === i ? fresh : null;
     const note = s[i] ? `, solved with ${s[i]} of 3 stars` : open ? '' : ', locked';
     return `<li><button type="button" class="pz${s[i] ? ' solved' : now ? ' now' : ''}" data-p="${i}"${open ? '' : ' disabled'} aria-label="${p.title}, ${p.goal.toLowerCase()}${note}">
-      <span class="shot">${Art.tile(boardOf(p.fen), p.ch, p.sol.flatMap(u => [CC.square(u.slice(0, 2)), CC.square(u.slice(2, 4))]), p.goal)}${open ? '' : `<i class="lock">${Art.icon('lock')}</i>`}</span>${now ? '<em>Next</em>' : ''}
+      <span class="shot drawn">${Art.tile(boardOf(p.fen), p.ch, p.sol.flatMap(u => [CC.square(u.slice(0, 2)), CC.square(u.slice(2, 4))]), p.goal)}${open ? '' : `<i class="lock">${Art.icon('lock')}</i>`}</span>${now ? '<em>Next</em>' : ''}
       <span class="ptxt"><b>${p.title}</b><small>${p.goal}</small></span>${starRow(s[i] || 0, f)}</button></li>`;
   }
   function chapter() {
     const s = saved(), n = nextUp(), all = PUZZLES.every((p, i) => s[i]), c = STORY.chapters[ch], shut = !isOpen(ch * 4, s);
-    return `<div class="vista"><div class="pan">${Art.scene(ch, c.name)}</div><div class="plate"><p>Chapter ${ch + 1}</p><h2>${c.name}</h2><p>${shut ? `Opens when you finish ${STORY.chapters[ch - 1].name.toLowerCase()}` : `${c.skill}, ${c.who}`}</p></div></div>
+    return `<div class="vista"><div class="pan drawn">${Art.scene(ch, c.name)}</div><div class="plate"><p>Chapter ${ch + 1}</p><h2>${c.name}</h2><p>${shut ? `Opens when you finish ${STORY.chapters[ch - 1].name.toLowerCase()}` : `${c.skill}, ${c.who}`}</p></div></div>
       <ol class="cards">${[0, 1, 2, 3].map(k => card(ch * 4 + k, s, n, all)).join('')}</ol>`;
   }
   function pickChapter(c) {
@@ -161,7 +161,7 @@ const Puzzles = (() => {
     shape = key;
     host.innerHTML = `<div class="wrap storymap"><button type="button" class="back" data-back>${Art.icon('prev')}<span>Back</span></button><header><div><h1>${STORY.title}</h1><p>${all ? 'Pip made it. The Violet Crown is home, and every puzzle is yours to replay.' : STORY.intro}</p></div>
       <div class="qside"><div class="tally"><b>${solved}</b><span>of ${PUZZLES.length} solved</span><b>${total}</b><span>of ${PUZZLES.length * 3} stars</span></div><button type="button" class="btn big" data-p="${n}">${Art.icon('run')}${all ? 'Play again' : solved ? 'Continue' : 'Begin the story'}</button></div></header>
-      <nav class="trail" aria-label="Chapters"><i class="road"><i style="--p:${(along(here) - 10) / 89}"></i></i><span class="crown">${Art.icon('crown')}</span><span class="pip" style="left:${along(here)}%">${Art.piece(all ? 5 : 1)}</span>
+      <nav class="trail" aria-label="Chapters" style="--n:${STORY.chapters.length}"><i class="road"><i style="--p:${(along(here) - COL / 2) / (99 - COL / 2)}"></i></i><span class="crown">${Art.icon('crown')}</span><span class="pip" style="left:${along(here)}%">${Art.piece(all ? 5 : 1)}</span>
         <ol>${STORY.chapters.map((c, i) => { const got = PUZZLES.reduce((a, p, k) => a + (p.ch === i ? s[k] || 0 : 0), 0), open = isOpen(i * 4, s); return `<li><button type="button" class="stop${got ? ' begun' : ''}${open ? '' : ' shut'}" data-c="${i}" aria-pressed="${i === ch}" aria-label="Chapter ${i + 1}, ${c.name}, ${open ? got + ' of 12 stars' : 'locked'}"><i class="medal">${Art.medal(CAST[i], i)}</i><b>${c.name}</b><span>${open ? `${Art.icon('star', 'on')}${got}/12` : Art.icon('lock')}</span></button></li>`; }).join('')}</ol></nav>
       <section class="chapter${isOpen(ch * 4, s) ? '' : ' shut'}">${chapter()}</section></div>`;
     Motion.pill($('.trail ol', host), () => $('.stop[aria-pressed=true]', host));

@@ -10,10 +10,10 @@
    Only the two good ones have a word. The four badges are coins of one kind: a face in the colour of the rating, a darker edge under it, a thin light rim at the top left and a white sign drawn with its own shadow. Whatever is large lies UNDER
    the pieces, so a rating never hides one: only the badge, the small word and a few glints are in front.          */
 const Rate = (() => {
-  // `land` is when the badge arrives on the piece, `ms` when everything has come to rest, `tap` the sound of the landing.
+  // `land` is when the badge arrives on the piece (Brilliant and Great pop up all but at once, as the piece lands), `ms` when everything has come to rest, `tap` the sound of the landing.
   const KINDS = {
-    brilliant: { name: 'Brilliant', word: 'Brilliant!!', mark: '!!', land: 160, ms: 1250, size: 3.5, tap: 'gem' },
-    great: { name: 'Great', word: 'Great!', mark: '!', land: 160, ms: 1250, size: 3.9, tap: 'badge' },
+    brilliant: { name: 'Brilliant', word: 'Brilliant!!', mark: '!!', land: 40, ms: 1250, size: 3.5, tap: 'gem' },
+    great: { name: 'Great', word: 'Great!', mark: '!', land: 40, ms: 1250, size: 3.9, tap: 'badge' },
     mistake: { name: 'Mistake', mark: '?', land: 40, ms: 300 },
     blunder: { name: 'Blunder', mark: '??', land: 40, ms: 300 }
   };
@@ -133,7 +133,7 @@ const Rate = (() => {
       // The word. Its chip pops up right on the piece in one go, a little below its middle, and only moves aside as far as it must to stay on the board.
       // It holds, and is then pulled into the badge.
       if (w) {
-        const leave = K.ms - 330, p = into(clamp((l - leave) / 240)), begin = 10, wy = clamp(cy + size * 0.2, 0.04, 0.96), wide = reach(l), wx = clamp(cx, wide, 1 - wide), pop = spring(l - begin, 80);
+        const leave = K.ms - 330, p = into(clamp((l - leave) / 240)), begin = 0, wy = clamp(cy + size * 0.2, 0.04, 0.96), wide = reach(l), wx = clamp(cx, wide, 1 - wide), pop = spring(l - begin, 80);
         put(w, 'left', (mix(wx, cx + size * 0.46, p) * 100).toFixed(2) + '%'); put(w, 'top', (mix(wy, cy - size * 0.46, p) * 100).toFixed(2) + '%');
         put(w, 'transform', `translate(-50%,-50%) scale(${(Math.max(0, pop) * mix(1, 0.08, p)).toFixed(4)})`); put(w, 'opacity', (l < begin ? 0 : clamp((l - begin) / 60) * (1 - p)).toFixed(2));
       }

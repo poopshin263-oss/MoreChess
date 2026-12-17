@@ -8,7 +8,9 @@ const STORY = {
     { name: 'The forked road', skill: 'Forks: one move, two targets', who: 'with Sir Hop the Knight' },
     { name: 'The long bridge', skill: 'Pins and skewers', who: 'with Bria the Bishop' },
     { name: 'Storm pass', skill: 'Surprise attacks and sacrifices', who: 'with Queen Violetta' },
-    { name: 'The last rank', skill: 'Promotion and mating nets', who: 'with everyone' }
+    { name: 'The last rank', skill: 'Promotion and mating nets', who: 'with everyone' },
+    { name: 'The frozen lake', skill: 'Decoys, skewers and double checks', who: 'with Queen Pip' },
+    { name: 'Home again', skill: 'Famous mates from long ago', who: 'with the whole kingdom' }
   ]
 };
 
@@ -76,7 +78,33 @@ const PUZZLES = [
     hint: 'Start in the middle. Give up two pawns so the third has a clear road.', done: 'Two pawns gave themselves up and the third can no longer be caught. This is called a pawn breakthrough, and Pip is running.' },
   { ch: 4, title: 'The Violet Crown', goal: 'Checkmate in two', fen: '5rk1/3P1ppp/8/8/8/Q7/2q2PPP/6K1 w - - 0 1', sol: ['a3f8', 'g8f8', 'd7d8q'],
     story: 'One step left. The gray queen is about to end everything. Violetta looks at Pip. "This was always your square," she says, and clears the way.',
-    hint: 'The rook on f8 guards the last square. Deal with it, whatever the price.', done: 'Queen Pip! The smallest piece on the board walked all the way across it, and the Violet Crown fits perfectly.' }
+    hint: 'The rook on f8 guards the last square. Deal with it, whatever the price.', done: 'Queen Pip! The smallest piece on the board walked all the way across it, and the Violet Crown fits perfectly. Now it has to go home.' },
+
+  { ch: 5, title: 'Lured onto the ice', goal: 'Win the queen', fen: '3q1bk1/ppp2pp1/8/6N1/8/7R/PPP2PP1/2B3K1 w - - 0 1', sol: ['h3h8', 'g8h8', 'g5f7', 'h8g8', 'f7d8'],
+    story: 'The way home runs across a frozen lake, and the Gray King wants his crown back. His queen waits on the ice. "First," says Rowan, "someone has to make the king step onto it."',
+    hint: 'Give the rook away on h8. Where does the king have to go, and which square can Sir Hop reach then?', done: 'A decoy: the rook pulled the king onto h8, where the knight could fork it together with the queen. Sometimes you give a piece just to move an enemy one.' },
+  { ch: 5, title: 'Two at once', goal: 'Checkmate in one', fen: 'rnbqkbnr/ppp2ppp/8/8/8/8/PPPPBPPP/RNBQR1K1 w kq - 0 1', sol: ['e2b5'],
+    story: 'Halfway across, the gray king blocks the path himself. Rowan stands behind Bria on the same line. "When you step aside," he tells her, "we both strike."',
+    hint: 'If the bishop moves, the rook gives check. Find a square where the bishop gives check too.', done: 'Double check! Two pieces gave check at once, so no block and no capture could help. The king had to move, and he had nowhere to go.' },
+  { ch: 5, title: 'Across the ice', goal: 'Win the queen', fen: '3r4/1p6/q3k3/5p2/8/8/PP3PP1/2B3KR w - - 0 1', sol: ['h1h6', 'e6d5', 'h6a6'],
+    story: 'The gray king and queen skate side by side along one row of the ice. Rowan grins. "Lined up like that? That is just asking for it."',
+    hint: 'Check the king along his row. When he steps away, what is waiting behind him?', done: 'A skewer with a rook: the king had to get out of the way, and the queen behind him was lost.' },
+  { ch: 5, title: 'Two rooks, one door', goal: 'Checkmate in two', fen: '3r2k1/2q2ppp/8/8/8/3R4/5PPP/3R2K1 w - - 0 1', sol: ['d3d8', 'c7d8', 'd1d8'],
+    story: 'The far shore. One gray rook guards the gate, and the gray queen stands behind it. Rowan calls his brother over. "Two of us," he says. "One door."',
+    hint: 'Two rooks on one file are stronger than one. Who takes back on d8, and what happens then?', done: 'Doubled rooks: the first one drew the queen away, and the second one finished the job on the back rank.' },
+
+  { ch: 6, title: 'The desert wind', goal: 'Checkmate in one', fen: '2r4k/pp1R3p/5N2/8/8/8/5PPP/6K1 w - - 0 1', sol: ['d7h7'],
+    story: 'The castle is in sight. A gray king hides in the corner of a ruined tower, behind one pawn. Sir Hop is already standing guard outside.',
+    hint: 'The knight covers g8 and h7. Bring the rook to h7.', done: 'This is the Arabian mate, one of the oldest checkmates ever written down: rook and knight together, the king caught in the corner.' },
+  { ch: 6, title: 'The long diagonal', goal: 'Checkmate in one', fen: '5rk1/5ppp/8/8/6Q1/8/1B3PPP/6K1 w - - 0 1', sol: ['g4g7'],
+    story: 'At the gate, Bria takes aim from the far corner of the board, and the queen walks right up to the gray king’s window.',
+    hint: 'The bishop looks all the way along the long diagonal to g7. Who could stand there with her help?', done: 'Queen and bishop on one line make a battery. The bishop guarded g7 from far away, so the king could not take the queen.' },
+  { ch: 6, title: 'A night at the opera', goal: 'Checkmate in two', fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16', sol: ['b3b8', 'd7b8', 'd1d8'],
+    story: 'In the castle’s music hall the last gray guards are watching a show. The music swells. Violetta rises from her seat. "This is my favorite part."',
+    hint: 'Give the queen away on b8, with check. Only one piece can take her, and then the d-file is open.', done: 'Paul Morphy finished a game exactly like this in 1858, in a box at the Paris opera. It is still one of the most famous games ever played.' },
+  { ch: 6, title: 'The crown comes home', goal: 'Checkmate in three', fen: 'r2q1rk1/ppp2pp1/6P1/8/8/7R/PPP1Q2P/1K6 w - - 0 1', sol: ['h3h8', 'g8h8', 'e2h5', 'h8g8', 'h5h7'],
+    story: 'The Gray King makes his last stand in the throne room, in the corner by the window. Queen Pip steps in, wearing the Violet Crown. "One more time," says Rowan. "All of us."',
+    hint: 'Throw the rook onto h8. When the king takes it, the queen can follow him up the h-file, and the pawn on g6 guards h7.', done: 'Damiano’s mate: the pawn on g6 guards h7, and the queen lands there. Pedro Damiano wrote it down in 1512. The Violet Crown is home at last!' }
 ];
 
 const OPENINGS = [

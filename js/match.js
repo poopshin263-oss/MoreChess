@@ -47,7 +47,7 @@ const Match = (() => {
     },
     // The whole army marches round him while he looks pleased with himself
     function parade() {
-      at(ACT, () => el && Pok.smirk(one('.mx-man')));
+      face('cheer', ACT);
       [6, 5, 4, 3, 2, 1].forEach((p, i) => {
         const n = prop(p | 8, 26), f = [];
         for (let k = 0; k <= 32; k++) {
@@ -77,7 +77,7 @@ const Match = (() => {
   ], hobbes: [
     // He moves every piece of a whole army at once and is ready before anybody else has sat down
     function setup() {
-      face('focus', ACT); face('smirk', ACT + 1250); at(ACT + 1260, () => el && Pok.pulse(one('.mx-man'), 'glasses'));
+      face('focus', ACT); face('cheer', ACT + 1250); at(ACT + 1260, () => el && Pok.pulse(one('.mx-man'), 'glasses'));
       [4, 2, 3, 5, 6, 3, 2, 4].forEach((p, i) => {
         const n = prop(p | 8, 19), x = 50 + (i - 3.5) * 15.500, t = ACT + i * 130;
         go(n, [{ left: 50 + (i % 2 ? 46 : -46) + '%', top: '40%', transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { left: x + '%', top: '62%', transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: 0.5, easing: 'cubic-bezier(.5,0,.9,.6)' }, { left: x + '%', top: '97%', transform: 'translate(-50%,-50%) scale(1.12,.84)', opacity: 1, offset: 0.8 }, { left: x + '%', top: '95%', transform: 'translate(-50%,-50%)', opacity: 1 }], 430, t, 'linear');
@@ -87,7 +87,7 @@ const Match = (() => {
     // One chair does not hold him: left, right, left, and then he jumps
     function spring() {
       const man = one('.mx-man'), f = [[0, 0, 0], [-16, -16, -8], [-24, 0, 0], [0, -24, 0], [24, 0, 0], [12, -30, 8], [0, 0, 0]].map(([x, y, r], i) => ({ transform: `translate(${x}%,${y}%) rotate(${r}deg) scale(${y ? '.97,1.05' : '1.06,.93'})`, easing: i % 2 ? 'cubic-bezier(.5,0,.8,.5)' : 'cubic-bezier(.2,.6,.5,1)' }));
-      face('cheer', ACT); go(man, f, 1350, ACT, 'linear', { fill: 'none' }); face('smirk', ACT + 1400); at(ACT + 1420, () => el && Pok.pulse(one('.mx-man'), 'brows'));
+      face('cheer', ACT); go(man, f, 1350, ACT, 'linear', { fill: 'none' }); face('proud', ACT + 1400); at(ACT + 1420, () => el && Pok.pulse(one('.mx-man'), 'nod'));
     },
     // Three bishops circle him like planets while he explains something very quickly
     function orbit() {

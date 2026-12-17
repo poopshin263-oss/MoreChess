@@ -23,25 +23,35 @@ const Arena = (() => {
   const ctl = { touch() { if (view !== null) { look(null); return true; } return false; }, pick: () => false, targets: () => [], wantsPromo: () => false, drop: () => false, cancel: () => false };
 
   /* ---------- the picture on the way in ---------- */
-  /* The two who are about to play, under the lights on either side of a floating board, with the VS between them. Drawn fresh for every pairing. */
+  /* The two who are about to play, on either side of a little board under two warm lamps, with the VS between them. It is drawn like a page from a
+     picture book: watercolour washes with soft, uneven edges, a pen line round everything that wanders a little, pencil strokes in the shadows and a
+     grain of paper over the whole (see `ink`, `wash` and `hatch` in art.js). Drawn fresh for every pairing. */
   function art(w, b) {
-    const r = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7), stars = Array.from({ length: 26 }, () => `<circle cx="${(r() * 400).toFixed(0)}" cy="${(r() * 190).toFixed(0)}" r="${(0.7 + r() * 1.6).toFixed(1)}" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`).join('');
+    const r = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+    // A blot of paint: a round shape whose edge comes and goes.
+    const blot = (cx, cy, rx, ry, fill, o, k = 0.22) => { const n = 11, p = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, q = 1 + (r() - 0.5) * 2 * k; return [cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q]; }); const m = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], f = v => v.map(x => x.toFixed(1)).join(' '); let d = `M${f(m(p[n - 1], p[0]))}`; for (let i = 0; i < n; i++) d += `Q${f(p[i])} ${f(m(p[i], p[(i + 1) % n]))}`; return `<path d="${d}z" fill="${fill}" opacity="${o}"/>`; };
+    // Little sparkles and dots, drawn with the pen.
+    const spark = (x, y, k) => `<path d="M${x} ${y - 9 * k}C${x + 1.4 * k} ${y - 2 * k} ${x + 2 * k} ${y - 1.4 * k} ${x + 9 * k} ${y}C${x + 2 * k} ${y + 1.4 * k} ${x + 1.4 * k} ${y + 2 * k} ${x} ${y + 9 * k}C${x - 1.4 * k} ${y + 2 * k} ${x - 2 * k} ${y + 1.4 * k} ${x - 9 * k} ${y}C${x - 2 * k} ${y - 1.4 * k} ${x - 1.4 * k} ${y - 2 * k} ${x} ${y - 9 * k}z" fill="#ffe6a6" stroke="#2a1838" stroke-width="${(1.3 * k).toFixed(2)}" stroke-linejoin="round"/>`;
+    const dots = Array.from({ length: 18 }, () => `<circle cx="${(r() * 400).toFixed(0)}" cy="${(r() * 200).toFixed(0)}" r="${(0.9 + r() * 1.3).toFixed(1)}" opacity="${(0.4 + r() * 0.5).toFixed(2)}"/>`).join('');
     const W = 34, H = 17, N = 6, B = 312, P = (x, y) => [200 + (x - y) * W / 2, B - (x + y) * H / 2], pt = q => q.map(v => v.toFixed(1)).join(' '), poly = l => 'M' + l.map(pt).join('L') + 'z';
     let light = '';
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x + y) % 2) light += poly([P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)]);
     const men = [[2, 1, 6], [3, 2, 5], [4, 4, 14], [3, 4, 9], [1, 3, 1], [4, 1, 13]].map(([x, y, p]) => [x + y, p, P(x + 0.5, y + 0.5)]).sort((a, c) => c[0] - a[0])
-      .map(([, p, [x, y]]) => `<ellipse cx="${x.toFixed(1)}" cy="${(y + 1).toFixed(1)}" rx="9" ry="4.500" fill="#12082e" opacity=".45"/><use href="#pc${p & 7}" class="${p & 8 ? 'blk' : 'wht'}" x="${(x - 18).toFixed(1)}" y="${(y - 31).toFixed(1)}" width="36" height="36"/>`).join('');
-    const T = 9, side = (a, c, f) => `<path d="${poly([a, c, [c[0], c[1] + T], [a[0], a[1] + T]])}" fill="${f}"/>`;
+      .map(([, p, [x, y]]) => { const at = `x="${(x - 18).toFixed(1)}" y="${(y - 31).toFixed(1)}" width="36" height="36"`; return `<ellipse cx="${x.toFixed(1)}" cy="${(y + 1).toFixed(1)}" rx="9" ry="4.500" fill="url(#hatch)"/><use href="#pc${p & 7}" class="${p & 8 ? 'blk' : 'wht'}" ${at}/><use href="#sil${p & 7}" ${at} fill="none" stroke="#24142f" stroke-width="2.6" stroke-opacity=".75" stroke-linejoin="round"/>`; }).join('');
+    const T = 9, side = (a, c, f) => { const d = poly([a, c, [c[0], c[1] + T], [a[0], a[1] + T]]); return `<path d="${d}" fill="${f}"/><path d="${d}" fill="url(#hatch2)"/>`; };
     const fig = (id, k) => `<div class="ah-man ${k}" data-bot="${id}"><i class="ah-glow"></i><div class="fig" data-who="${id}" data-m="idle">${Pok.svg('idle', id)}</div><p><b>${BOTS[id].name}</b><span>${k === 'l' ? 'White' : 'Black'}</span></p></div>`;
-    return `<div class="ahero"><svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>` +
-      `<linearGradient id="ah-ray" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="ah-vs"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".7" stop-color="#ffc23d"/><stop offset="1" stop-color="#f29d16"/></radialGradient></defs>` +
-      `<g fill="#fff">${stars}</g><g class="ah-rays" fill="url(#ah-ray)" opacity=".5"><path d="M120-20L40 400h70z"/><path d="M280-20l80 420h-70z"/><path d="M200-20l-36 420h72z" opacity=".6"/></g>` +
-      `<ellipse cx="200" cy="${B + 26}" rx="130" ry="22" fill="#0e0626" opacity=".55"/>${side(P(0, N), P(0, 0), '#3b2490')}${side(P(0, 0), P(N, 0), '#2a1870')}<path d="${poly([P(0, 0), P(N, 0), P(N, N), P(0, N)])}" fill="#6b4fd8"/><path d="${light}" fill="#efe9ff"/>${men}` +
-      `<g class="ah-vs"><circle cx="200" cy="118" r="34" fill="url(#ah-vs)"/><circle cx="200" cy="118" r="34" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><text x="200" y="130" text-anchor="middle" font-family="Gabarito, Outfit, sans-serif" font-weight="800" font-size="33" fill="#3a1f8f">VS</text></g>` +
-      `<g fill="#ffe08a"><path d="M150 92l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M256 150l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M262 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg>` +
+    return `<div class="ahero drawn"><svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` +
+      // The washes: the deep evening behind, a lighter cloud of violet round the VS, the warm pools of the two lamps and the dark floor.
+      `<g filter="url(#wash)">${blot(200, 150, 190, 150, '#7d62d8', 0.55, 0.16)}${blot(200, 120, 96, 78, '#c7b2ff', 0.55)}${blot(96, 120, 92, 150, '#ffd59a', 0.2)}${blot(304, 120, 92, 150, '#ffd59a', 0.2)}${blot(200, 352, 170, 46, '#1a0d3c', 0.55, 0.12)}</g>` +
+      `<g filter="url(#ink)"><g fill="#fff3d6">${dots}</g>${spark(150, 96, 1)}${spark(258, 152, 0.7)}${spark(264, 70, 0.55)}${spark(120, 170, 0.45)}` +
+      `<path d="M96 -20L40 400h92zM304 -20l56 420h-92z" fill="#fff2cf" opacity=".1"/>` +
+      `${side(P(0, N), P(0, 0), '#3b2490')}${side(P(0, 0), P(N, 0), '#2a1870')}<path d="${poly([P(0, 0), P(N, 0), P(N, N), P(0, N)])}" fill="#7a5fe0"/><path d="${light}" fill="#f6f0e2"/>` +
+      `<path d="${poly([P(0, 0), P(N, 0), P(N, N), P(0, N)])}" fill="none" stroke="#24142f" stroke-width="2" stroke-opacity=".7" stroke-linejoin="round"/>${men}</g>` +
+      // The VS: a coin of gold paint with a pen ring round it, twice, the way a quick hand goes round more than once.
+      `<g class="ah-vs" filter="url(#ink)">${blot(200, 118, 33, 33, '#ffc94d', 0.95, 0.06)}<circle cx="200" cy="118" r="34" fill="none" stroke="#2a1838" stroke-width="2.6"/><circle cx="201" cy="117" r="36.5" fill="none" stroke="#2a1838" stroke-width="1.2" stroke-opacity=".6"/>` +
+      `<text x="200" y="130" text-anchor="middle" font-family="Gabarito, Outfit, sans-serif" font-weight="800" font-size="33" fill="#2a1838" transform="rotate(-6 200 118)">VS</text></g></svg>` +
       `${fig(w, 'l')}${fig(b, 'r')}<p class="ah-title">Bots: Play</p></div>`;
-  }
-  function cover() {
+  }  function cover() {
     const n = $('.acover', el);
     n.innerHTML = art(choice.w, choice.b);
     for (const f of $$('.fig', n)) Pok.mood(f, 'idle');
@@ -67,7 +77,7 @@ const Arena = (() => {
   }
   function hush() { for (const c of [0, 8]) { clearTimeout(timers[c]); const b = row(c) && $('.bubble', row(c)); if (b) b.hidden = true; } speakUntil = 0; }
   function react(c, m, ms) {
-    if (m === 'smirk') Pok.smirk(face(c)); else mood(c, m);
+    mood(c, m);
     clearTimeout(timers['m' + c]);
     timers['m' + c] = setTimeout(() => { if (live() && performance.now() > speakUntil) mood(c, !paused && game.pos.turn === c ? 'think' : 'idle'); }, ms);
   }
@@ -84,7 +94,7 @@ const Arena = (() => {
   function wait(c, how) {
     const left = clocks[c >> 3] - (game.moves.length >= 2 ? performance.now() - tickAt : 0), n = game.moves.length >> 1;
     if (choice.speed !== 'auto') { const ms = +choice.speed * 1000 * (0.85 + Math.random() * 0.3); return tc[2] ? Math.min(ms, left / 12) : ms; }
-    const k = { book: 0.3, memory: 0.3, forced: 0.25, plan: 0.45, mate: 0.6, rushed: 0.4, smother: 0.8, gift: 1.7, sharp: 1.15 }[how] || 1;
+    const k = { book: 0.3, memory: 0.3, forced: 0.25, plan: 0.45, mate: 0.6, rushed: 0.4, smother: 0.8, gift: 1.7, sharp: 1.15, attack: 1.15 }[how] || 1;
     let ms = tc[2] ? (left / Math.max(12, 38 - n) + tc[3] * 700) * 0.6 : 2400;
     ms *= k * (0.55 + Math.random() * 0.9) * (game.pos.inCheck() ? 1.25 : 1);
     return Math.max(350, Math.min(ms, tc[2] ? Math.min(15000, left * 0.12) : 6500));

@@ -12,6 +12,15 @@ const Acts = (() => {
   const spring = (l, slow = 95, fast = 66) => l <= 0 ? 0 : 1 - exp(-l / slow) * cos(l / fast), ring = (l, slow = 110, fast = 42) => l <= 0 ? 0 : exp(-l / slow) * cos(l / fast);
   // Values along a list of [time, ...values], gently from one to the next.
   const key = (l, F) => { if (l <= F[0][0]) return F[0].slice(1); for (let i = 1; i < F.length; i++) if (l < F[i][0]) { const a = F[i - 1], b = F[i], p = soft((l - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => mix(v, b[j + 1], p)); } return F[F.length - 1].slice(1); };
+  // Values along a list of [time, ...values] on one smooth curve that goes through all of them: it does not stop at each one, only at the start and the end.
+  const glide = (l, F) => {
+    const z = F.length - 1; if (l <= F[0][0]) return F[0].slice(1); if (l >= F[z][0]) return F[z].slice(1);
+    let i = 0; while (l >= F[i + 1][0]) i++;
+    let p = (l - F[i][0]) / (F[i + 1][0] - F[i][0]);
+    p = z === 1 ? soft(p) : i === 0 ? p * p * (2 - p) : i === z - 1 ? 1 - (1 - p) * (1 - p) * (1 + p) : p;
+    const A = F[Math.max(0, i - 1)], B = F[i], C = F[i + 1], D = F[Math.min(z, i + 2)];
+    return B.slice(1).map((b, j) => { const a = A[j + 1], c = C[j + 1], d = D[j + 1]; return 0.5 * (2 * b + (c - a) * p + (2 * a - 5 * b + 4 * c - d) * p * p + (3 * b - a - 3 * c + d) * p * p * p); });
+  };
   // The time inside a loop of `T` that starts at `from`, or -1 before that.
   const loop = (l, from, T) => l < from ? -1 : (l - from) % T;
 
@@ -104,7 +113,7 @@ const Acts = (() => {
       const c = centre(B), [x0, y0] = c, sky = o.v % 2 === 1, on = sky ? 640 : 900, idle = Math.max(0, l - on), k = ring(idle, 120, 46), sp = loop(l, on + 160, 2600), spark = sp >= 0 ? part(sp, 0, 420) : 0, sway = soft(part(idle, 300, 900)) * sin(idle / 520) * 3.500;
       let front, back = '';
       if (l >= on) {
-        const [hx, hy, hr] = key(idle, [[0, o.X(x0 + 17), y0 + 2, -30 * o.s], [320, o.X(B.rx + 2), B.hy - 14, 8 * o.s], [380, o.X(B.rx + 2), B.hy - 14, 8 * o.s]]);
+        const [hx, hy, hr] = key(idle, [[0, B.one ? x0 + (o.s > 0 ? 20.5 : -12) : o.X(x0 + 17), y0 + (B.one ? -6 : 2), (B.one ? 0 : -30) * o.s], [320, o.X(B.rx + 2), B.hy - 14, 8 * o.s], [380, o.X(B.rx + 2), B.hy - 14, 8 * o.s]]);
         front = g(glasses(B, spark), at(x0, y0 + 0.6 + (sky ? k * 2.400 : 0), 1, sky ? k * -5 : 0)) + gleam(o.X(x0 + (B.one ? 8 : 17 * B.g)), y0 - 6, sp >= 0 ? sin(clamp(sp / 620) * PI) * 0.9 : 0) + (sky ? '' : hand(hx, hy + sin(idle / 260) * 0.8, hr, idle > 240 ? 'thumb' : 'fist', 1.150, -o.s));
         return { r: sway - k * (sky ? 0 : 4), y: sky ? -k * 0.03 : 0, sy: 1 - (sky ? k * 0.09 : k * 0.03), sx: 1 + (sky ? k * 0.07 : 0), back, front };
       }
@@ -112,6 +121,18 @@ const Acts = (() => {
         const p = into(part(l, 130, on)), y = mix(-95, y0, p);
         front = g(glasses(B, 0), at(x0, y, 1, (1 - p) * -540));
         return { y: 0, sy: 1 + 0.04 * part(l, 100, 300), front, back };
+      }
+      if (B.one && !sky) {
+        /* The knight is seen from the side, so it puts them on the way a person does: it holds them by the arm, lifts them up in front of its eye and slides
+           them back onto it, all in one go. It faces left whichever hand it uses, so they always come from in front of its nose. Its head goes back a little
+           to meet them. */
+        const grip = o.s > 0 ? [20.5, -6.8] : [-12, 0.5], R = a => [grip[0] * cos(a * PI / 180) - grip[1] * sin(a * PI / 180), grip[0] * sin(a * PI / 180) + grip[1] * cos(a * PI / 180)];
+        const [hx0, hy0] = [o.X(B.rx), B.hy];
+        if (l < 260) { const p = soft(part(l, 0, 260)); return { r: 3 * o.s * p, back: hand(mix(hx0, o.X(B.rx + 10), p), mix(hy0, hy0 + 6, p), 20 * o.s * p, 'fist', 1.150, o.s), front: '' }; }
+        const [gx, gy, gr] = glide(l, [[260, o.X(B.rx + 4) - grip[0], B.hy - 4, 24 * o.s], [420, x0 - 13, y0 + 13, -2], [580, x0 - 12, y0 - 9, -12], [750, x0 - 4, y0 - 3, -4], [on, x0, y0 + 0.6, 0]]);
+        const [dx, dy] = R(gr), lift = part(l, 260, 420), pic = g(glasses(B, 0), at(gx, gy, 0.75 + 0.25 * soft(lift), gr)) + hand(gx + dx, gy + dy, gr * 0.5, 'fist', 1.150, o.s);
+        const lean = glide(l, [[260, 3 * o.s], [560, -2 * o.s], [on, 4 * o.s]])[0];
+        return l < 330 ? { r: lean, back: pic, front: '' } : { r: lean, y: 0.012 * part(l, 600, on), back: '', front: pic };
       }
       const [hx, hy, hr, gr] = key(l, [[0, o.X(B.rx), B.hy, 0, 0], [130, o.X(B.rx + 4), B.hy, 20 * o.s, 0], [330, o.X(62), B.hy + 8, -40 * o.s, -80 * o.s], [540, o.X(B.rx + 13), y0 - 2, 14 * o.s, 24 * o.s], [660, o.X(B.rx + 13), y0 - 5, 4 * o.s, -14 * o.s], [on, o.X(x0 + 17), y0 + 2, -30 * o.s, 0]]);
       const held = l > 330, off = [mix(-13 * o.s, x0 - o.X(x0 + 17), soft(part(l, 660, on))), mix(-9, -2, soft(part(l, 660, on)))], pic = hand(hx, hy, hr, 'fist', 1.150, o.s) + (held ? g(glasses(B, 0, soft(part(l, 560, 650))), at(hx + off[0], hy + off[1], 0.8 + 0.2 * part(l, 660, on), gr)) : '');

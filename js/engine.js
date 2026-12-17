@@ -577,8 +577,8 @@ function EngineCore(C) {
        danger   a counter-attack (`f.counter`): a piece is left hanging, but the move threatens one of the other side's that is worth as much or more
        trade    the move takes a piece worth about as much as the one that takes it: a piece for a piece
        press    the piece on offer was offered already, and this move is a check: the attack goes on, the other side has to answer it
-       resac    a second piece is thrown in soon after another one (`o.sacked`: the square and the worth of what was offered in each of the player's last three
-                moves). The first sacrifice is the brilliant one. The second one is brilliant too only now and then: when it mates by force where nothing
+       resac    a second piece is thrown in right after another one (`o.sacked`: the square and the worth of what the player's last move offered, like
+                10. Bxf7+ right after 9. Bxf4 in the Vienna). With a move in between, a new sacrifice can be brilliant again (13. Bg5+ there). The first sacrifice is the brilliant one. The second one is brilliant too only now and then: when it mates by force where nothing
                 else does; when it is quiet, no check and taking a pawn at most, and nothing else comes close; or when it offers far more than anything
                 before it, like the queen after a knight (Fischer's 17... Be6 in the Game of the Century). Leaving the same piece hanging once more is no second sacrifice: that is the first one, carried on.            */
   function sac(v, f, o, ease) {
@@ -609,6 +609,7 @@ function EngineCore(C) {
      reason, or ''.
        trap     the sacrifice of a famous trap from the books               gambit   the move of a gambit that gives a pawn away
        mate     it starts a mate that cannot be stopped, and nothing else does, and it is no check that anybody sees at a glance
+       attack   the one check that keeps an attack going for a player who has given material for it (`down`, what the player is behind) and still stands well
        pawn     a pawn given up, and it is the best move by far             smaller  it takes a smaller piece where taking the bigger one was worse
        capture  the right one of several captures                           break    the right pawn break
        ending   the one move that wins or holds an ending                   only     the one good move, and one that has to be found
@@ -626,14 +627,15 @@ function EngineCore(C) {
     if (s.plain && f.given && cp >= 33 - ease * 5) return 'trap';
     if (s.gambit && !f.given && cp >= 33 - ease * 5) return 'gambit';
     if (s.capped && co !== null && cp >= 40 - ease * 5 && gap >= 2 - e) return s.capped;
-    if (f.kick && !s.cap && co !== null && cp >= 40 - ease * 5 && gap >= 2 - e && co < top + 6 && s.many >= 6) return 'kick';
+    if (f.kick && !s.cap && !s.check && co !== null && cp >= 40 - ease * 5 && gap >= 2 - e && co < top + 6 && s.many >= 6) return 'kick';
     if (s.book || co === null || cp < 40 - ease * 5 || s.many < (s.check ? 4 : 6)) return '';
-    if (p > MATE - 200 && other < MATE - 200 && co < 97 && (!s.check || s.hidden)) return 'mate';
+    if (p > MATE - 200 && other < MATE - 200 && co < 97 && (!(s.check || s.checks) || s.hidden)) return 'mate';
+    if (s.checks && s.down >= 250 && p < MATE - 200 && cp >= 55 - ease * 5 && gap >= 14 - e && co < top) return 'attack';
     if (f.back && gap >= 8 - e && co < top) return 'retreat';
     if (f.lift && gap >= 6 - e && co < top) return 'lift';
     if (s.fled) return '';
     if (f.pawn && !s.cap && gap >= 10 - e && co < top + 4) return 'pawn';
-    if (s.cap && f.big !== null && s.bigger !== null && cp - chance(s.bigger) >= 10 - e && co < top + 6) return 'smaller';
+    if (s.cap && f.big !== null && s.bigger !== null && (cp - chance(s.bigger) >= 10 - e || p - s.bigger >= 150 - ease * 50) && co < top + 6) return 'smaller';
     if (s.cap && f.alt >= 1 && s.kept < 200 && gap >= 12 - e && co < top && (!s.recapture || s.hidden)) return 'capture';
     if (f.cage && gap >= 3 - e && co < 97 && cp >= 50 - ease * 5) return 'cage';
     if (f.free !== null && !s.cap && s.declined !== null && s.declined !== undefined && cp - chance(s.declined) >= 5 - e && co < top + 6 && cp >= 45 - ease * 5) return 'decline';
@@ -654,6 +656,8 @@ function EngineCore(C) {
   }
   // The facts about a move that ends the game.
   const NONE = { given: 0, threat: false, queen: null, stale: false, pawn: 0, passer: false, alt: 0, big: null, counter: false, cage: false, free: null, trade: false, took: 0, bait: -1, prize: 0, stay: false, checks: false, kick: false, back: false, lift: false };
+  // How much material the side to move is behind, pawns included: what the other side has more.
+  const deficit = c => { let v = 0; for (const s of C.SQUARES) { const p = c.b[s]; if (p) v += (p & 8) === c.turn ? -VAL[p & 7] : VAL[p & 7]; } return v; };
   // How much material is left besides pawns and kings, both sides together.
   const bulk = c => { let v = 0; for (const s of C.SQUARES) { const t = c.b[s] & 7; if (t > 1 && t < 6) v += VAL[t]; } return v; };
   // The most the side to move can win by taking a piece of the other side. Pawns do not count: giving one up is no sacrifice.
@@ -759,7 +763,7 @@ function EngineCore(C) {
     let declined = null;
     if (!cap && f.free !== null) { c.make(f.free); const r = yield* lead(c, null, Math.max(1, v.top.d - 1), ms, 1); c.undo(); declined = -r.s; }
     c.make(m); const checks = c.inCheck(); c.undo();
-    const s = { f, fall: v.drop, many, check: c.inCheck(), checks, cap: !!cap, kept, recapture, fled: hung >= 200 && v.p < MATE - 200 && v.p - v.other < hung + 150, few: bulk(c) <= 1800, lever: lever(c, m), book: o.book, gambit: o.gambit, plain: o.plain, hidden: false, bigger, declined, first: v.top.m === m, capped: held };
+    const s = { f, fall: v.drop, many, check: c.inCheck(), checks, cap: !!cap, kept, recapture, fled: hung >= 200 && !(cap && kept >= 200) && v.p < MATE - 200 && v.p - v.other < hung + 150, down: deficit(c), few: bulk(c) <= 1800, lever: lever(c, m), book: o.book, gambit: o.gambit, plain: o.plain, hidden: false, bigger, declined, first: v.top.m === m || v.p >= v.top.s - 12, capped: held };
     let why = great(v.p, v.other, s, 0);
     // Some reasons only count for a move that has to be found. Whether it has: what somebody sees who only counts what can be taken next.
     if (!why && great(v.p, v.other, Object.assign({}, s, { hidden: true }), 0)) { const g = yield* glance(); if (g && g.ahead < 12) why = great(v.p, v.other, Object.assign(s, { hidden: true }), 0); }
@@ -991,6 +995,8 @@ function EngineCore(C) {
     if (type !== 6) v += (dist(f) - dist(t)) * (type === 1 ? 4 : 9);
     if (type > 1 && type < 6 && dist(t) <= 2) v += 14;
     if (SOFT[us >> 3].includes(t) && c.b[t]) v += 30;
+    // The Greek Gift: the bishop takes on h7 (h2) with check against a king castled on g8 (g1).
+    if (type === 3 && t === (us ? 0x17 : 0x67) && (c.b[t] & 7) === 1 && foe === (us ? 0x06 : 0x76)) v += 45;
     if (n <= 10) {
       if (type === 3 && sq === (us ? 'c5' : 'c4')) v += 40;
       if (type === 2 && (us ? ['f6', 'c6'] : ['f3', 'c3']).includes(sq)) v += 26;
@@ -1035,19 +1041,21 @@ function EngineCore(C) {
      `queens` is how much he minds a queen trade: a move that trades them, or lets them be traded, has to be worth that much more to him (less when he is well
      ahead). `book` is how much worse than the best a move from his habits may look before he leaves them (130 if not said), `smother` how likely he is to look
      two, three, four and five moves ahead for a smothered mate, each only if he looked one move less, and `sense` how likely he is to notice, before he moves, a shot the other side would have:
-     a check or a capture that is poison to answer. */
+     a check or a capture that is poison to answer.
+     `tricks` is the easy sacrifice a player of his strength can find (see bot()), `forks` how likely he is to notice a fork without calculating, and
+     `fury` how he plays on after a sacrifice of his own: how often he goes all in (`go`), how deep he looks then and with how much more time. */
   const MINDS = {
     pokpong: {
-      taste, share: [0.24, 0.66], mate: 0.86, reach: [0, 0.5, 0.8], depth: [3, 3], care: 24,
+      taste, share: [0.24, 0.66], mate: 0.86, reach: [0, 0.5, 0.8], depth: [3, 3], care: 24, tricks: { see: 0.5, depth: 3, gain: 60, lead: 80 }, forks: 0.35,
       moods: { focused: { eye: 0.91, greed: 0.945, net: 0.79, whim: 34, likes: 1 }, playful: { eye: 0.81, greed: 0.885, net: 0.52, whim: 50, likes: 1.25 }, dreamy: { eye: 0.67, greed: 0.78, net: 0.31, whim: 67, likes: 1.5 } }
     },
     hobbes: {
-      taste: london, share: [0.5, 0.86], mate: 0.95, reach: [0.3, 0.55, 0.82], depth: [3, 4], care: 30, rush: 0.26,
+      taste: london, share: [0.5, 0.86], mate: 0.95, reach: [0.3, 0.55, 0.82], depth: [3, 4], care: 30, rush: 0.26, tricks: { see: 0.6, depth: 4, gain: 60, lead: 80, rook: true }, forks: 0.5,
       moods: { focused: { eye: 0.94, greed: 0.96, net: 0.86, whim: 28, likes: 1 }, playful: { eye: 0.87, greed: 0.92, net: 0.68, whim: 42, likes: 1.2 }, dreamy: { eye: 0.76, greed: 0.85, net: 0.48, whim: 58, likes: 1.3 }, rushed: { eye: 0.7, greed: 0.82, net: 0.42, whim: 84, likes: 1.6 } }
     },
     shin: {
       taste: artist, share: [0.62, 0.92], mate: 0.98, reach: [0.86, 0.9, 0.95], depth: [4, 5], care: 16, gifts: { see: 0.55, knight: 0.42, room: 80, love: 55, counter: 0.8, near: 2 },
-      queens: 120, book: 320, smother: [0.94, 0.72, 0.34, 0.1], sense: 0.8,
+      queens: 120, book: 320, smother: [0.94, 0.72, 0.34, 0.1], sense: 0.8, fury: { go: 0.75, depth: 6, time: 2.4 }, forks: 0.85,
       moods: { focused: { eye: 0.97, greed: 0.98, net: 0.93, whim: 18, likes: 0.9 }, playful: { eye: 0.94, greed: 0.96, net: 0.84, whim: 28, likes: 1.1 }, dreamy: { eye: 0.88, greed: 0.92, net: 0.7, whim: 40, likes: 1.2 } }
     }
   };
@@ -1055,7 +1063,7 @@ function EngineCore(C) {
   const army = (c, us) => { let v = 0; for (const s of C.SQUARES) { const p = c.b[s], t = p & 7; if (t > 1 && t < 6 && (p & 8) === us) v += VAL[t]; } return v; };
   const far = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)));
   // How easily the eye catches that the piece on `a` attacks `t`.
-  const plain = (c, a, t) => { const k = c.b[a] & 7; return k === 1 ? 0.1 : k === 2 ? -0.06 : far(a, t) > 3 ? -0.12 : 0.02; };
+  const plain = (c, a, t) => { const k = c.b[a] & 7; return k === 1 ? 0.16 : k === 2 ? -0.06 : far(a, t) > 3 ? -0.12 : 0.02; };
   /* Smothered mates: a knight mates a king that its own pieces wall in, and every move on the way is a check. Nf7# at once, the queen given on g8 first so
      that a rook has to take her, or the whole dance of Philidor's legacy. `n` is how many of his own moves he looks ahead. Gives the first move, or null. */
   let budget = 0;
@@ -1113,6 +1121,19 @@ function EngineCore(C) {
     }
     return false;
   }
+  /* A fork: after a move the piece on `t` attacks two things at once that the other side cannot both save, the king or a piece it wins, and it cannot
+     simply be taken itself. From the side that has to answer. Gives what the smaller of the two is worth, or 0. */
+  function fork(c, t) {
+    if (!c.b[t]) return 0;
+    const ep = c.ep; c.ep = -1;
+    if (exchange(c, t) > 50) { c.ep = ep; return 0; }
+    c.turn ^= 8;
+    const gains = [];
+    for (const x of c.pseudo(true)) { if ((x & 127) !== t) continue; const q = x >> 7 & 127; gains.push((c.b[q] & 7) === 6 ? 2000 : exchange(c, q)); }
+    c.turn ^= 8; c.ep = ep;
+    const good = gains.filter(g => g >= 200).sort((a, b) => b - a);
+    return good.length >= 2 ? Math.min(good[1], 900) : 0;
+  }
   // `seen` counts earlier positions, so he does not shuffle a winning game into a draw. `last` is the square the other side just moved to: he always looks there.
   function* bot(who, c, rnd, o) {
     o = o || {};
@@ -1130,6 +1151,23 @@ function EngineCore(C) {
       let n = 1;
       for (const p of I.smother) { if (rnd() < p) n++; else break; }
       for (let k = 2; k <= n; k++) { const m = smother(c, k); if (m !== null) return { m, how: 'smother' }; }
+    }
+    /* After a sacrifice of his own, while he is still behind for it (`o.fury`), the attack is everything: he looks as deep as he can and plays the best
+       move he finds, without a slip, as long as it still wins. Now and then (`fury.go`), not always. */
+    if (I.fury && o.fury && rnd() < I.fury.go) {
+      const r = yield* seek(c, I.fury.depth, (o.ms || 450) * I.fury.time);
+      if (r.m !== null && r.m !== undefined && r.s >= 100) return { m: r.m, how: 'attack', line: yield* ahead(c, r.m, 4, (o.ms || 450) / 8) };
+    }
+    /* A trick he can find: a piece given away that, as far as he looks (`tricks.depth`), wins clearly more than any plain move (`gain`) and leaves him
+       ahead (lead): the easy brilliant move of a player of his strength. Hobbes only looks for ones that give a rook (`rook`). He looks now and then (`see`). */
+    if (I.tricks && !hasty && c.full >= 5 && rnd() < I.tricks.see) {
+      const T = I.tricks, all = yield* rank(c, T.depth, (o.ms || 450) * 0.7, 700), top = all[0];
+      if (top && all.depth >= T.depth - 1 && top.s >= T.lead && offer(c, top.m)) {
+        const plainest = all.slice(1, 10).find(l => !offer(c, l.m));
+        let piece = 0;
+        if (T.rook) { const at = bait(c, top.m, 0); c.make(top.m); piece = at >= 0 ? c.b[at] & 7 : 0; c.undo(); }
+        if ((!plainest || top.s - plainest.s >= T.gain) && (!T.rook || piece === 4)) return { m: top.m, how: 'gift', line: yield* ahead(c, top.m, 4, (o.ms || 450) / 8) };
+      }
     }
     /* A plan he made a move ago. The other side answered the way he expected, so he goes on with it, as long as it still holds up when he looks again. A
        move he only liked the look of carries no plan: that one was luck, and he moves on. */
@@ -1152,10 +1190,13 @@ function EngineCore(C) {
       for (const x of c.pseudo(true)) {
         const a = x & 127, q = x >> 7 & 127, v = c.b[q] & 7;
         if (done.has(q) || v === 6 || !v) continue;
-        if (!all && !notice(a << 7 | q, M.eye + plain(c, a, q) + (q === t ? 0.09 : 0) + (v === 5 ? 0.06 : 0))) continue;
+        // What the other side's last move attacks he always sees, and his queen in danger nearly always.
+        if (!all && a !== o.last && !notice(a << 7 | q, M.eye + plain(c, a, q) + (q === t ? 0.09 : 0) + (v === 5 ? 0.18 : 0))) continue;
         done.add(q); worst = Math.max(worst, exchange(c, q));
       }
       s -= worst;
+      // A fork he notices: two things attacked at once, and only one of them can be saved.
+      if (I.forks && worst < 200) { const k = fork(c, t); if (k && (all || notice(1 << 23 | m & 16383, I.forks))) s += k * 0.7; }
       for (const x of c.legal()) { c.make(x); const dead = c.inCheck() && !c.legal().length; c.undo(); if (dead && (all || notice(1 << 21 | x & 16383, M.net))) { s -= 5000; break; } }
       // Something to take next time is nice to have, and the pieces should stand well.
       c.turn ^= 8; const ep = c.ep; c.ep = -1; s += Math.min(330, risk(c)) * 0.13; c.ep = ep; c.turn ^= 8;
@@ -1245,7 +1286,7 @@ function EngineCore(C) {
   }
   const pokpong = (c, rnd, o) => play1('pokpong', c, rnd, o), hobbes = (c, rnd, o) => play1('hobbes', c, rnd, o), shin = (c, rnd, o) => play1('shin', c, rnd, o);
 
-  return { rush(ms) { patience = ms; }, evaluate, rank, analyse, seek, bestMove, exchange, offer, counter, smother, shot, trades, wing, pinner, artist, facts, brilliant, capped, great, lever, bulk, bait, NONE, weigh, assess, grade, chance, pokpong, hobbes, shin, finish, HABITS, MINDS, memory, book, MATE, VAL };
+  return { rush(ms) { patience = ms; }, evaluate, rank, analyse, seek, bestMove, exchange, offer, counter, smother, shot, trades, wing, pinner, artist, facts, brilliant, capped, great, lever, bulk, deficit, bait, NONE, weigh, assess, grade, chance, pokpong, hobbes, shin, finish, HABITS, MINDS, memory, book, MATE, VAL };
 }
 
 /* Runs the engine in a worker, or on the page itself where workers are not allowed. */
@@ -1268,7 +1309,10 @@ const Brain = (() => {
       *bot(d) {
         const g = setup(d), seen = new Map(), last = g.moves[g.moves.length - 1];
         for (const k of g.keys) seen.set(k, (seen.get(k) || 0) + 1);
-        const r = yield* E[d.who](g.pos, Math.random, { seen, last: last ? last.to : -1, ms: d.ms, plan: d.plan, rest: d.rest });
+        // Did he give a piece away in one of his last three moves, and is he still behind for it? Then he is in the middle of an attack.
+        let fury = false;
+        if (E.deficit(g.pos) >= 150) { const h = new C.Game(d.start), n = g.moves.length; for (let i = 0; i < n; i++) { if (i >= n - 6 && (n - i) % 2 === 0 && E.offer(h.pos, g.moves[i].m) >= 110) fury = true; h.play(g.moves[i].m); } }
+        const r = yield* E[d.who](g.pos, Math.random, { seen, last: last ? last.to : -1, ms: d.ms, plan: d.plan, rest: d.rest, fury });
         return { uci: C.uci(r.m), how: r.how, offer: r.offer, s: r.s, line: r.line || null };
       },
       *hint(d) {
@@ -1278,7 +1322,7 @@ const Brain = (() => {
       // Rate the last move that was played.
       *grade(d) {
         const g = setup(d), last = g.undo(), prev = g.moves[g.moves.length - 1];
-        const r = yield* E.grade(g.pos, last.m, prev ? prev.to : -1, d), name = m => { const u = C.uci(m), san = g.playUci(u).san; g.undo(); return [u, san]; };
+        const r = yield* E.grade(g.pos, last.m, prev && prev.captured ? prev.to : -1, d), name = m => { const u = C.uci(m), san = g.playUci(u).san; g.undo(); return [u, san]; };
         [r.best, r.bestSan] = name(r.best);
         if (r.reply !== null) { g.play(last.m); [r.reply, r.replySan] = name(r.reply); }
         return r;

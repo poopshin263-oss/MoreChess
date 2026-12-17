@@ -421,7 +421,7 @@ const Play = (() => {
   // With seconds left on his clock he stops dreaming and leans in.
   const pondering = () => tc[2] && game.moves.length - startPly > 1 && clocks[human ? 0 : 1] < 15000 ? 'focus' : 'think';
   function react(m, ms) {
-    if (m === 'smirk') Pok.smirk(him()); else mood(m);
+    mood(m);
     clearTimeout(moodTimer);
     moodTimer = setTimeout(() => { if (performance.now() > bubbleUntil) mood(resting()); }, ms);
   }

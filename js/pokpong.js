@@ -1,7 +1,10 @@
-/* The opponents. Pokpong is fourteen, with choppy black hair, thick brows and a navy polo with a striped collar. Hobbes has a straight fringe, thin
-   glasses that keep sliding down his nose, and one eyebrow that is nearly always up. Shin has a heavy, uneven fringe of soft black hair, big dark eyes, a small
-   smile and a black t-shirt with a doodle on it. All are drawn as clean vector cartoons: soft coloured outlines instead of black ones, one step of cel shade
-   on the far cheek, a warm iris with two catch-lights, a few strands of sheen in the hair. They move little and calmly, the way a person at a board does.
+/* The opponents, drawn in an anime style of their own. Pokpong is fourteen and full of beans: spiky black hair with a cowlick, thick brows, big amber eyes,
+   a plaster on one cheek and a navy polo with a striped collar. Hobbes is the clever one: a neat, sharp fringe, cool grey-blue eyes behind thin glasses
+   that keep sliding down his nose, and one eyebrow that is nearly always up. Shin is the calm one: a heavy, soft fringe with a little star clip in it,
+   big dark violet eyes that are never quite all the way open, and a black t-shirt with a doodle on it.
+   The style: tall eyes with a dark upper lash that flicks out at the corner, a pupil and two catch-lights in a glowing iris, a pointed chin, a nose that is
+   only a hint, blush drawn as a few short lines, locks of hair that fall in front of the ears and a ring of light on the hair. Soft coloured outlines
+   instead of black ones and one step of cel shade. They move little and calmly, the way a person at a board does.
    They sit behind the board, so no arms show: only Shin lifts one hand now and then, to scratch his head when he has spotted something.
    All of a figure is a list of numbers: how far each eye is open and how it bends when it closes, the corners of the mouth, where the head is and which way it
    leans, both hands, even how far the hair trails behind. A mood is one such list. A short act, a wave or a nod, is a function that changes some of the
@@ -34,7 +37,6 @@ const Pok = (() => {
     idle: {},
     think: { ol: 0.82, or: 0.96, bl: 2, al: 8, br: -4.5, ar: -3, arch: 0.6, mx: 82.5, mw: 6, kl: 0.8, kr: -1.6, u: 1.2, o: 1.2, rx: 106, ry: 137, rq: -26, hr: 3, yw: 0.12 },
     joy: { ...SHUT, ...GRIN, mw: 15, o: 20, bl: -5, br: -5, arch: 1, my: 111, jaw: 1.2, bh: 1, lx: 18, ly: 116, lq: -10, rx: 142, ry: 116, rq: 10, hy: -2 },
-    smirk: { ol: 0.6, or: 0.78, sl: 0.25, sr: 0.2, bl: 1, al: 4, br: -6, ar: -4, arch: 0.95, mx: 82, mw: 12, kl: -0.6, kr: -6.2, u: 4.2, o: 8.8, sk: -1, tf: 0.9, bh: 0.5, hr: 6, hx: 1, hy: -3, yw: 0.2 },
     pout: { ol: 0.78, or: 0.78, bl: 3.5, br: 3.5, al: 14, ar: 14, arch: 0.2, my: 115, mw: 4.6, kl: 2.2, kr: 2.2, u: -2.4, o: -2.4, ck: 1, bh: 0.8, hr: -6, hy: 4, yw: -0.45 },
     wow: { w: 1.24, bl: -7, br: -7, arch: 1.2, my: 114.5, ...O, hy: -2, dr: 1, lx: 37, ly: 121, lq: 14, rx: 123, ry: 121, rq: -14, fl: 'open', fr: 'open', ts: 1.2 },
     sad: { ol: 0.8, or: 0.8, w: 1.06, te: 1, bl: -1.5, br: -1.5, al: -18, ar: -18, arch: 0.3, my: 116, mw: 7.4, kl: 3.2, kr: 3.4, u: -4, o: -1.8, sk: 0.8, hr: 6, hy: 6, by: 5, tu: 46, ts: 0.85 },
@@ -54,7 +56,6 @@ const Pok = (() => {
   const own = (k, o) => Object.assign(HOB[k], o);
   own('idle', { ol: 0.9, or: 0.96, bl: 1.6, al: 3, br: -7.5, ar: -2, arch: 0.75, mx: 81, mw: 10.5, kl: -0.6, kr: -4.4, u: 2.6, o: 2.6, sk: -0.6, hr: 2.5 });
   own('think', { bl: 3, al: 10, br: -7, ar: -2, mx: 83, rx: 108, ry: 138, hr: 5 });
-  own('smirk', { ol: 0.62, or: 0.76, sl: 0.2, sr: 0.2, bl: 2.4, al: 6, br: -9, ar: -3, mw: 13, kl: -0.8, kr: -7.4, u: 3.6, o: 5, tf: 0, sk: -0.8, hr: 8, gl: -1 });
   own('cheer', { mw: 12.5, kl: -2.4, kr: -5.6, u: 1, o: 13, br: -8, bl: -2, hr: -5 });
   own('joy', { mw: 16, o: 21, lx: 22, ly: 108, rx: 138, ry: 108, hy: -4 });
   own('wow', { gl: 6, w: 1.2, fl: 'fist', fr: 'open' }); own('sad', { gl: 4.5, tu: 20 }); own('pout', { br: -1, ar: 6, bl: 4.5, gl: 2 }); own('focus', { gl: 1.5, to: 0, bl: 4.5, br: 1, hz: 1.07 });
@@ -64,14 +65,12 @@ const Pok = (() => {
   mild('idle', { ol: 0.9, or: 0.9, sl: 0.6, sr: 0.6, bl: -1.5, br: -1.5, al: -3, ar: -3, arch: 0.6, mw: 8.5, kl: -2.8, kr: -2.8, u: 3.4, o: 5.4, bh: 0.35, hr: -2 });
   mild('think', { ol: 0.86, or: 0.86, bl: 1, al: 4, br: -0.5, ar: 1, mx: 81, mw: 6, kl: 0, kr: -1, u: 1.6, o: 1.6, hr: 2 });
   mild('cheer', { mw: 11.5, o: 12, kl: -3.4, kr: -3.4, u: 1.5, tf: 0.25, tg: 0.3, bl: -3, br: -3, bh: 0.6, hr: -2 });
-  mild('smirk', { ol: 0.72, or: 0.72, sl: 0.5, sr: 0.5, bl: -1, br: -2, al: -2, ar: 0, arch: 0.7, mx: 81, mw: 10, kl: -3, kr: -4, u: 4, o: 6.5, tf: 0, sk: 0, bh: 0.6, hr: 4, hx: 0, hy: -1, yw: 0.1 });
   mild('proud', { mw: 9, kl: -3, kr: -3, u: 5, o: 5, bh: 0.7, sp: 0.8, hr: -3, hy: -2 });
   mild('wow', { w: 1.12, bl: -5, br: -5, mw: 4, u: -5, o: 6, dr: 0, lx: 18, ly: 214, rx: 142, ry: 214, fl: 'fist', fr: 'fist' });
   mild('joy', { mw: 12.5, o: 15, lx: 18, ly: 214, rx: 142, ry: 214 });
-  /* He never sulks and never gloats. Where the others pout or smirk, he gives a small, tricky smile instead: eyes half shut and sliding to one side, one
-     brow up, the corners of his mouth curling. Cute, and a little sus. */
+  /* He never sulks. Where the others pout, he gives a small, tricky smile instead: eyes half shut and sliding to one side, one brow up, the corners of his
+     mouth curling. */
   const SUS = { ol: 0.6, or: 0.68, sl: 0.62, sr: 0.62, w: 1, bl: -2.6, br: 0.6, al: -3, ar: 2.4, arch: 0.75, mx: 81.5, my: 112.5, mw: 9.6, kl: -3.9, kr: -4.8, u: 3.4, o: 5.4, sk: -0.5, a: 0.6, tf: 0, tg: 0, ck: 0, bh: 0.8, hx: 0, hy: 0, hr: 6, yw: 0.16 };
-  mild('smirk', SUS);
   mild('pout', { ...SUS, ol: 0.66, or: 0.66, br: -0.4, mw: 8.4, kl: -3, kr: -3.8, u: 3, o: 4.4, hr: -5, yw: -0.2 });
   // Shin has one arm, and it only comes up to scratch his head. Everything else he does with his face.
   for (const k in SHIN) Object.assign(SHIN[k], { lx: 18, ly: 214, lq: 0, rx: 142, ry: 214, rq: 0, fl: 'fist', fr: 'fist' });
@@ -81,10 +80,10 @@ const Pok = (() => {
      sways a little, a lift of the chin when something good happens. No hops, no shaking, nothing that jerks. */
   const lift = (l, h) => -h * part(l, 0, 520);
   const LIVE = {
-    idle(p, l) { p.hr += sin(l / 2100) * 1.4 + sin(l / 3400 + 1) * 0.8; p.hx += sin(l / 2900) * 0.7; },
+    // Pokpong has energy to spare: even at rest there is a small spring in him.
+    idle(p, l) { p.hr += sin(l / 2100) * 1.4 + sin(l / 3400 + 1) * 0.8; p.hx += sin(l / 2900) * 0.7; p.hy -= abs(sin(l / 620)) * 1.1; },
     think(p, l) { p.hr += sin(l / 1700) * 2.4; p.yw += sin(l / 2300) * 0.08; },
     joy(p, l) { p.hy += lift(l, 3.5); p.hr += sin(l / 1100) * 2.2; },
-    smirk(p, l) { p.hr += sin(l / 1000) * 1.4; },
     pout(p, l) { p.ck += 0.25 * span(l % 3800, 600, 1000, 1300, 1900); },
     wow(p, l) { p.hy += -4 * exp(-l / 420); },
     sad(p, l) { p.hr += sin(l / 1400) * 1.4; },
@@ -102,7 +101,6 @@ const Pok = (() => {
   const LIVE2 = {
     idle(p, l) { p.hr += sin(l / 1700) * 1.8 + sin(l / 2700 + 1) * 0.9; p.hx += sin(l / 2300) * 1; p.gl += 2.2 * soft((l % 12000) / 11000); },
     think(p, l) { p.hr += sin(l / 1200) * 2.8; p.yw += sin(l / 1600) * 0.12; },
-    smirk(p, l) { p.hr += sin(l / 900) * 1.6; },
     cheer(p, l) { p.hy += lift(l, 2.5); p.hr += sin(l / 800) * 2; }
   };
   // What is different when it is Shin. Everything is slower still.
@@ -111,8 +109,6 @@ const Pok = (() => {
     joy(p, l) { p.hy += lift(l, 2.5); p.hr += sin(l / 1200) * 1.6; },
     cheer(p, l) { p.hy += lift(l, 1.5); p.hr += sin(l / 1300) * 1.2; },
     star(p, l) { p.hy += lift(l, 2); p.hr += sin(l / 1100) * 1.6; },
-    // The sus smile: his eyes slide to one side, then the other, while his head rocks a little.
-    smirk(p, l) { p.gxx = 3.6 * sin(l / 820); p.gyy = 0.8; p.hr += sin(l / 820) * 2.2; p.br += -1.2 * abs(sin(l / 410)); },
     pout(p, l) { p.gxx = -3 * sin(l / 950 + 0.6); p.hr += sin(l / 950) * 1.8; }
   };
   const LIFE = { pokpong: LIVE, hobbes: { ...LIVE, ...LIVE2 }, shin: { ...LIVE, ...LIVE3 } };
@@ -122,8 +118,6 @@ const Pok = (() => {
   const to = (p, v, o) => { for (const k in o) p[k] = mix(p[k], o[k], v); };
   const SMILE = { ol: 0, or: 0, sl: 1, sr: 1, mw: 11.5, kl: -3.6, kr: -3.6, u: 6, o: 6, bh: 0.7 };
   const DO = {
-    // He got something: chin up, eyes half shut, and a crooked grin that takes its time.
-    smirk: [1500, 0, (p, l) => { const v = span(l, 0, 260, 1000, 1460); to(p, v, { ol: 0.55, or: 0.62, sl: 0.25, sr: 0.2, bl: -1, br: -6, al: 2, ar: -3, mw: 12.5, kl: -1.2, kr: -6, u: 4.2, o: 7.5, tf: 0.5, bh: 0.5 }); p.hy -= 3 * v; p.hr += -4 * v; }],
     tilt: [1400, 0, (p, l) => { const v = span(l, 0, 340, 900, 1350); p.hr += -8 * v; to(p, v, { bl: -3, br: 1 }); }],
     brows: [900, 0, (p, l) => { const v = span(l, 0, 220, 520, 860); p.bl -= 5 * v; p.br -= 5 * v; }],
     peek: [1400, 0, (p, l) => { const v = span(l, 0, 320, 980, 1360); to(p, v, { w: 1.08, bl: -3, br: -3, hz: 1.06, hy: 5 }); }],
@@ -149,18 +143,22 @@ const Pok = (() => {
   /* ---------- the shapes that belong to a list of numbers ---------- */
   function shapes(p, who) {
     const d = {}, j = p.jaw * 3, c = p.ck * 4.5;
-    d.skin = `M40 79C40 53 55 41 80 41S120 53 120 79C120 ${f(91)} ${f(119.2 + c)} ${f(99)} ${f(115.5 + c)} ${f(107 + j * 0.3)} ${f(111 + c * 0.6)} ${f(118 + j * 0.8)} 97 ${f(130 + j)} 80 ${f(130 + j)}S${f(49 - c * 0.6)} ${f(118 + j * 0.8)} ${f(44.5 - c)} ${f(107 + j * 0.3)}C${f(40.8 - c)} 99 40 91 40 79z`;
+    // A soft V of a chin, the way anime faces run to a point.
+    d.skin = `M40 79C40 53 55 41 80 41S120 53 120 79C120 91 ${f(119.2 + c)} 99 ${f(116 + c)} ${f(106 + j * 0.3)}C${f(112 + c * 0.6)} ${f(116.5 + j * 0.6)} 99 ${f(127.5 + j)} 80 ${f(131.5 + j)}C61 ${f(127.5 + j)} ${f(48 - c * 0.6)} ${f(116.5 + j * 0.6)} ${f(44 - c)} ${f(106 + j * 0.3)}C${f(40.8 - c)} 99 40 91 40 79z`;
     // His face is a little longer and runs to a narrower chin.
-    if (who === 'hobbes') d.skin = `M42 77C42 52 56 40 80 40S118 52 118 77C118 ${f(90)} ${f(117 + c)} ${f(99)} ${f(112.5 + c)} ${f(108 + j * 0.3)} ${f(106.5 + c * 0.6)} ${f(120.5 + j * 0.8)} 94 ${f(132.5 + j)} 80 ${f(132.5 + j)}S${f(53.5 - c * 0.6)} ${f(120.5 + j * 0.8)} ${f(47.5 - c)} ${f(108 + j * 0.3)}C${f(43 - c)} 99 42 90 42 77z`;
+    if (who === 'hobbes') d.skin = `M42 77C42 52 56 40 80 40S118 52 118 77C118 90 ${f(117 + c)} 99 ${f(113 + c)} ${f(108 + j * 0.3)}C${f(109 + c * 0.6)} ${f(118.5 + j * 0.6)} 97.5 ${f(129.5 + j)} 80 ${f(134 + j)}C62.5 ${f(129.5 + j)} ${f(51 - c * 0.6)} ${f(118.5 + j * 0.6)} ${f(47 - c)} ${f(108 + j * 0.3)}C${f(43 - c)} 99 42 90 42 77z`;
     /* An eye is two curves with the same ends. Open, they bulge away from each other; shut, both run along the same arc. Nothing lies behind them, so a
-       shut eye is simply a clean line. Hobbes's eyes are a little smaller, so that they always sit inside his lenses; Shin's a little bigger. */
-    const z = who === 'hobbes' ? 0.86 : who === 'shin' ? 1.06 : 1;
+       shut eye is simply a clean line. Anime eyes are tall: Hobbes's a little less, so that they always sit inside his lenses; Shin's a little bigger. */
+    const z = who === 'hobbes' ? 0.86 : who === 'shin' ? 1.06 : 1, tall = who === 'hobbes' ? 1.08 : 1.28;
     for (const k of ['l', 'r']) {
-      const v = clamp(p['o' + k]), W = (5.1 + (1 - v) * 2.5) * (0.5 + 0.5 * p.w) * z, H = 7.2 * v * p.w * z, b = p['s' + k] * 4.6 * (1 - v) * z, e = b * 0.62, x = W * mix(0.5, 0.98, v), hi = f(-b - H * 1.333), lo = f(-b + H * 1.333 + (1 - v) * 1.3);
+      const v = clamp(p['o' + k]), W = (5.6 + (1 - v) * 2.2) * (0.5 + 0.5 * p.w) * z, H = 7.2 * tall * v * p.w * z, b = p['s' + k] * 4.6 * (1 - v) * z, e = b * 0.62, x = W * mix(0.5, 0.98, v), hi = f(-b - H * 1.333), lo = f(-b + H * 1.333 + (1 - v) * 1.3);
       d['eye' + k] = `M${f(-W)} ${f(e)}C${f(-x)} ${hi} ${f(x)} ${hi} ${f(W)} ${f(e)} ${f(x)} ${lo} ${f(-x)} ${lo} ${f(-W)} ${f(e)}z`;
       d['top' + k] = -b - H; d['low' + k] = -b + H + (1 - v);
+      // The upper lash: the top of the eye drawn thick, with a small flick out at the far corner.
+      const fx = f((k === 'l' ? -1 : 1) * (W + 2.6)), fy = f(e - 2 - v * 0.9), top = `M${f(-W)} ${f(e)}C${f(-x)} ${hi} ${f(x)} ${hi} ${f(W)} ${f(e)}`;
+      d['lash' + k] = k === 'l' ? `M${fx} ${fy}L${f(-W)} ${f(e)}` + top.slice(top.indexOf('C')) : top + `L${fx} ${fy}`;
       // The light in the eye sits just under the lid and shrinks as the lid comes down, so it is always white and always inside the eye.
-      const g = Math.sqrt(clamp((v - 0.3) / 0.45)) * z;
+      const g = Math.sqrt(clamp((v - 0.3) / 0.45)) * z * tall / 1.28;
       d['gl' + k] = `translate(${f(-W * 0.36)} ${f(-b - H + Math.max(2.6 * z, H * 0.55))}) scale(${f(g)})`;
       d['gm' + k] = `translate(${f(W * 0.34)} ${f(-b + H * 0.36)}) scale(${f(g)})`;
       d['brow' + k] = `M-9 ${f(1.4 + p.arch * 1.2)}Q-1 ${f(-2 - p.arch * 3.6)} 8.5 ${f(0.6 + p.arch * 0.6)}`;
@@ -182,7 +180,7 @@ const Pok = (() => {
 
   /* ---------- the drawing ---------- */
   const STAR = 'M0-8.600l2.5 5.3 5.8.700-4.3 4 1.1 5.800L0 4.300l-5.1 2.9 1.1-5.8-4.3-4 5.8-.7z';
-  const defs = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="pk-gloss" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>${Object.entries(LOOKS).map(([who, L]) => `<radialGradient id="pk-iris-${who}" cx=".5" cy=".8" r=".75"><stop stop-color="${L.iris}"/><stop offset=".7" stop-color="${EYE}"/></radialGradient><linearGradient id="pk-skin-${who}" gradientUnits="userSpaceOnUse" x1="52" y1="44" x2="112" y2="128"><stop stop-color="${L.light}"/><stop offset=".55" stop-color="${L.skin}"/><stop offset="1" stop-color="${L.low}"/></linearGradient><clipPath id="pk-face-${who}"><path d="${shapes(BASE, who).skin}"/></clipPath>`).join('')}</svg>`;
+  const defs = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="pk-gloss" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="pk-pupil" cx=".5" cy=".58" r=".5"><stop stop-color="#120a14" stop-opacity=".92"/><stop offset=".4" stop-color="#120a14" stop-opacity=".85"/><stop offset=".5" stop-color="#120a14" stop-opacity="0"/></radialGradient>${Object.entries(LOOKS).map(([who, L]) => `<linearGradient id="pk-iris-${who}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${EYE}"/><stop offset=".38" stop-color="${L.iris}"/><stop offset=".9" stop-color="${L.glow}"/></linearGradient><linearGradient id="pk-skin-${who}" gradientUnits="userSpaceOnUse" x1="52" y1="44" x2="112" y2="128"><stop stop-color="${L.light}"/><stop offset=".55" stop-color="${L.skin}"/><stop offset="1" stop-color="${L.low}"/></linearGradient><clipPath id="pk-face-${who}"><path d="${shapes(BASE, who).skin}"/></clipPath>`).join('')}</svg>`;
   // Hands: a soft shadow below, the hand in one colour, and as few lines as it takes.
   const rods = (list, w, c) => list.map(([a, b, x, y]) => `<path d="M${a} ${b}L${x} ${y}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`).join('');
   const PALM = 'M-9.5 2C-10-5-6-8.5 0-8.500S10-5 9.5 2C9.2 9 6 12.5 0 12.500S-9.2 9-9.5 2z', bit = d => `<path d="${d}" fill="none" stroke="${SHADE}" stroke-width="1.7" stroke-linecap="round"/>`;
@@ -205,7 +203,7 @@ const Pok = (() => {
   };
   const eyeAt = (p, k) => { const s = k === 'l' ? 1 : -1; return `translate(${f(80 - s * 17.5 + s * p.ix + p.gx * 0.55)} ${f(90 + p.gy * 0.55)})`; };
   const put0 = p => Object.assign({ gx: 0, gy: 0, py: 0, pr: 0 }, p);
-  const eye = (k, d, p, who) => `<g class="pk-eye ${k}" transform="${eyeAt(p, k)}"><path class="pk-open ${k}" d="${d['eye' + k]}" fill="url(#pk-iris-${who}) ${EYE}" stroke="${EYE}" stroke-width="3" stroke-linejoin="round" opacity="${1 - p.star}"/><ellipse class="pk-glint ${k}" rx="2.2" ry="2.5" fill="#fff" transform="${d['gl' + k]}" opacity="${glint(p)}"/><circle class="pk-glint2 ${k}" r="1.2" fill="#fff" transform="${d['gm' + k]}" opacity="${glint(p)}"/><path class="pk-star" d="${STAR}" fill="#ffc22e" stroke="#ffc22e" stroke-width="2.4" stroke-linejoin="round" transform="scale(${f(p.star * 1.050)})"/></g>`;
+  const eye = (k, d, p, who) => `<g class="pk-eye ${k}" transform="${eyeAt(p, k)}"><path class="pk-open ${k}" d="${d['eye' + k]}" fill="url(#pk-iris-${who}) ${EYE}" stroke="${EYE}" stroke-width="1.8" stroke-linejoin="round" opacity="${1 - p.star}"/><path class="pk-pupil ${k}" d="${d['eye' + k]}" fill="url(#pk-pupil)" opacity="${1 - p.star}"/><path class="pk-lash ${k}" d="${d['lash' + k]}" fill="none" stroke="${EYE}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="${1 - p.star}"/><ellipse class="pk-glint ${k}" rx="2.7" ry="3.3" fill="#fff" transform="${d['gl' + k]}" opacity="${glint(p)}"/><circle class="pk-glint2 ${k}" r="1.5" fill="#fff" transform="${d['gm' + k]}" opacity="${glint(p)}"/><path class="pk-star" d="${STAR}" fill="#ffc22e" stroke="#ffc22e" stroke-width="2.4" stroke-linejoin="round" transform="scale(${f(p.star * 1.050)})"/></g>`;
   const glint = p => f(1 - clamp(p.star));
   const twinkle = (x, y, s) => `<path class="pk-spark" data-x="${x}" data-y="${y}" d="M0 ${-s}q${s * 0.16} ${s * 0.84} ${s} ${s}q${-s * 0.84} ${s * 0.16} ${-s} ${s}q${-s * 0.16} ${-s * 0.84} ${-s} ${-s}q${s * 0.84} ${-s * 0.16} ${s} ${-s}z" fill="#ffe08a" transform="translate(${x} ${y}) scale(0)"/>`;
   const mirror = s => [1, -1].map(k => `<g transform="matrix(${k} 0 0 1 ${k < 0 ? 160 : 0} 0)">${s}</g>`).join('');
@@ -214,18 +212,21 @@ const Pok = (() => {
   const LOOKS = {
     pokpong: {
       name: 'Pokpong', light: '#f9cba3', skin: SKIN, low: '#e8a87a', shade: SHADE, hand: '#f7c69c', hair: HAIR, brow: 4.4,
-      line: '#b0603f', iris: '#7a4a33', tee: NAVY, dark: '#1b2560', shirt: 'M4 260V194C5 170 24 158 50 151L67 143C70 155 75 160 80 160S90 155 93 143L110 151C136 158 155 170 156 194V260z',
+      line: '#b0603f', iris: '#8a4c26', glow: '#e9a650', tee: NAVY, dark: '#1b2560', shirt: 'M4 260V194C5 170 24 158 50 151L67 143C70 155 75 160 80 160S90 155 93 143L110 151C136 158 155 170 156 194V260z',
       strands: 'M62 30C56 38 52 46 50 54M76 26C72 36 70 46 69 52M92 26C92 36 90 44 88 51M106 32C109 40 109 46 107 52',
       body: `<path d="M31 186C28.5 202 28 225 28 260M129 186c2.5 16 3 39 3 74" fill="none" stroke="${DEEP}" stroke-width="3.4" stroke-linecap="round"/><path d="M75.5 160h9v60h-9z" fill="${DEEP}"/><circle cx="80" cy="176" r="1.9" fill="${PALE}"/><circle cx="80" cy="190" r="1.9" fill="${PALE}"/><path d="M67 138C69 152 74 160 80 163 86 160 91 152 93 138z" fill="${SHADE}"/>` + mirror(`<path d="M65 137C59 142 55 147 53.5 153.5 57 161 62.5 167 69.5 171.500L80.5 157z" fill="${PALE}"/><path d="M62.5 143.500C59.8 146.5 58.3 149.5 57.6 153 61 159 65 163.5 69.5 167M69 143.500C66.5 146.5 65 149.5 64.3 152.5 67 157 70 160 73.5 162.5" fill="none" stroke="${SKY}" stroke-width="2.8"/>`),
       back: 'M35 96C29 64 38 30 80 30S131 64 125 96C124 102 122 106 119 109H41C38 106 36 102 35 96z',
       cast: 'M30 32H130V68L112 59 98 70 83 57 68 71 55 59 30 74z',
       tuft: 'M66 26C65 14 70 7 79 2 77.5 7 78.5 10.5 81 13 83.5 7 88 3.5 95 2.5 92 7 92.5 11 95 15.5 98 19 98 23 97 27z',
       front: 'M38 88C33 78 31 68 33.5 57L27.5 58.500C29.5 48 34.5 39.5 42 33L37.5 31C45 23.5 55 19 66 17.5 90 13 108 20 117 33L122.5 32C121 35.5 121 38.5 122.5 42 128 55 127.5 73 122 88 119.5 81 118.5 74 118.5 67 115 61.5 111.5 58 107 55.5 106.5 61 104 65 100 68.5 97.5 62.5 93.5 58 87.5 55 87 61.5 84.5 66 79.5 70 76.5 64 72.5 59 67 56 66 62 62.5 66 57 69 56 64.5 53.5 61 50.5 58 45 62.5 41.5 67.5 41 74 40.5 79 39.8 84 38 88z',
-      shine: 'M47 45C54 33.5 66 28 82 28.5 72 32 63 38 56.5 47.5 54 44.5 51 43.8 47 45zM92 30.500C99 32 104.5 35.5 108.5 41 103.5 39.5 98.5 39 93.5 40 94.5 36.5 94 33.5 92 30.500z', sheen: SHEEN, specs: ''
+      shine: 'M47 45C54 33.5 66 28 82 28.5 72 32 63 38 56.5 47.5 54 44.5 51 43.8 47 45zM92 30.500C99 32 104.5 35.5 108.5 41 103.5 39.5 98.5 39 93.5 40 94.5 36.5 94 33.5 92 30.500z', sheen: SHEEN, specs: '',
+      side: 'M35.500 60C34.500 73 35.500 86 39.500 100 41 92 43 84 46.500 75.500 45 69 41.500 63.500 35.500 60z', ring: 'M49 46C59 37.500 99 36.500 111 45',
+      // Always in the middle of something: a plaster on his cheek.
+      mark: '<g transform="translate(111 102.500) rotate(-24)"><rect x="-6.800" y="-2.700" width="13.600" height="5.400" rx="2.700" fill="#fbe3c8" stroke="#cf9468" stroke-width="1"/><rect x="-2.200" y="-1.900" width="4.400" height="3.800" rx="1" fill="#eec7a0"/></g>'
     },
     hobbes: {
       name: 'Hobbes', light: '#f8d0ac', skin: '#f0bf95', low: '#e2a67c', shade: '#d4956a', hand: '#f3c49c', hair: '#211f2e', brow: 3.9,
-      line: '#a85d3c', iris: '#3f5a86', tee: '#24476a', dark: '#132a40', shirt: 'M8 260V196C9 173 27 161 52 153L67 146C70 157 75 162 80 162S90 157 93 146L108 153C133 161 151 173 152 196V260z',
+      line: '#a85d3c', iris: '#36527e', glow: '#8eb6e4', tee: '#24476a', dark: '#132a40', shirt: 'M8 260V196C9 173 27 161 52 153L67 146C70 157 75 162 80 162S90 157 93 146L108 153C133 161 151 173 152 196V260z',
       strands: 'M60 30C54 38 51 46 50 53M78 26C74 36 72 46 71 53M96 27C98 36 98 46 97 53M112 36C115 42 115 48 114 54',
       body: `<path d="M33 188C30.5 204 30 226 30 260M127 188c2.5 16 3 38 3 72" fill="none" stroke="#19344f" stroke-width="3.2" stroke-linecap="round"/><path d="M74.5 172h11v50h-11z" fill="#19344f"/><circle cx="80" cy="186" r="1.9" fill="#f3fbfa"/><circle cx="80" cy="200" r="1.9" fill="#f3fbfa"/><path d="M62 142 80 180 98 142z" fill="#fbfdff"/><path d="M66 139C68 153 73 160 80 162 87 160 92 153 94 139z" fill="#d4956a"/><path d="M65.5 143.500C67.5 156 73 163.5 80 165.5 87 163.5 92.5 156 94.5 143.500" fill="none" stroke="#dfe8f0" stroke-width="2.6" stroke-linecap="round"/>` + mirror(`<path d="M64.500 138C58 142.500 53.500 148 52 154.500 57 164 64 172.500 72.500 179.500L79.500 171C72.500 163 67 152 64.500 138z" fill="#24476a"/><path d="M54.500 154.500C59 163 65.500 170.500 73 176.800" fill="none" stroke="#f3fbfa" stroke-width="2.6" stroke-linecap="round"/><path d="M58.500 152.500C62.500 160 68.500 167 75 172.500" fill="none" stroke="#5fd0c0" stroke-width="2" stroke-linecap="round"/>`),
       back: 'M36 94C29 62 38 27 80 27S131 62 124 94C123.5 99 122 103 119 106H41C38 103 36.500 99 36 94z',
@@ -233,36 +234,40 @@ const Pok = (() => {
       tuft: 'M72 24C70.500 16 74 10 81 6.500 80.500 11 82.500 14 86 15.500 89 12.500 93.500 11.500 98 12.500 94 15.500 92.500 19.500 92.500 25z',
       front: 'M38.500 93C31.500 80 29 66 32.500 53 38 32 57 18.500 81 18.500 107 18.500 123.500 32.500 127.500 53 130.500 67 128.500 81 121.500 93 119.500 86 118.600 79 118.500 71 116.500 67.500 114.800 63 113.800 58 112 64 108.500 69 103.500 72.500 103 66 101 61 97.500 57 96 64 92.500 70 86.500 74 86.500 67 84.500 61 81 57 79 64 75 69.500 69 73 69 66.500 67.300 61 64.300 57 62 63.500 58.500 68.500 53.500 72 53.500 66 52 61 49.500 57.500 47.500 63 44.500 67.500 41.500 71 41.500 79 40.500 87 38.500 93z',
       shine: 'M44 48C50 35 63 28.500 79 28.500 69 32.500 60.500 39.500 56 49 52 46.800 48 46.500 44 48zM92 29.500C102 32 110 38 114 47 109.500 45 105 44.500 100.500 45.500 99.500 39 96.500 33.500 92 29.500z', sheen: '#423e5c',
+      side: 'M36.500 62C35.500 74 36.500 86 39.500 98 41.500 90 43.500 82 45.500 74 44 69 41 65 36.500 62z', ring: 'M48 47C58 38.500 102 38.500 112 47',
       specs: '<g class="pk-specs"><path d="M48 87.500 40.500 84.500M112 87.500 119.500 84.500M75.500 88.500C77.500 86 82.500 86 84.500 88.500" fill="none" stroke="#55536e" stroke-width="2.500" stroke-linecap="round"/>' + [48, 84].map(x => `<rect x="${x}" y="79.500" width="28" height="22" rx="6.500" fill="#fff" fill-opacity=".1" stroke="#55536e" stroke-width="2.500"/>`).join('') + '<path class="pk-flash" d="M0 81.700h6.500l-9 17.600h-6.500z" fill="#fff" opacity="0"/></g>'
     },
     shin: {
       name: 'Shin', light: '#f7d4b4', skin: '#efc49e', low: '#e0a983', shade: '#d39470', hand: '#f3c9a6', hair: '#1c1922', brow: 3.6,
-      line: '#a86440', iris: '#5b4038', tee: '#24212b', dark: '#0f0d14', shirt: 'M6 260V196C7 172 26 160 51 153L66 147C70 158 75 162 80 162S90 158 94 147L109 153C134 160 153 172 154 196V260z',
+      line: '#a86440', iris: '#4a3779', glow: '#a48ce0', tee: '#24212b', dark: '#0f0d14', shirt: 'M6 260V196C7 172 26 160 51 153L66 147C70 158 75 162 80 162S90 158 94 147L109 153C134 160 153 172 154 196V260z',
       strands: 'M58 30C52 40 50 50 51 60M76 26C72 38 71 50 72 60M94 26C96 38 96 50 94 60M110 34C114 44 115 52 113 62',
       body: `<path d="M31 188C28.500 204 28 226 28 260M129 188c2.500 16 3 38 3 72" fill="none" stroke="#16141b" stroke-width="3.2" stroke-linecap="round"/><path d="M67 139C69 152 74 158 80 160 86 158 91 152 93 139z" fill="#d39470"/><path d="M65.500 146.500C69.500 158.500 74.500 163 80 163S90.500 158.500 94.500 146.500" fill="none" stroke="#3a3645" stroke-width="4.400" stroke-linecap="round"/><path d="M106 182q1.600 9 10.500 10.500q-8.900 1.500-10.500 10.500q-1.600-9-10.500-10.500q8.900-1.500 10.500-10.500z" fill="#ff9fc0"/><path d="M93.500 205c4-3 8-3 12 0s8 3 12 0" fill="none" stroke="#7fd8ff" stroke-width="2.600" stroke-linecap="round"/>`,
       back: 'M32 100C27 88 25 74 28 60 26 56 26 51 27 47 29 47 31 48 33 46 35 34 44 24 57 19 58 14 62 10 68 8 70 12 72 14 76 15 82 9 90 7 98 8 97 12 97 15 99 18 112 21 123 31 128 44 131 45 133 47 134 49 133 52 132 56 132 60 135 74 133 88 128 100 126 106 123 109 120 111H40C37 109 34 105 32 100z',
       cast: 'M30 30H130V70L119 72 113 79 109 68 103 77 99 67 92 78 87 67 81 75 76 66 68 78 64 67 56 74 52 66 45 72 43 67 30 76z',
       tuft: 'M70 24C68 15 72 8 80 4 79 9 80.500 12 83 14 86 9 91 6 97 6 94 10 93.500 14 95 19 89 18 83 19 78 22z',
       front: 'M37 94C31 82 29 68 32 55C35 36 52 20 80 19S125 36 128 55C131 68 129 82 123 94 121 86 120.500 79 119 71Q117 75 113 77Q112 71 109 66Q107 71 103 75Q102 70 99 65Q97 71 92 75.500Q91 70 87 65Q85 70 81 73.500Q79 68 76 64Q74 71 68 75.500Q67 70 64 65Q61 69 56 72Q56 68 52 64Q49 68 45 70Q45 67 43 64C41.500 72 40.500 84 37 94z',
-      shine: 'M46 44C53 33 64 27 79 27 70 31 62 37 57 46 53.500 43.500 50 43 46 44zM95 28C103 30 109 34 113 40 108 38.500 103.500 38 99 39 99 35 97.500 31 95 28z', sheen: '#3a3446', specs: ''
+      shine: 'M46 44C53 33 64 27 79 27 70 31 62 37 57 46 53.500 43.500 50 43 46 44zM95 28C103 30 109 34 113 40 108 38.500 103.500 38 99 39 99 35 97.500 31 95 28z', sheen: '#3a3446', specs: '',
+      side: 'M34.500 61C32.500 77 33.500 94 38.500 111 40.500 101 43 91 46.500 80.500 45 71.500 41 65 34.500 61z', ring: 'M47 45C58 36 102 36 113 45',
+      // A little star clip holds back the fringe on one side.
+      clip: `<path d="${STAR}" transform="translate(52.500 53) rotate(-14) scale(.66)" fill="#ffd36b" stroke="#e3a13a" stroke-width="1.800" stroke-linejoin="round"/>`
     }
   };
 
   function svg(m, who) {
     who = LOOKS[who] ? who : 'pokpong';
-    const L = LOOKS[who], S = SETS[who], p = put0(S[m] || S.idle), d = shapes(p, who);
+    const L = LOOKS[who], S = SETS[who], p = put0(S[as(m)] || S.idle), d = shapes(p, who);
     return `<svg class="pok" viewBox="0 0 160 160" role="img" aria-label="${L.name}"><g class="pk-all" transform="${at.all(p)}">
     <g class="pk-body" transform="${at.body(p)}"><path d="M67 112h26v34c0 10-26 10-26 0z" fill="${L.shade}" stroke="${L.line}" stroke-width="2"/><path d="${L.shirt}" fill="${L.tee}" stroke="${L.dark}" stroke-width="2.4" stroke-linejoin="round"/><path d="${L.shirt}" fill="url(#pk-gloss)"/>${L.body}</g>
     <g class="pk-head" transform="${at.head(p)}">
       <g class="pk-far" transform="${at.far(p)}"><path d="${L.back}" fill="${L.hair}"/><path d="M41 80C34 76.5 28.5 80 29 88.5 29.4 97 35 102.5 42 100.500z" fill="${L.skin}" stroke="${L.line}" stroke-width="2"/><path d="M119 80c7-3.5 12.5 0 12 8.5-.4 8.5-6 14-13 12z" fill="${L.low}" stroke="${L.line}" stroke-width="2"/><path d="M37.5 86.500C34.5 86 33.2 88 33.8 91 34.2 93.5 35.6 95.2 37.5 95.500M122.5 86.500c3-.5 4.3 1.5 3.7 4.5-.4 2.5-1.8 4.2-3.7 4.5" fill="none" stroke="${L.shade}" stroke-width="1.9" stroke-linecap="round"/></g>
       <path class="pk-skin" d="${d.skin}" fill="url(#pk-skin-${who}) ${L.skin}" stroke="${L.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <g class="pk-face" transform="${at.face(p)}"><g class="pk-blush" opacity="${f(p.bh * 0.5)}" fill="#f2785c"><ellipse cx="51.5" cy="105" rx="8.2" ry="5.2"/><ellipse cx="108.5" cy="105" rx="8.2" ry="5.2"/></g>
+      <g class="pk-face" transform="${at.face(p)}"><g class="pk-blush" opacity="${f(p.bh * 0.5)}" fill="#f2785c"><ellipse cx="51.5" cy="105" rx="8.2" ry="5.2"/><ellipse cx="108.5" cy="105" rx="8.2" ry="5.2"/><path d="M48 102.600l-2.300 4.300M52 102.600l-2.300 4.300M56 102.600l-2.300 4.300M108 102.600l-2.300 4.300M112 102.600l-2.300 4.300M116 102.600l-2.300 4.300" fill="none" stroke="#d94f43" stroke-width="1.300" stroke-linecap="round"/></g>${L.mark || ''}
         ${eye('l', d, p, who)}${eye('r', d, p, who)}<path class="pk-tear" d="M0-6C3-1.5 4.3.8 4.3 3a4.3 4.3 0 0 1-8.6 0C-4.3.8-3-1.5 0-6z" fill="#a9dcff" opacity="0"/>
-        <path d="M76 100.500C76.5 103.8 83.5 103.8 84 100.5" fill="none" stroke="${L.shade}" stroke-width="3" stroke-linecap="round"/>${L.specs}
+        <path d="M81.200 98.800C81.100 100.400 80.500 101.500 79.100 102" fill="none" stroke="${L.shade}" stroke-width="2.200" stroke-linecap="round"/>${L.specs}
         <g class="pk-mouth"><path class="pk-lips" d="${d.mouth}" fill="${IN}" stroke="${IN}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path class="pk-tongue" d="${d.tongue}" fill="#ee7a80"/><path class="pk-teeth" d="${d.teeth}" fill="#fffdf9"/><g class="pk-out" transform="${d.out}"><path d="M-6-.5C-6.8 9-4 14.5 0 14.500S6.8 9 6-.5z" fill="#ff8d94"/><path d="M0 1.500v7" stroke="#e0616c" stroke-width="1.5" stroke-linecap="round"/></g></g></g>
       <g clip-path="url(#pk-face-${who})"><ellipse cx="133" cy="98" rx="22" ry="50" fill="${L.shade}" opacity=".32"/><path class="pk-cast" transform="${at.hair(p)} translate(0 5)" d="${L.cast}" fill="${L.shade}" opacity=".55"/></g>
-      <g class="pk-fringe" transform="${at.hair(p)}"><path class="pk-tuft" transform="${at.tuft(p)}" d="${L.tuft}" fill="${L.hair}"/>
-        <path d="${L.front}" fill="${L.hair}" stroke="${L.hair}" stroke-width="2" stroke-linejoin="round"/><path d="${L.strands}" fill="none" stroke="${L.sheen}" stroke-width="1.6" stroke-linecap="round"/><path d="${L.shine}" fill="${L.sheen}"/></g>
+      <g class="pk-fringe" transform="${at.hair(p)}">${mirror(`<path d="${L.side}" fill="${L.hair}" stroke="${L.hair}" stroke-width="1.6" stroke-linejoin="round"/>`)}<path class="pk-tuft" transform="${at.tuft(p)}" d="${L.tuft}" fill="${L.hair}"/>
+        <path d="${L.front}" fill="${L.hair}" stroke="${L.hair}" stroke-width="2" stroke-linejoin="round"/><path d="${L.strands}" fill="none" stroke="${L.sheen}" stroke-width="1.6" stroke-linecap="round"/><path d="${L.shine}" fill="${L.sheen}"/><path d="${L.ring}" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2.200" stroke-linecap="round"/>${L.clip || ''}</g>
       <g class="pk-brows" transform="${at.face(p)}">${['l', 'r'].map(k => `<path class="pk-brow ${k}" d="${d['brow' + k]}" transform="${d['bt' + k]}" fill="none" stroke="${L.hair}" stroke-width="${L.brow}" stroke-linecap="round"/>`).join('')}</g>
       <path class="pk-drop" d="M0-8C4.5-1 6.8 2.5 6.8 6A6.8 6.8 0 0 1-6.8 6C-6.8 2.5-4.5-1 0-8z" fill="#a9dcff" opacity="0"/>
     </g>
@@ -290,7 +295,7 @@ const Pok = (() => {
     if (!n) return null;
     if (!s.rig || s.rig.n !== n) {
       const g = c => n.querySelector(c), each = c => ({ l: g(c + '.l'), r: g(c + '.r') }), lips = g('.pk-lips').getAttribute('d'), who = SETS[el.dataset.who] ? el.dataset.who : 'pokpong', S = SETS[who], from = Object.keys(S).find(k => shapes(S[k]).mouth === lips) || 'idle', t = performance.now();
-      s.rig = { el, n, who, S, m: from, since: t - Math.random() * 4000, p: put0({ ...S[from] }), specs: g('.pk-specs'), flash: g('.pk-flash'), v: KEYS.map(() => 0), act: null, blink: 0, talk: 0, say: 0, look: [0, 0], g: [0, 0, 0, 0], was: new Map(), hands: {}, all: g('.pk-all'), body: g('.pk-body'), head: g('.pk-head'), far: g('.pk-far'), face: g('.pk-face'), brows: g('.pk-brows'), fringe: g('.pk-fringe'), cast: g('.pk-cast'), tuft: g('.pk-tuft'), skin: g('.pk-skin'), eye: each('.pk-eye'), open: each('.pk-open'), glint: each('.pk-glint'), glint2: each('.pk-glint2'), brow: each('.pk-brow'),
+      s.rig = { el, n, who, S, m: from, since: t - Math.random() * 4000, p: put0({ ...S[from] }), specs: g('.pk-specs'), flash: g('.pk-flash'), v: KEYS.map(() => 0), act: null, blink: 0, talk: 0, say: 0, look: [0, 0], g: [0, 0, 0, 0], was: new Map(), hands: {}, all: g('.pk-all'), body: g('.pk-body'), head: g('.pk-head'), far: g('.pk-far'), face: g('.pk-face'), brows: g('.pk-brows'), fringe: g('.pk-fringe'), cast: g('.pk-cast'), tuft: g('.pk-tuft'), skin: g('.pk-skin'), eye: each('.pk-eye'), open: each('.pk-open'), pupil: each('.pk-pupil'), lash: each('.pk-lash'), glint: each('.pk-glint'), glint2: each('.pk-glint2'), brow: each('.pk-brow'),
         star: n.querySelectorAll('.pk-star'), blush: g('.pk-blush'), tear: g('.pk-tear'), drop: g('.pk-drop'), lips: g('.pk-lips'), teeth: g('.pk-teeth'), tongue: g('.pk-tongue'), out: g('.pk-out'), hand: each('.pk-hand'), pawn: g('.pk-pawn'), spark: n.querySelectorAll('.pk-spark'), note: n.querySelectorAll('.pk-note'), z: n.querySelectorAll('.pk-z') };
     }
     return s.rig;
@@ -304,7 +309,7 @@ const Pok = (() => {
     put(r.all, 'transform', at.all(p)); put(r.body, 'transform', at.body(p)); put(r.head, 'transform', at.head(p)); put(r.far, 'transform', at.far(p)); put(r.face, 'transform', at.face(p)); put(r.brows, 'transform', at.face(p)); put(r.fringe, 'transform', at.hair(p)); put(r.cast, 'transform', at.hair(p) + ' translate(0 5)'); put(r.tuft, 'transform', at.tuft(p));
     put(r.skin, 'd', d.skin); put(r.lips, 'd', d.mouth); put(r.teeth, 'd', d.teeth); put(r.tongue, 'd', d.tongue); put(r.out, 'transform', d.out); put(r.blush, 'opacity', f(clamp(p.bh) * 0.5));
     for (const k of ['l', 'r']) {
-      put(r.eye[k], 'transform', eyeAt(p, k)); put(r.open[k], 'd', d['eye' + k]); put(r.open[k], 'opacity', f(1 - clamp(p.star))); put(r.glint[k], 'opacity', glint(p)); put(r.glint[k], 'transform', d['gl' + k]); put(r.glint2[k], 'opacity', glint(p)); put(r.glint2[k], 'transform', d['gm' + k]); put(r.brow[k], 'd', d['brow' + k]); put(r.brow[k], 'transform', d['bt' + k]);
+      put(r.eye[k], 'transform', eyeAt(p, k)); put(r.open[k], 'd', d['eye' + k]); put(r.open[k], 'opacity', f(1 - clamp(p.star))); put(r.pupil[k], 'd', d['eye' + k]); put(r.pupil[k], 'opacity', f(1 - clamp(p.star))); put(r.lash[k], 'd', d['lash' + k]); put(r.lash[k], 'opacity', f(1 - clamp(p.star))); put(r.glint[k], 'opacity', glint(p)); put(r.glint[k], 'transform', d['gl' + k]); put(r.glint2[k], 'opacity', glint(p)); put(r.glint2[k], 'transform', d['gm' + k]); put(r.brow[k], 'd', d['brow' + k]); put(r.brow[k], 'transform', d['bt' + k]);
       if (!r.hand[k]) continue;
       put(r.hand[k], 'transform', place(p, k));
       const h = p['f' + k]; if (r.hands[k] !== h) { r.hands[k] = h; for (const n of r.hand[k].children) if (/^hp-/.test(n.getAttribute('class'))) n.style.opacity = n.getAttribute('class') === 'hp-' + h ? 1 : 0; }
@@ -363,8 +368,11 @@ const Pok = (() => {
   const blink = r => { if (r && Motion.on) { r.blink = performance.now(); kick(r); } };
 
   /* ---------- expressions ---------- */
+  // Moods that are no longer pulled, and the face each of them stands for now. The smirk is gone: where he once smirked he smiles.
+  const AS = { smirk: 'cheer' }, as = m => AS[m] || m;
   function mood(el, m) {
     if (!el) return;
+    m = as(m);
     if (!FACES[m]) m = 'idle';
     if (!el.firstElementChild) el.innerHTML = svg(m, el.dataset.who);
     const r = rigOf(el);
@@ -389,8 +397,6 @@ const Pok = (() => {
     if (!r) return;
     r.act = { name, t: performance.now() }; kick(r);
   }
-  // He got something. The grin stays until something else happens; what leads up to it plays once each time.
-  function smirk(el) { if (!el) return; mood(el, 'smirk'); const w = el.dataset.who; pulse(el, w === 'hobbes' && Math.random() < 0.6 ? 'glasses' : w === 'shin' ? (Math.random() < 0.5 ? 'wink' : 'nod') : 'smirk'); }
   // His mouth moves while there are words to say. `ms` is how long, true means until told otherwise.
   function talk(el, ms) {
     if (!el) return;
@@ -423,15 +429,15 @@ const Pok = (() => {
   // They sit behind the board with no arms in the picture, so all of it is head, face and shoulders.
   const FIDGETS = {
     idle: ['tilt', 'brows', 'peek', 'wink', 'nod', 'perk'], think: ['tilt', 'brows', 'nod'],
-    cheer: ['nod', 'wink'], focus: ['nod', 'brows'], proud: ['nod'], smirk: ['brows', 'nod'], sad: ['shake']
+    cheer: ['nod', 'wink'], focus: ['nod', 'brows'], proud: ['nod'], sad: ['shake']
   };
   const FIDGETS2 = {
     idle: ['glasses', 'scan', 'brows', 'tilt', 'wink', 'nod'], think: ['glasses', 'brows', 'tilt', 'nod'],
-    cheer: ['glasses', 'nod'], focus: ['glasses', 'nod', 'brows'], proud: ['glasses', 'nod'], smirk: ['brows', 'glasses'], sad: ['glasses']
+    cheer: ['glasses', 'nod'], focus: ['glasses', 'nod', 'brows'], proud: ['glasses', 'nod'], sad: ['glasses']
   };
   const FIDGETS3 = {
     idle: ['tilt', 'peek', 'nod', 'wink'], think: ['tilt', 'nod'],
-    cheer: ['nod', 'wink'], focus: ['nod'], proud: ['nod'], smirk: ['nod', 'wink'], sad: ['shake']
+    cheer: ['nod', 'wink'], focus: ['nod'], proud: ['nod'], sad: ['shake']
   };
   // How each of them fidgets, and how often: Hobbes a little more than the others, Shin hardly at all.
   const FIDGETING = { pokpong: [FIDGETS, 6000, 6000], hobbes: [FIDGETS2, 4200, 4200], shin: [FIDGETS3, 7500, 6000] };
@@ -476,7 +482,7 @@ const Pok = (() => {
   function wake() { touched = performance.now(); for (const n of asleep()) { mood(n, 'idle'); pulse(n, 'perk'); } }
   // Poke him and he giggles.
   function poke(n) {
-    if (!Motion.on || !/^(idle|sleepy|cheer|giggle|silly|proud|smirk)$/.test(n.dataset.m)) return;
+    if (!Motion.on || !/^(idle|sleepy|cheer|giggle|silly|proud)$/.test(n.dataset.m)) return;
     const s = mind(n), t = performance.now();
     s.pokes = t - (s.poked || 0) < 1600 ? (s.pokes || 0) + 1 : 1; s.poked = t;
     mood(n, 'giggle'); Sound.play('pop');
@@ -500,5 +506,5 @@ const Pok = (() => {
 
   // `pose` is for the test page: one picture of any moment, without a clock.
   function pose(el, m, name, ms) { mood(el, m); const r = rigOf(el); let now = 1e6; rigs.delete(r); r.since = now; r.blink = 0; r.p = put0({ ...r.S[m] }); r.v.fill(0); r.act = name ? { name, t: now } : null; for (let t = 0; t < ms; t += 10) advance(r, 0.01, now += 10); return r; }
-  return { defs, svg, mood, smirk, pulse, look, talk, poke, start, MOODS: Object.keys(FACES), FACES, SETS, ACTS, DO, shapes, pose, peek: el => rigOf(el) };
+  return { defs, svg, mood, as, pulse, look, talk, poke, start, MOODS: Object.keys(FACES), FACES, SETS, ACTS, DO, shapes, pose, peek: el => rigOf(el) };
 })();

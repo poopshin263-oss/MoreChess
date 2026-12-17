@@ -25,17 +25,19 @@
 
 .acover { position: absolute; inset: 0; z-index: 6; border-radius: 14px; overflow: hidden; }
 .acover[hidden] { display: none; }
-.ahero { position: absolute; inset: 0; container-type: size; overflow: hidden; background: radial-gradient(circle at 50% 36%, #8f74ff 0, #4b2bb3 46%, #170b3d 100%); }
+.ahero { position: absolute; inset: 0; container-type: size; overflow: hidden; background: radial-gradient(circle at 50% 34%, #6f55c6 0, #45309a 50%, #24164f 100%); }
 .ahero > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* Each bot stands at one side, his whole face in the light; his name plate sits on his shirt, below his chin, never over his face. */
 .ah-man { position: absolute; bottom: 12cqmin; width: 35cqmin; }
 .ah-man.l { left: calc(50% - 50cqmin); } .ah-man.r { right: calc(50% - 50cqmin); }
 .ah-man .fig { position: relative; clip-path: none; } .ah-man .fig svg { display: block; width: 100%; height: auto; }
 .ah-man.r .fig { transform: scaleX(-1); }
-.ah-glow { position: absolute; left: 6%; right: 6%; bottom: 10%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--seat2, #fff) 0, transparent 100%); opacity: .6; }
+.ah-glow { position: absolute; left: 6%; right: 6%; bottom: 10%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #ffe2a8 0, transparent 100%); opacity: .38; }
 .ah-man p { position: absolute; left: 50%; bottom: -9cqmin; translate: -50% 0; display: grid; justify-items: center; gap: .6cqmin; padding: 1.6cqmin 4cqmin 1.8cqmin; border-radius: 4cqmin; background: #fff; color: #2a1a4d; box-shadow: 0 2cqmin 5cqmin -2cqmin #0d0630; white-space: nowrap; }
 .ah-man p b { font: 800 5.2cqmin/1 var(--head); letter-spacing: -.02em; } .ah-man p span { font: 700 3.2cqmin/1 var(--head); color: #6b55c9; text-transform: uppercase; letter-spacing: .08em; }
-.ah-title { position: absolute; left: 50%; top: 5cqmin; translate: -50% 0; font: 800 5cqmin/1 var(--head); color: #fff; padding: 2cqmin 4.5cqmin; border-radius: 99px; background: rgb(255 255 255 / .15); letter-spacing: .02em; white-space: nowrap; }
+/* The title and the two names are paper labels, cut by hand and stuck on: cream paper, a pen edge and a hard little shadow. */
+.ah-title { position: absolute; left: 50%; top: 5cqmin; translate: -50% 0; rotate: -2deg; font: 800 5cqmin/1 var(--head); color: #2a1838; padding: 2cqmin 4.5cqmin; border-radius: 1.4cqmin; background: #fbf4e4; border: .55cqmin solid #2a1838; box-shadow: .8cqmin .9cqmin 0 #2a1838; letter-spacing: .02em; white-space: nowrap; z-index: 4; }
+.ah-man p { background: #fbf4e4; color: #2a1838; border: .5cqmin solid #2a1838; box-shadow: .7cqmin .8cqmin 0 #2a1838; border-radius: 1.6cqmin; z-index: 4; } .ah-man.l p { rotate: -2.5deg; } .ah-man.r p { rotate: 2deg; } .ah-man p span { color: #6a44d4; }
 @media (prefers-reduced-motion: no-preference) { .ah-vs { transform-origin: 200px 118px; animation: ah-beat 2.6s ease-in-out infinite; } }
 @keyframes ah-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
@@ -44,4 +46,4 @@
 .t-arena .pic { position: relative; height: 300px; } .t-arena .tx { padding: 26px 28px; }
 @media (max-width: 1080px) { .t-arena, .t-look { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .t-arena { grid-template-columns: minmax(0, 1fr); } .t-arena .pic { height: 240px; } }
-@media (max-width: 620px) { #nav { grid-template-columns: repeat(7, minmax(0, 1fr)); } #nav a { font-size: 11.5px; } .arena .who.bot.top { margin-left: 0; } }
+@media (max-width: 620px) { .arena .who.bot.top { margin-left: 0; } }

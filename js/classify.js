@@ -45,7 +45,8 @@ const Classify = (() => {
     // The same search has looked at both moves: that is the fairest comparison there is.
     if (top.uci === u) { if (o.close || Math.abs(chance(p) - chance(top.s)) < 8) p = Math.max(p, top.s); else out.maybe = true; } else if (own && o.close) p = Math.min(Math.max(p, own.s), top.s);
     out.p = p; out.s = Math.max(top.s, p);
-    if (p > top.s) out.best = u;
+    // A move worth the same as Stockfish's choice, to a tenth of a pawn, is as good as best: no other move is shown in its place.
+    if (p >= top.s - 12) out.best = u;
     // A mate needs no mark. A stalemate is judged like any other move: it may throw a win away, or save a lost game.
     if (many < 2 || mate) return out;
     out.drawn = ended;
@@ -92,12 +93,13 @@ const Classify = (() => {
     out.found = found;
     // Was the piece simply running away? `hung` is what the other side could have won by taking it where it stood.
     const ep = c.ep; c.turn ^= 8; c.ep = -1; const hung = exchange(c, CC.from(m)); c.turn ^= 8; c.ep = ep;
-    const s = { f, fall, many, check: c.inCheck(), cap: !!cap, kept, recapture, fled: hung >= 200 && p < MATE - 200 && p - other < hung + 150, few: E.bulk(c) <= 1800, lever: E.lever(c, m),
-      book: o.book, gambit: o.gambit, plain: o.plain, hidden: found >= 5, bigger: cap && f.big !== null ? worth(f.big) : null,
+    const s = { f, fall, many, check: c.inCheck(), cap: !!cap, kept, recapture, fled: hung >= 200 && !(cap && kept >= 200) && p < MATE - 200 && p - other < hung + 150, down: E.deficit(c), few: E.bulk(c) <= 1800, lever: E.lever(c, m),
+      book: o.book, gambit: o.gambit, plain: o.plain, hidden: found >= 5 - ease * 2, bigger: cap && f.big !== null ? worth(f.big) : null,
       // What taking the piece that was left standing is worth, and whether the move gives check.
       declined: !cap && f.free ? worth(f.free) : null, checks: f.checks,
       // Only the engine's own first choice can be great. A first look only says where to look again.
-      first: top.uci === u || p >= top.s || (!o.close && fall < 3), capped: held };
+      // A move worth the same as Stockfish's choice, to a tenth of a pawn, counts as its choice too.
+      first: top.uci === u || p >= top.s - 12 || (!o.close && fall < 3), capped: held };
     const why = E.great(p, other, s, ease);
     if (why) {
       if (!o.close) out.maybe = true;
@@ -111,7 +113,7 @@ const Classify = (() => {
     o = Object.assign({ rank: 1, quick: 60000, long: 320000, alive: () => true }, o);
     const g = new CC.Game(game.start), moves = game.moves.map(m => m.uci);
     for (const u of moves.slice(0, i)) g.playUci(u);
-    const m = g.pos.fromUci(moves[i]), prev = game.moves[i - 1], ctx = Object.assign({ ply: i, prevTo: prev ? prev.to : -1 }, o.ctx || about(game, i));
+    const m = g.pos.fromUci(moves[i]), prev = game.moves[i - 1], ctx = Object.assign({ ply: i, prevTo: prev && prev.captured ? prev.to : -1 }, o.ctx || about(game, i));
     const after = new CC.Game(game.start); for (const u of moves.slice(0, i + 1)) after.playUci(u);
     const ended = after.status().over, ask = (n, nodes, fresh) => Stock.look({ start: game.start, moves: moves.slice(0, n), nodes, lines: 3, rank: o.rank, fresh });
     const pair = async (nodes, fresh) => { const [A, B] = await Promise.all([ask(i, nodes, fresh), ended ? null : ask(i + 1, nodes, false)]); return A && (B || ended) && o.alive() ? [A, B] : null; };
@@ -131,12 +133,12 @@ const Classify = (() => {
     const k = game.keys[i + 1], was = OPENING_INDEX.slips.get(game.keys[i]), move = game.moves[i];
     return { book, slip, answer: was && was.answer && move && move.uci === was.answer ? was : null, gambit: GAMBITS.get(k) || null, plain: PLAIN_TRAPS.get(k) || null, sacked: sacks(game, i) };
   }
-  // Where the player left a piece to be taken in their last three moves: a sacrifice soon after one of those is a second one, see sac() in engine.js.
+  // Where the player left a piece to be taken with their last move: a sacrifice right after that one is a second one, see sac() in engine.js.
   function sacks(game, i) {
     const out = [], g = new CC.Game(game.start);
     for (let j = 0; j < i; j++) {
       const u = game.moves[j].uci;
-      const s = j >= i - 6 && (i - j) % 2 === 0 ? E.bait(g.pos, g.pos.fromUci(u), 110) : -1;
+      const s = j === i - 2 ? E.bait(g.pos, g.pos.fromUci(u), 110) : -1;
       g.playUci(u);
       // The square of what was offered, and what it is worth.
       if (s >= 0) out.push([s, VAL[g.pos.b[s] & 7]]);
@@ -210,6 +212,7 @@ const Classify = (() => {
       retreat: 'Back to the one right square. Every other one was worse.',
       resac: 'Another piece thrown in, and the attack rolls on.',
       press: 'The attack goes on with check, and the piece is still on offer.',
+      attack: 'Check, and the attack goes on. Nothing else keeps it alive.',
       trade: 'A piece for a piece, at exactly the right moment.',
       danger: 'A piece is left hanging, but the threat is bigger. Danger levels!'
     })[r.why] || (r.mates ? 'This starts a checkmate that cannot be stopped.' : wins ? 'The one move that wins here.' : 'The one move that holds everything together.');

@@ -2,7 +2,8 @@
    main       the colour itself, with -h a step lighter, -l lighter still, -d darker, -dd darkest, and `deep` for the top of the menu
    on, on2    text on those; ink, soft, accent   text on everything else
    page, card, raise, tint, tint2   the surfaces, from the back to the front; line, line-h, lip   their edges
-   Every text colour here reads at 4.5 to 1 or better on the surfaces it is used on. Light violet and white is the look of the house.
+   Every text colour here reads at 4.5 to 1 or better on the surfaces it is used on. Violet on warm paper is the look of the house: soft on the eyes,
+   like an old, well-loved board book, with nothing glaring.
    The names below are declared as colours. A change from one set to another is drawn by Motion.wash in motion.js. */
 @property --main { syntax: "<color>"; inherits: true; initial-value: #6a38e0; }
 @property --main-h { syntax: "<color>"; inherits: true; initial-value: #7a4bee; }
@@ -41,8 +42,8 @@
   --sh2: 0 1px 2px rgb(var(--shade) / .4), 0 8px 22px rgb(var(--shade) / .45);
   --sh3: 0 2px 4px rgb(var(--shade) / .4), 0 20px 48px rgb(var(--shade) / .65); }
 
-:root, [data-ui=violet] { --main: #6a38e0; --main-h: #7a4bee; --main-l: #8a5cf5; --main-d: #4c20b4; --main-dd: #2c1172; --deep: #35158a; --on: #e2d7ff; --on2: #bba9ea;
-  --card: #ffffff; --raise: #ffffff; --page: #faf8ff; --tint: #f4f0ff; --tint2: #e7dcff; --line: #e2d8f8; --line-h: #cdbcf5; --lip: #e6dbfd; --ink: #1d1038; --soft: #5f5379; --off: #b9acd8; --accent: #4c20b4; --ring: #6a38e0; --face1: #e9deff; --face2: #cdb9fb; --me1: #f4efff; --me2: #e0d3fd; --press: #2c1172; }
+:root, [data-ui=violet] { --main: #6a44d4; --main-h: #7a56de; --main-l: #8b6ae8; --main-d: #5030b0; --main-dd: #2e1a6c; --deep: #37208a; --on: #e4dbff; --on2: #bcadea;
+  --card: #fffdfa; --raise: #ffffff; --page: #f6f3ee; --tint: #f3eff8; --tint2: #e8e0f8; --line: #e6dfee; --line-h: #cfc2ec; --lip: #e9e2f4; --ink: #231a33; --soft: #5f566f; --off: #b4aac6; --accent: #5030b0; --ring: #6a44d4; --face1: #ebe3fa; --face2: #d0c2f2; --me1: #f4f0fa; --me2: #e3daf6; --press: #2e1a6c; }
 [data-ui=sky] { --main: #0069cd; --main-h: #287bdb; --main-l: #4c92e9; --main-d: #014f9d; --main-dd: #002a59; --deep: #013872; --on: #cde1fe; --on2: #9cc0f4;
   --card: #ffffff; --raise: #ffffff; --page: #f7faff; --tint: #edf4ff; --tint2: #d2e4ff; --line: #d0dff4; --line-h: #a9c8f5; --lip: #d1e2fb; --ink: #0c1c33; --soft: #485a75; --off: #a0b4d3; --accent: #014f9d; --ring: #0069cd; --face1: #d5e6ff; --face2: #a7c8f9; --me1: #edf4ff; --me2: #c9defd; --press: #002a59; }
 [data-ui=mint] { --main: #097c56; --main-h: #2f8c67; --main-l: #52a07d; --main-d: #005e3f; --main-dd: #003220; --deep: #00422c; --on: #c6e9da; --on2: #96cbb6;
@@ -55,8 +56,8 @@
   --card: #ffffff; --raise: #ffffff; --page: #f9fafc; --tint: #f2f3f7; --tint2: #dfe3ea; --line: #dadde3; --line-h: #c0c6d2; --lip: #dde1e8; --ink: #191c22; --soft: #565961; --off: #afb3bb; --accent: #313948; --ring: #4a5364; --face1: #e1e5ec; --face2: #bfc6d3; --me1: #f2f3f7; --me2: #d8dce5; --press: #11161f; }
 
 /* Dark */
-[data-mode=dark], [data-mode=dark] [data-ui=violet] { --main-dd: #1b0c35; --deep: #2c1750;
-  --card: #1d172b; --raise: #2e2644; --page: #110d1b; --tint: #262038; --tint2: #3a2f54; --line: #39314f; --line-h: #685793; --lip: #191326; --ink: #f1eef9; --soft: #b8b1cd; --off: #5d5575; --accent: #c1b8fe; --ring: #8e6ffa; --face1: #62528a; --face2: #392c57; --me1: #615583; --me2: #3e3358; --press: #6a38e0; }
+[data-mode=dark], [data-mode=dark] [data-ui=violet] { --main-dd: #1d1236; --deep: #2c1a4e;
+  --card: #1e1a27; --raise: #2b2538; --page: #15121c; --tint: #262131; --tint2: #362e47; --line: #352e43; --line-h: #62558a; --lip: #1a1622; --ink: #eeeaf4; --soft: #b6afc6; --off: #5b546b; --accent: #c3b9f6; --ring: #8c72ec; --face1: #5f527f; --face2: #382d52; --me1: #5d5379; --me2: #3c3352; --press: #6a44d4; }
 [data-mode=dark][data-ui=sky], [data-mode=dark] [data-ui=sky] { --main-dd: #031633; --deep: #07254f;
   --card: #111b2a; --raise: #1d2c43; --page: #08101a; --tint: #182537; --tint2: #253753; --line: #28374e; --line-h: #466491; --lip: #0e1726; --ink: #ebf1f8; --soft: #a9b7cc; --off: #4b5c74; --accent: #9ac6fe; --ring: #5097ee; --face1: #425e89; --face2: #203656; --me1: #475f82; --me2: #283b57; --press: #0069cd; }
 [data-mode=dark][data-ui=mint], [data-mode=dark] [data-ui=mint] { --main-dd: #001d13; --deep: #002f21;

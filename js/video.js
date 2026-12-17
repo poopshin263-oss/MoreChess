@@ -287,7 +287,7 @@ const Video = (() => {
       put(pip, 'transform', `translateY(${(-h * 24).toFixed(1)}%) scale(${(1 + (1 - h) * (h ? 0.06 : 0)).toFixed(3)},${(1 - (1 - h) * (h ? 0.08 : 0)).toFixed(3)})`);
       const c = Motion.on ? spring(l) : 1; put(cap, 'transform', l < 700 && Motion.on ? `scale(${(0.94 + c * 0.06).toFixed(4)})` : 'none');
     });
-    if (man.dataset.m !== s.mood) s.mood === 'smirk' ? Pok.smirk(man) : Pok.mood(man, s.mood);
+    if (man.dataset.m !== Pok.as(s.mood)) Pok.mood(man, s.mood);
     say(s);
 
     const fade = now => clamp((s.t1 - now) / 200), at = (n, k) => { const [x, y] = V.xy(k); n.style.left = x * 12.5 + '%'; n.style.top = y * 12.5 + '%'; return n; };
@@ -307,8 +307,21 @@ const Video = (() => {
         const [x, y] = V.xy(i.s), r = Rate.make(over, x, y, i.kind, { low: under, big: top, spot: () => [(x + 0.5) / 8 * eye.z + eye.x, (y + 0.5) / 8 * eye.z + eye.y, eye.z / 8] });
         live.push(now => { const l = now - i.t; r.fade((l <= 0 ? 0 : fade(now)).toFixed(3)); if (l > 0) r.draw(l, !Motion.on); });
       } else if (i.k === 'stamp') {
-        const n = node('b', 'vd-stamp', `<span>${i.text}</span>`); n.style.setProperty('--fit', Math.min(17, 126 / i.text.length) + 'cqw'); top.append(n);
-        live.push(now => { const l = now - i.t, u = clamp(l / 190), o = clamp((l - 1900) / 260); put(n, 'opacity', (l <= 0 ? 0 : clamp(l / 80) * (1 - o)).toFixed(3)); put(n, 'transform', Motion.on ? `translateY(${(-o * 30).toFixed(1)}%) rotate(-5deg) scale(${(l < 190 ? 2.7 - 1.7 * u * u : 1 - 0.1 * Math.exp(-(l - 190) / 90) * Math.cos((l - 190) / 45)).toFixed(3)})` : 'rotate(-5deg)'); });
+        /* Big letters that pop up one after another, each on its own little spring and each tipped a little its own way, with a ring of light where they
+           land. When their time is up they pop away again in the same order. */
+        const chars = [...i.text], gap = Math.min(28, 230 / chars.length), out = 1900;
+        const n = node('b', 'vd-stamp', `<s class="vd-ring"></s><span>${chars.map((ch, k) => ch === ' ' ? '<i class="sp"> </i>' : `<i>${ch}</i>`).join('')}</span>`);
+        n.style.setProperty('--fit', Math.min(17, 126 / chars.length) + 'cqw'); top.append(n);
+        const ls = [...n.querySelectorAll('i')], ring = n.firstChild, tip = k => ((k * 7) % 5 - 2) * 2.2;
+        live.push(now => {
+          const l = now - i.t; put(n, 'opacity', l <= 0 || l > out + 240 + gap * chars.length ? 0 : 1);
+          if (!Motion.on) { ls.forEach(e => put(e, 'transform', 'none')); put(ring, 'opacity', 0); return; }
+          ls.forEach((e, k) => {
+            const a = l - k * gap, b = l - out - k * gap * 0.6, v = b > 0 ? Math.max(0, 1 - (b / 200) ** 2) * (1 + 0.15 * Math.sin(Math.min(1, b / 200) * Math.PI)) : spring(a * 1.25);
+            put(e, 'transform', `translateY(${((1 - Math.min(1, v)) * 0.35 - (b > 0 ? b / 200 * 0.25 : 0)).toFixed(3)}em) rotate(${(tip(k) * (1 + (1 - Math.min(1, v)) * 3)).toFixed(1)}deg) scale(${Math.max(0, v).toFixed(3)})`);
+          });
+          const r = clamp((l - 120) / 460); put(ring, 'opacity', (r > 0 && r < 1 ? 0.85 * (1 - r) : 0).toFixed(3)); put(ring, 'transform', `translate(-50%,-50%) scale(${(0.35 + 1.25 * (1 - (1 - r) ** 3)).toFixed(3)})`);
+        });
       } else if (i.k === 'quiz') {
         const z = q('.vd-quiz'), c = z.querySelectorAll('circle')[1], b = z.querySelector('b'); z.hidden = false;
         live.push(now => { const l = now - i.t, u = clamp(l / (i.n * 1000)); put(z, 'opacity', clamp((l + 300) / 300).toFixed(2)); put(c, 'strokeDashoffset', u.toFixed(3)); const left = String(Math.max(1, Math.ceil(i.n - Math.max(0, l) / 1000))); if (b.textContent !== left) b.textContent = left; const k = l > 0 ? l % 1000 : 999; put(b, 'transform', Motion.on ? `scale(${(1 + 0.35 * Math.exp(-k / 120)).toFixed(3)})` : 'none'); });

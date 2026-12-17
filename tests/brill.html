@@ -6,7 +6,8 @@
 <script>
 /* Each case is a game, the move to look at (by its number in the list, from 0), and what Stockfish and Classify have to call it: 'brilliant', 'great', false for
    anything but brilliant, 'none' for neither brilliant nor great, or null for whatever they like (only shown). Then a few checks of the rules that need no search. */
-const VIENNA = 'e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3 d6 d4 dxe5 Bb5+ c6 Bc4 exd4 Bxf4 dxc3 Bxf7+ Ke7 Qe2+', CARO = 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Ng5 h6 Ne6 Qa5+ Bd2 Qb6 Bd3';
+// The whole Vienna game the marks were set by: 9. Bxf4 and 13. Bg5+ and 17. Rxf5+ brilliant; 10. Bxf7+, 11. Qe2+, 12. Ne5+, 15. Nxh8+ and 16. O-O+ great.
+const VIENNA = 'e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8 Nf3 d6 d4 dxe5 Bb5+ c6 Bc4 exd4 Bxf4 dxc3 Bxf7+ Ke7 Qe2+ Kxf7 Ne5+ Kf6 Bg5+ Kxg5 Nf7+ Kg6 Nxh8+ Kf6 O-O+ Bf5 Rxf5+ Kxf5 Rf1+ Kg5 Nf7+ Kg6 Qg4+ Qg5 Qxg5#', CARO = 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Ng5 h6 Ne6 Qa5+ Bd2 Qb6 Bd3';
 const CASES = [
   ['The ICBM knight sacrifice', null, 'e4 d5 Nf3 dxe4 Ng5 Nf6 d3 exd3 Bxd3 h6 Nxf7', 10, 'brilliant'],
   // A gambit pawn is great only when it is the engine's own first choice and gives nothing away. 3. f4 in the Vienna is neither.
@@ -17,8 +18,14 @@ const CASES = [
   ['The Fried Liver knight', null, 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7', 10, null],
   ['The Vienna: 4. e5 chases the knight home', null, 'e4 e5 Nc3 Nf6 f4 exf4 e5', 6, 'great'],
   ['The Vienna: 9. Bxf4 leaves the knight to be taken', null, VIENNA, 16, 'brilliant'],
-  ['The Vienna: 10. Bxf7+, the second piece', null, VIENNA, 18, false],
+  ['The Vienna: 10. Bxf7+, the textbook sacrifice', null, VIENNA, 18, 'great'],
   ['The Vienna: 11. Qe2+ keeps the attack going', null, VIENNA, 20, 'great'],
+  ['The Vienna: 12. Ne5+, strong check and the engine’s first choice', null, VIENNA, 22, 'great'],
+  ['The Vienna: 13. Bg5+ gives the bishop to the king', null, VIENNA, 24, 'brilliant'],
+  ['The Vienna: 15. Nxh8+ takes the right piece', null, VIENNA, 28, 'great'],
+  ['The Vienna: 16. O-O+, the only check that keeps it going', null, VIENNA, 30, 'great'],
+  ['The Vienna: 17. Rxf5+ goes on into a forced mate', null, VIENNA, 32, 'brilliant'],
+  ['The Vienna: 18. Rf1+ is only the next step', null, VIENNA, 34, false],
   ['The Caro-Kann: 6. Ne6', null, CARO, 10, 'brilliant'],
   ['The Caro-Kann: 8. Bd3, the knight left hanging', null, CARO, 14, 'brilliant'],
   ['The Damiano knight', null, 'e4 e5 Nf3 f6 Nxe5', 4, 'great'],
@@ -121,7 +128,7 @@ const say = (ok, text) => { out.push((ok ? '' : '✗ ') + text); if (!ok) bad.pu
     for (const [name, start, line, i, want] of CASES) {
       const g = start ? new CC.Game(start) : new CC.Game(); for (const s of line.split(' ')) g.playSan(s);
       const c = new CC.Game(g.start); for (const m of g.moves.slice(0, i)) c.playUci(m.uci);
-      const k = g.keys[i + 1], it = E.grade(c.pos, c.pos.fromUci(g.moves[i].uci), i ? g.moves[i - 1].to : -1, { ply: i, book: OPENING_INDEX.book.has(k) || TRAPS.has(k), gambit: GAMBITS.get(k) || null, plain: PLAIN_TRAPS.get(k) || null, ms: 160, deep: 1100 });
+      const k = g.keys[i + 1], it = E.grade(c.pos, c.pos.fromUci(g.moves[i].uci), i && g.moves[i - 1].captured ? g.moves[i - 1].to : -1, { ply: i, book: OPENING_INDEX.book.has(k) || TRAPS.has(k), gambit: GAMBITS.get(k) || null, plain: PLAIN_TRAPS.get(k) || null, ms: 160, deep: 1100 });
       let r; do r = it.next(); while (!r.done); r = r.value;
       // Lasker's attack, Shin's and the Fried Liver are deeper than this little engine can see in a second, so they are only shown.
       // The strict rule for great moves asks for the engine's first choice, and this little engine does not always agree with Stockfish about that.

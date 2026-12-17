@@ -14,7 +14,7 @@ const Motion = (() => {
   }
 
   /* ---------- presses ---------- */
-  const PRESS = '.btn,.ib,.tmenu button,#nav a,.mute,.pz,.stop,.clips button,#themes button,.back,.x,.prechip,button.mv,.seg label,.swatches label,.oplist li > button,.promo button,#uis button,.pick';
+  const PRESS = '.btn,.ib,.tmenu button,#nav a,#nav .nhead,.burger,.mute,.pz,.stop,.clips button,#themes button,.back,.x,.prechip,button.mv,.seg label,.swatches label,.oplist li > button,.promo button,#uis button,.pick';
   let held = null, since = 0;
   function press(e) {
     if (e.button) return;
@@ -45,7 +45,10 @@ const Motion = (() => {
     p.el.classList.toggle('on', !!ok);
     if (!ok) { p.set = false; return; }
     p.el.style.width = a.offsetWidth + 'px'; p.el.style.height = a.offsetHeight + 'px';
-    p.el.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+    // The chosen one may lie deeper inside, in a box of its own: add up the way out to the box.
+    let x = 0, y = 0;
+    for (let n = a; n && n !== box; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    p.el.style.transform = `translate(${x}px,${y}px)`;
     p.set = true;
   }
   function pill(box, pick) {
@@ -301,7 +304,7 @@ const Motion = (() => {
     // Tap sounds. They start on the way down, like a real switch; keyboard clicks have no pointer and are caught later.
     const tap = n => {
       if (!n || n.disabled || n.dataset.s !== undefined) return;
-      Sound.play(n.closest('#nav,.seg,.foot nav') || n.matches('.back') ? 'tab' : n.matches('.mv,.ib,.swatches label') ? 'tick' : 'tap');
+      Sound.play(n.closest('#nav,.seg,.foot nav') || n.matches('.back,.burger') ? 'tab' : n.matches('.mv,.ib,.swatches label') ? 'tick' : 'tap');
     };
     addEventListener('pointerdown', e => { if (!e.button && e.target.closest) tap(e.target.closest(PRESS + ',.foot a')); });
     addEventListener('click', e => { if (e.detail === 0 && e.target.closest && !e.target.matches('input')) tap(e.target.closest(PRESS)); });

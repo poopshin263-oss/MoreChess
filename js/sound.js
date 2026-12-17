@@ -1,9 +1,10 @@
 /* Every sound is drawn from scratch, sample by sample, instead of being played from a file.
-   The board is a hard, polished one: a weighted piece set down firmly, so the touch is short and the sound is crisp. A clean tock a little under
-   a thousand hertz, a small thump of the board under it and a bright click of the edge on top, all gone in a few hundredths of a second. It
-   starts at once, with no silence before it, so it lands exactly with the piece. No two are quite alike.
-   Taking a piece is a sharper snap of piece against piece, then the same tock.
-   Longer notes are plucked wood, so even the tunes belong to the board. Only the Brilliant swell is softer than wood: a warm chord that opens up. */
+   The board is a thick wooden one, heard from close by: a weighted piece set down firmly. A round, hollow tock in the high seven hundreds, plenty of
+   board under it and only a little click of the edge on top, all gone in a few hundredths of a second. It starts at once, with no silence before it,
+   so it lands exactly with the piece. No two are quite alike.
+   Taking a piece is a short, bright tak of piece against piece, then the same tock. A check adds one small, high tick.
+   Longer notes are plucked wood, so even the tunes belong to the board. The Brilliant sound is the one bright thing: three glass bells run up over
+   the knock of the landing at once, quick as a spark. */
 const Sound = (() => {
   const RATE = 44100, TAU = Math.PI * 2;
 
@@ -27,12 +28,12 @@ const Sound = (() => {
 
   const RECIPES = {
     // The board
-    move: [tock(0, 960, 0.8, 0.55, 0.62, 0.16)],
-    capture: [tock(0, 1420, 0.6, 0.2, 1), tock(0.011, 880, 0.84, 0.8, 0.5, 0.14)],
-    castle: [tock(0, 1010, 0.64, 0.45, 0.55), tock(0.085, 920, 0.8, 0.6, 0.62, 0.14)],
-    check: [tock(0, 940, 0.82, 0.7, 0.72, 0.12), bar(0.03, 987.8, 0.13, 0.07), bar(0.085, 1318.5, 0.15, 0.11)],
-    promote: [tock(0, 900, 0.76, 0.6, 0.6, 0.12), bar(0.06, 784, 0.16, 0.09), bar(0.12, 987.8, 0.16, 0.09), bar(0.18, 1174.7, 0.17, 0.1), bar(0.25, 1568, 0.18, 0.2), bar(0.25, 392, 0.14, 0.2)],
-    premove: [tock(0, 1180, 0.36, 0.25, 0.45)],
+    move: [tock(0, 780, 0.86, 0.72, 0.45, 0.18)],
+    capture: [tock(0, 1550, 0.7, 0.1, 1), tock(0.01, 760, 0.8, 0.7, 0.5, 0.12)],
+    castle: [tock(0, 820, 0.7, 0.7, 0.4), tock(0.075, 740, 0.86, 0.78, 0.44, 0.12)],
+    check: [tock(0, 790, 0.86, 0.8, 0.5, 0.1), knock(0.026, 2150, 0.2, 0.02, 0.7), bar(0.03, 1174.7, 0.1, 0.07)],
+    promote: [tock(0, 770, 0.82, 0.75, 0.45, 0.1), bar(0.07, 880, 0.15, 0.1), bar(0.14, 1174.7, 0.16, 0.1), bar(0.21, 1760, 0.17, 0.24), bar(0.21, 440, 0.12, 0.24)],
+    premove: [tock(0, 940, 0.4, 0.4, 0.35)],
     cancel: [tock(0, 1150, 0.3, 0.3, 0.4), tock(0.06, 860, 0.34, 0.4, 0.35)],
     // Picking a piece up is the base letting go of the board.
     pick: [slide(0, 0.04, 0.06), tock(0.004, 1300, 0.1, 0.1, 0.4)],
@@ -41,7 +42,7 @@ const Sound = (() => {
     arrow: [slide(0, 0.05, 0.1), knock(0.03, 1320, 0.34, 0.12, 0.5)],
     snap: [knock(0, 1700, 0.07, 0, 0.1)],
     // How things turn out
-    start: [tock(0, 1040, 0.74, 0.6, 0.5), tock(0.1, 1180, 0.7, 0.5, 0.5), bar(0.17, 587.3, 0.22, 0.1), bar(0.25, 880, 0.26, 0.24)],
+    start: [tock(0, 800, 0.66, 0.7, 0.4), bar(0.05, 587.3, 0.2, 0.14), bar(0.17, 880, 0.24, 0.3), bar(0.17, 440, 0.1, 0.3)],
     win: [tock(0, 1380, 0.56, 0.2, 1), tock(0.012, 900, 0.92, 0.8, 0.55, 0.14), bar(0.12, 523.3, 0.26, 0.14), bar(0.2, 659.3, 0.26, 0.14), bar(0.28, 784, 0.26, 0.14), bar(0.4, 1046.5, 0.3, 0.4), bar(0.4, 659.3, 0.18, 0.4), bar(0.4, 261.6, 0.2, 0.4)],
     lose: [tock(0, 1250, 0.5, 0.2, 0.9), tock(0.012, 820, 0.92, 0.8, 0.4, 0.14), bar(0.16, 587.3, 0.26, 0.16), bar(0.31, 466.2, 0.26, 0.18), bar(0.49, 392, 0.3, 0.4), bar(0.49, 196, 0.16, 0.4)],
     draw: [tock(0, 980, 0.84, 0.7, 0.5, 0.14), bar(0.14, 587.3, 0.26, 0.18), bar(0.31, 587.3, 0.24, 0.3), bar(0.31, 880, 0.14, 0.3)],
@@ -57,13 +58,13 @@ const Sound = (() => {
     /* Move ratings. They start the moment the piece lands, and their times are the times of the pictures in rate.js. A mistake and a blunder make
        no sound of their own: the mark is enough.
        leap         the piece takes off and turns in the air
-       brilliant    a warm chord that opens up under the piece, three soft bells climbing through it, and the room carrying it all away. Nothing sharp
-                    and nothing very high, so it is lovely the tenth time too
+       brilliant    in the instant the piece lands (its own knock is the move sound), three glass bells run up a bright chord, quick as a spark, with a
+                    deep, warm note under them and a few tiny glints on top, and the room carries it away. Bright, but round, so it is lovely the tenth time too
        gem          the badge settles: one round bell              great    a bright, confident pair of notes                         */
     leap: [slide(0, 0.42, 0.3), blip(0.02, 190, 520, 0.26, 0.07)],
-    brilliant: [swell(0, 329.6, 0.2, 0.95, 0.03), swell(0.015, 493.9, 0.16, 0.9, 0.04), swell(0.03, 659.3, 0.13, 0.85, 0.05), swell(0.045, 830.6, 0.09, 0.8, 0.06),
-      bar(0.05, 987.8, 0.12, 0.3), bar(0.13, 1244.5, 0.11, 0.3), bar(0.21, 1661.2, 0.1, 0.36)],
-    gem: [glass(0, 1318.5, 0.26, 0.4), glass(0.006, 1975.5, 0.12, 0.34), knock(0, 1700, 0.12, 0.05, 0.4)],
+    brilliant: [swell(0, 164.8, 0.12, 0.5, 0.008), glass(0, 1318.5, 0.3, 0.5), glass(0.04, 1661.2, 0.27, 0.5), glass(0.08, 1975.5, 0.26, 0.6), swell(0.005, 329.6, 0.14, 0.7, 0.02),
+      swell(0.01, 493.9, 0.1, 0.65, 0.02), knock(0.11, 3500, 0.05, 0, 1), knock(0.16, 4200, 0.04, 0, 1), knock(0.22, 3900, 0.03, 0, 1)],
+    gem: [glass(0, 2637, 0.1, 0.2), knock(0, 2200, 0.06, 0.02, 0.6)],
     great: [tock(0, 1200, 0.36, 0.3, 0.7), bar(0.01, 783.99, 0.2, 0.16), bar(0.075, 1174.7, 0.22, 0.26), bar(0.075, 587.3, 0.12, 0.26), glass(0.08, 1568, 0.06, 0.24)],
     badge: [tock(0, 1500, 0.32, 0.2, 0.8), bar(0.005, 1975.5, 0.08, 0.1)],
     // The acting pieces, see CUES in acts.js. All of it is small and soft, like toys on a table.
@@ -104,7 +105,7 @@ const Sound = (() => {
   const WEIGHT = [1, 1.12, 1.04, 1.03, 0.95, 0.91, 0.87];
 
   // A few sounds stand in a wide room instead of on a table: how much of the room is heard, and for how long after the last note.
-  const HALL = { brilliant: [0.3, 1.1], gem: [0.2, 0.6], great: [0.12, 0.35] };
+  const HALL = { brilliant: [0.24, 0.9], gem: [0.2, 0.6], great: [0.12, 0.35] };
 
   // Repeatable noise keeps every take identical each time it is drawn, which makes the sounds testable.
   function noise(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 1073741823.5 - 1; }; }
@@ -177,7 +178,7 @@ const Sound = (() => {
         if (bright) for (const [f, amp, decay] of CLICK) ring(tmp, when, edge, about(f * pitch / 1000, 0.02), about(amp, 0.12) * loud * bright * 0.9, about(decay, 0.1));
       };
       hit(0, 1, snap);
-      if (rock) hit(Math.round(about(0.015, 0.15) * RATE), about(rock, 0.1), snap * 0.25);
+      if (rock) hit(Math.round(about(0.019, 0.1) * RATE), about(rock, 0.1), snap * 0.25);
       soften(tmp, 7600);
       let peak = 0;
       for (const v of tmp) peak = Math.max(peak, Math.abs(v));
